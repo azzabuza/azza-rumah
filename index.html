@@ -624,13 +624,14 @@
         }
 
         // =========================================================================
-        // KONSTANTA GEOMETRI RANGKA ATAP BERTINGKAT (TURUN 50CM & KEMIRINGAN PRESISI SAMA)
+        // KONSTANTA GEOMETRI RANGKA ATAP BERTINGKAT (ATAP KANAN BAWAH MENYATU DENGAN TERAS)
         // =========================================================================
         const MAIN_X0 = 3.0, MAIN_X1 = 9.5, MAIN_Z0 = 0.0, MAIN_Z1_LEFT = 10.2, MAIN_Z1_RIGHT = 9.7, MAIN_OV = 0.4;
         const CENTER_WALL_X = 6.25; // tembok tengah (pasangan bata/plesteran penuh)
         const BED_WALL_Z = 6.0;     // tembok batas antara kamar utama dan ruang tamu
         const STEP_DROP = 0.50;     // turunan atap kanan bawah 50cm (0.50m)
         const STEP_OVERLAP = 0.35;  // overhang anti-hujan 35cm atap atas melewati dinding pembatas (x=6.25 & z=6.0)
+        const CANOPY_Z_END = 12.6;  // ujung depan teras
 
         const MAIN_Z_MID = (MAIN_Z0 + MAIN_Z1_LEFT) / 2; // 5.10m
         const MAIN_HALF_SPAN = MAIN_Z1_LEFT - MAIN_Z_MID; // 5.10m
@@ -658,27 +659,34 @@
         const UP_SHEET_APEX_Y = UP_RAFTER_PEAK_Y + STACK_V;
         const UP_SHEET_EAVE_Y = UP_SHEET_APEX_Y - MAIN_HALF_ROOF_Z * MAIN_SLOPE;
 
-        // Atap kanan bawah (x = 6.25 + hT -> 9.5, z = 6.0 -> 9.7):
-        // Kemiringan DN_SLOPE dikunci 100% PRESISI SAMA dengan kemiringan atap samping kiri (MAIN_SLOPE),
-        // dan turun tepat 50cm (STEP_DROP = 0.50m) dari bidang atap atas.
-        const DN_SLOPE = MAIN_SLOPE;
-        const COS_DN = COS_MAIN;
-        const DN_RAFTER_HALF_V = MAIN_RAFTER_HALF_V;
-        const DN_PURLIN_V = MAIN_PURLIN_V;
-        const DN_USUK_V = MAIN_USUK_V;
-        const DN_SHEET_CLEAR = MAIN_SHEET_CLEAR;
-        const DN_STACK_V = STACK_V;
-
+        // -------------------------------------------------------------------------
+        // ATAP KANAN BAWAH + TERAS DEPAN DIGABUNG MENJADI SATU BIDANG MIRING (z = 6.0 -> 12.6)
+        // Pangkal di z = 6.0 turun tepat 50cm (STEP_DROP = 0.50m) dari atap atas,
+        // lalu meluncur lurus menumpu di atas balok cor teras H_TERAS (3.00m) di z = 12.2 hingga z = 12.6!
+        // -------------------------------------------------------------------------
         const DN_RAFTER_Z6_Y = (UP_RAFTER_PEAK_Y - (BED_WALL_Z - MAIN_Z_MID) * MAIN_SLOPE) - STEP_DROP;
-        const DN_SPAN_Z = MAIN_Z1_RIGHT - BED_WALL_Z; // 3.70m
-        const DN_RAFTER_Z97_Y = DN_RAFTER_Z6_Y - DN_SPAN_Z * DN_SLOPE;
-        const DN_RAFTER_OV_Y = DN_RAFTER_Z97_Y - MAIN_OV * DN_SLOPE;
+        // Garis bawah kaki kuda-kuda menumpu pas di atas H_TERAS (3.00m) pada z = 12.2
+        const DN_RAFTER_Z122_BOT_Y = H_TERAS;
+        const DN_RAFTER_Z6_BOT_Y = DN_RAFTER_Z6_Y - DN_RAFTER_HALF_V;
+        const DN_SLOPE = (DN_RAFTER_Z6_BOT_Y - DN_RAFTER_Z122_BOT_Y) / (12.2 - BED_WALL_Z); // ~0.2255
+        const COS_DN = 1 / Math.hypot(1, DN_SLOPE);
 
-        // Tinggi dinding & ring balk depan ruang tamu (z = 9.7) menyesuaikan elevasi bawah kaki kuda-kuda kanan
-        const H_RIGHT_FRONT = DN_RAFTER_Z97_Y - DN_RAFTER_HALF_V; // ~3.173m (masih jauh di atas boven pintu/jendela 2.43m)
+        const DN_RAFTER_HALF_V = (MAIN_RAFTER_H * 0.5) / COS_DN;
+        const DN_PURLIN_V = MAIN_PURLIN_H / COS_DN;
+        const DN_USUK_V = MAIN_USUK_H / COS_DN;
+        const DN_SHEET_CLEAR = 0.028 / COS_DN;
+        const DN_STACK_V = DN_RAFTER_HALF_V + DN_PURLIN_V + DN_USUK_V + DN_SHEET_CLEAR;
 
-        const DN_SHEET_Z6_Y = DN_RAFTER_Z6_Y + DN_STACK_V;
-        const DN_SHEET_EAVE_Y = DN_SHEET_Z6_Y - (DN_SPAN_Z + MAIN_OV) * DN_SLOPE;
+        const DN_RAFTER_Z6_CENTER_Y = DN_RAFTER_Z6_BOT_Y + DN_RAFTER_HALF_V;
+        const DN_RAFTER_Z122_CENTER_Y = DN_RAFTER_Z122_BOT_Y + DN_RAFTER_HALF_V;
+        const DN_RAFTER_Z97_BOT_Y = DN_RAFTER_Z6_BOT_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE;
+        const DN_RAFTER_EAVE_Y = DN_RAFTER_Z6_CENTER_Y - (CANOPY_Z_END - BED_WALL_Z) * DN_SLOPE;
+
+        // Tinggi ring balk dinding depan ruang tamu (z = 9.7) tepat menopang kaki kuda-kuda kanan
+        const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y; // ~3.616m
+
+        const DN_SHEET_Z6_Y = DN_RAFTER_Z6_CENTER_Y + DN_STACK_V;
+        const DN_SHEET_EAVE_Y = DN_SHEET_Z6_Y - (CANOPY_Z_END - BED_WALL_Z) * DN_SLOPE;
 
         // 2) Atap Sayap Kiri & Sayap Kanan
         const WING_SLOPE = 1.32 / 3.8;
@@ -691,20 +699,18 @@
         const H_WING_FRONT = (H_LOW + 1.32 - WING_RAFTER_DROP) - 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
         const H_WING_BACK = (H_LOW - WING_RAFTER_DROP) + 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
 
-        // 3) Kanopi Teras Depan (kasau bertumpu di atas balok cor H_TERAS = 3.0m di z = 12.2,
-        //    sehingga seluruh bagian kanopi berada bersih di bawah tritisan atap utama tanpa tertembus kuda-kuda!)
-        const CANOPY_Z_START = 9.7;
-        const CANOPY_Z_END = 12.6;
-        const CANOPY_SLOPE = 0.46 / 2.9;
+        // 3) Kanopi Teras Kiri (z = 10.2 -> 12.6):
+        // Ujung depan (z = 12.6) menyatu sejajar persis dengan atap kanan bawah teras (DN_SHEET_EAVE_Y)
+        // dan pangkal belakang (z = 10.2) tepat di bawah tritisan atap kiri atas!
+        const CANOPY_Z_START = MAIN_Z1_LEFT; // 10.2
+        const CANOPY_Y_END = DN_SHEET_EAVE_Y;
+        const CANOPY_SLOPE = 0.14;
         const COS_CANOPY = 1 / Math.hypot(1, CANOPY_SLOPE);
         const CANOPY_SHEET_CLEAR = 0.028 / COS_CANOPY;
         const CANOPY_PURLIN_H = 0.06;
         const CANOPY_PURLIN_DROP = CANOPY_SHEET_CLEAR + (CANOPY_PURLIN_H * 0.5) / COS_CANOPY;
         const CANOPY_RAFTER_H = 0.08;
         const CANOPY_RAFTER_DROP = CANOPY_SHEET_CLEAR + (CANOPY_PURLIN_H + CANOPY_RAFTER_H * 0.5) / COS_CANOPY;
-        const CANOPY_RAFTER_HALF_V = (CANOPY_RAFTER_H * 0.5) / COS_CANOPY;
-        // Sisi bawah kasau bertumpu pas di atas balok cor H_TERAS (3.0m) pada z = 12.2
-        const CANOPY_Y_END = H_TERAS + CANOPY_RAFTER_HALF_V + CANOPY_RAFTER_DROP - (CANOPY_Z_END - 12.2) * CANOPY_SLOPE;
         const CANOPY_Y_START = CANOPY_Y_END + (CANOPY_Z_END - CANOPY_Z_START) * CANOPY_SLOPE;
 
         // =========================================================================
@@ -748,7 +754,6 @@
         // 3. DINDING BANGUNAN UTAMA & JENDELA
         // =========================================================================
         W(3.0, RELAX_DOOR_Z1 + hT, 3.0, 10.2, [[4.95, 5.45, 0.88, 2.08], [5.65, 6.15, 0.88, 2.08]], H, Y_DROP, false, -1);
-        // Dinding kanan luar: bagian kamar utama (z = 3.0..6.0) tinggi H = 3.5m, bagian ruang tamu (z = 6.0..9.7) tinggi H_RIGHT_FRONT
         W(9.5, 3.0, 9.5, 6.0, [[3.90, 4.40, 0.88, 2.08], [4.60, 5.10, 0.88, 2.08]], H, Y_DROP, false, 1);
         W(9.5, 6.0, 9.5, 9.7, [], H_RIGHT_FRONT, Y_DROP, false, 1);
 
@@ -869,9 +874,9 @@
             segLine(x1, yBot0, z0, x1, yBot1, z1);
         }
 
+        // Balok miring teras kiri & tengah (bagian kanan sudah tertopang langsung oleh atap ruang tamu-teras yang menyatu)
         addSlopedTerasBeam(3.0 - hT, 10.2, 12.2);
         addSlopedTerasBeam(6.25 - hT, 10.2, 12.2);
-        addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2);
 
         // =========================================================================
         // 5B. DINDING GUNUNGAN / GEWEL & DINDING PENUTUP BERTINGKAT (TURUN 50 CM) + BAN-BANAN
@@ -909,14 +914,15 @@
                 segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yLeftEdgeOffset, z1Left);
             });
 
-            // 2. Gunungan dinding kanan luar (x = 9.5) — turun 50cm di z = 6.0 dan sejajar presisi dengan atap kiri sampai z = 9.7
+            // 2. Gunungan dinding kanan luar (x = 9.5) — turun 50cm di z = 6.0 dan meluncur lurus sampai z = 9.7
             const yUpAtZ6 = (UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - (BED_WALL_Z - zMid) * MAIN_SLOPE - H;
-            const yDnAtZ6 = (DN_RAFTER_Z6_Y - DN_RAFTER_HALF_V) - H;
-            const yDnAtZ97 = H_RIGHT_FRONT - H; // negatif karena H_RIGHT_FRONT < H, ditarik lurus dari H_RIGHT_FRONT
+            const yDnAtZ6 = DN_RAFTER_Z6_BOT_Y - H;
+            const yDnAtZ97 = H_RIGHT_FRONT - H;
 
             const rightGableShape = new T.Shape();
             rightGableShape.moveTo(-z0, 0);
-            rightGableShape.lineTo(-BED_WALL_Z, 0);
+            rightGableShape.lineTo(-z1Right, 0);
+            rightGableShape.lineTo(-z1Right, yDnAtZ97);
             rightGableShape.lineTo(-BED_WALL_Z, yDnAtZ6);
             rightGableShape.lineTo(-BED_WALL_Z, yUpAtZ6);
             rightGableShape.lineTo(-zMid, yLeftPeakOffset);
@@ -931,22 +937,6 @@
             rightGableMesh.rotation.y = Math.PI / 2;
             rightGableMesh.position.set(9.5 - hT + 0.0002, H - 0.001, 0);
             scene.add(rightGableMesh);
-
-            // Bagian segitiga miring kanan depan di atas dinding ruang tamu (z = 6.0 -> 9.7, dari H_RIGHT_FRONT ke H + yDnAtZ6)
-            const rightFrontTriangle = new T.Shape();
-            rightFrontTriangle.moveTo(-BED_WALL_Z, H_RIGHT_FRONT);
-            rightFrontTriangle.lineTo(-z1Right, H_RIGHT_FRONT);
-            rightFrontTriangle.lineTo(-BED_WALL_Z, H + yDnAtZ6);
-            rightFrontTriangle.closePath();
-
-            const rightFrontTriGeo = new T.ExtrudeGeometry(rightFrontTriangle, {
-                depth: TH - 0.0004,
-                bevelEnabled: false
-            });
-            const rightFrontTriMesh = new T.Mesh(rightFrontTriGeo, wallM);
-            rightFrontTriMesh.rotation.y = Math.PI / 2;
-            rightFrontTriMesh.position.set(9.5 - hT + 0.0002, 0, 0);
-            scene.add(rightFrontTriMesh);
 
             [9.5 - hT, 9.5 + hT].forEach(xEdge => {
                 segLine(xEdge, H + yLeftEdgeOffset, z0, xEdge, H + yLeftPeakOffset, zMid);
@@ -983,11 +973,11 @@
             box(CENTER_WALL_X - hT, H - 0.001, BED_WALL_Z - hT + 0.0002, 9.5 + hT, yStepTopAtZ6, BED_WALL_Z + hT - 0.0002, wallM, 0);
             segLine(CENTER_WALL_X + hT, yStepTopAtZ6, BED_WALL_Z + hT, 9.5 - hT, yStepTopAtZ6, BED_WALL_Z + hT);
 
-            // 5. BAN-BANAN / FLASHING KEDAP AIR DI PERTEMUAN ASBES KANAN BAWAH DENGAN DINDING
+            // 5. BAN-BANAN / FLASHING KEDAP AIR DI PERTEMUAN ASBES KANAN BAWAH DENGAN DINDING (z = 6.0 -> 10.2)
             const flZ0 = BED_WALL_Z + hT;
-            const flZ1 = z1Right + MAIN_OV;
+            const flZ1 = z1Left;
             const flY0 = DN_SHEET_Z6_Y - hT * DN_SLOPE;
-            const flY1 = DN_SHEET_EAVE_Y;
+            const flY1 = DN_SHEET_Z6_Y - (flZ1 - BED_WALL_Z) * DN_SLOPE;
             const sideFlashing = new T.Shape();
             sideFlashing.moveTo(-flZ0, flY0 - 0.01);
             sideFlashing.lineTo(-flZ1, flY1 - 0.01);
@@ -1094,7 +1084,7 @@
         D(FRONT_DOOR_X0 + JAMB_T, 9.7, DOOR_CLEAR_W, -32, 0);
 
         // =========================================================================
-        // 7. RANGKA ATAP KAYU BERTINGKAT (TERBUNGKUS RAPI & TIDAK MENEMBUS ATAP TERAS)
+        // 7. RANGKA ATAP KAYU BERTINGKAT (ATAP KANAN BAWAH MENYATU DENGAN TERAS)
         // =========================================================================
         const timberFrame = new T.Group();
         scene.add(timberFrame);
@@ -1130,8 +1120,8 @@
             const upRightZ6Y = UP_RAFTER_PEAK_Y - (BED_WALL_Z - zMid) * MAIN_SLOPE;
             woodBeam([txRight, UP_RAFTER_PEAK_Y, zMid], [txRight, upRightZ6Y, BED_WALL_Z], 0.08, MAIN_RAFTER_H, timberMainM);
 
-            // Kaki kuda-kuda kanan bawah turun 50cm dan sejajar presisi dengan atap kiri
-            woodBeam([txRight, DN_RAFTER_Z6_Y, BED_WALL_Z], [txRight, DN_RAFTER_OV_Y, z1Right + ov], 0.08, MAIN_RAFTER_H, timberMainM);
+            // Kaki kuda-kuda kanan bawah meluncur penuh dari z = 6.0 sampai ujung teras z = 12.6 (menumpu di H_TERAS pada z = 12.2)
+            woodBeam([txRight, DN_RAFTER_Z6_CENTER_Y, BED_WALL_Z], [txRight, DN_RAFTER_EAVE_Y, CANOPY_Z_END], 0.08, MAIN_RAFTER_H, timberMainM);
 
             // Balok Nok (x = 2.6 s/d 9.9, di puncak z = 5.10)
             const ridgeCenterY = UP_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + 0.04;
@@ -1154,15 +1144,15 @@
                 woodBeam([x0 - ov, py, zMid + dzOff], [CENTER_WALL_X + hT - 0.005, py, zMid + dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
             }
 
-            // Gording Atap Kanan Depan (mulai dari sisi kanan tembok tengah CENTER_WALL_X + hT sampai x = 9.9)
+            // Gording Atap Kanan Depan + Teras Kanan (z = 6.12 s/d 12.50, satu bidang lurus tanpa putus)
             const dnPurlinOffset = DN_RAFTER_HALF_V + DN_PURLIN_V * 0.5;
-            const dnPurlinZs = [6.12, 6.99, 7.87, 8.75, 9.65];
+            const dnPurlinZs = [6.12, 7.18, 8.24, 9.30, 10.36, 11.42, 12.48];
             for (const pz of dnPurlinZs) {
-                const py = DN_RAFTER_Z6_Y - (pz - BED_WALL_Z) * DN_SLOPE + dnPurlinOffset;
+                const py = DN_RAFTER_Z6_CENTER_Y - (pz - BED_WALL_Z) * DN_SLOPE + dnPurlinOffset;
                 woodBeam([CENTER_WALL_X + hT + 0.005, py, pz], [x1 + ov, py, pz], 0.06, MAIN_PURLIN_H, timberPurlinM);
             }
 
-            // Usuk / Kasau Atap Atas & Atap Kanan Depan
+            // Usuk / Kasau Atap Atas & Atap Kanan Depan-Teras
             const upUsukOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V + MAIN_USUK_V * 0.5;
             const upUsukPeakY = UP_RAFTER_PEAK_Y + upUsukOffset;
             const upUsukOvY = UP_RAFTER_OV_Y + upUsukOffset;
@@ -1170,8 +1160,8 @@
             const upUsukOverlapY = UP_RAFTER_PEAK_Y - (upUsukOverlapZ - zMid) * MAIN_SLOPE + upUsukOffset;
 
             const dnUsukOffset = DN_RAFTER_HALF_V + DN_PURLIN_V + DN_USUK_V * 0.5;
-            const dnUsukZ6Y = DN_RAFTER_Z6_Y + dnUsukOffset;
-            const dnUsukOvY = DN_RAFTER_OV_Y + dnUsukOffset;
+            const dnUsukZ6Y = DN_RAFTER_Z6_CENTER_Y + dnUsukOffset;
+            const dnUsukEaveY = DN_RAFTER_EAVE_Y + dnUsukOffset;
 
             const usukCount = 12;
             for (let i = 0; i < usukCount; i++) {
@@ -1182,7 +1172,8 @@
                     woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, z1Left + ov], 0.045, MAIN_USUK_H, timberMainM);
                 } else if (ux > CENTER_WALL_X + hT) {
                     woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOverlapY, upUsukOverlapZ], 0.045, MAIN_USUK_H, timberMainM);
-                    woodBeam([ux, dnUsukZ6Y, BED_WALL_Z], [ux, dnUsukOvY, z1Right + ov], 0.045, MAIN_USUK_H, timberMainM);
+                    // Usuk kanan bawah meluncur penuh dari z = 6.0 sampai z = 12.6 menyatu dengan teras
+                    woodBeam([ux, dnUsukZ6Y, BED_WALL_Z], [ux, dnUsukEaveY, CANOPY_Z_END], 0.045, MAIN_USUK_H, timberMainM);
                 }
             }
 
@@ -1210,49 +1201,28 @@
             buildWingTimber(9.5 + hT, 11.4, H_LOW, [9.75, 10.30, 10.85]);
 
             // ---------------------------------------------------------------------
-            // 7.3 Rangka Kanopi Teras Depan (bersih di bawah tritisan atap utama)
+            // 7.3 Rangka Kanopi Teras Kiri (x = 2.6 -> 6.25 - hT, z = 10.2 -> 12.6)
             // ---------------------------------------------------------------------
-            const cX0 = 3.0 - ov, cX1 = 9.5 + ov;
-            const cZStart = CANOPY_Z_START, cZEnd = CANOPY_Z_END;
-            const cYStart = CANOPY_Y_START, cYEnd = CANOPY_Y_END;
-            const cSlope = CANOPY_SLOPE;
-
-            const leftLedgerZ = 10.2;
-            const leftLedgerY = cYStart - (leftLedgerZ - cZStart) * cSlope;
-
-            const rightLedgerZ = 9.7;
-            const rightLedgerY = cYStart - (rightLedgerZ - cZStart) * cSlope;
-
+            const leftCanopyX0 = 3.0 - ov;
+            const leftCanopyX1 = CENTER_WALL_X - hT;
             const leftCanopyXs = [3.25, 3.90, 4.55, 5.20, 5.85];
             for (const rx of leftCanopyXs) {
                 woodBeam(
-                    [rx, leftLedgerY - CANOPY_RAFTER_DROP, leftLedgerZ],
-                    [rx, cYEnd - CANOPY_RAFTER_DROP, cZEnd],
+                    [rx, CANOPY_Y_START - CANOPY_RAFTER_DROP, CANOPY_Z_START],
+                    [rx, CANOPY_Y_END - CANOPY_RAFTER_DROP, CANOPY_Z_END],
                     0.05, CANOPY_RAFTER_H, timberMainM
                 );
             }
 
-            const rightCanopyXs = [6.65, 7.30, 7.95, 8.60, 9.25];
-            for (const rx of rightCanopyXs) {
-                woodBeam(
-                    [rx, rightLedgerY - CANOPY_RAFTER_DROP, rightLedgerZ],
-                    [rx, cYEnd - CANOPY_RAFTER_DROP, cZEnd],
-                    0.05, CANOPY_RAFTER_H, timberMainM
-                );
-            }
-
-            const pyBackRight = cYStart - (9.88 - cZStart) * cSlope - CANOPY_PURLIN_DROP;
-            woodBeam([6.25 + hT, pyBackRight, 9.88], [cX1, pyBackRight, 9.88], 0.05, CANOPY_PURLIN_H, timberPurlinM);
-
-            const fullCanopyPurlinsZ = [10.75, 11.65, 12.50];
-            for (const pz of fullCanopyPurlinsZ) {
-                const py = cYStart - (pz - cZStart) * cSlope - CANOPY_PURLIN_DROP;
-                woodBeam([cX0, py, pz], [cX1, py, pz], 0.05, CANOPY_PURLIN_H, timberPurlinM);
+            const leftCanopyPurlinsZ = [10.45, 11.48, 12.50];
+            for (const pz of leftCanopyPurlinsZ) {
+                const py = CANOPY_Y_START - (pz - CANOPY_Z_START) * CANOPY_SLOPE - CANOPY_PURLIN_DROP;
+                woodBeam([leftCanopyX0, py, pz], [leftCanopyX1, py, pz], 0.05, CANOPY_PURLIN_H, timberPurlinM);
             }
         })();
 
         // =========================================================================
-        // 8. ATAP GELOMBANG ALA ASBES BERTINGKAT (TURUN 50CM & SEJAJAR PRESISI DENGAN ATAP KIRI)
+        // 8. ATAP GELOMBANG ALA ASBES BERTINGKAT (ATAP KANAN BAWAH MENYATU DENGAN TERAS)
         // =========================================================================
         const roofs = new T.Group();
         scene.add(roofs);
@@ -1418,7 +1388,7 @@
         }
 
         (function buildMainAsbesSheets() {
-            const x0 = MAIN_X0, x1 = MAIN_X1, z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT, o = MAIN_OV;
+            const x0 = MAIN_X0, x1 = MAIN_X1, z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, o = MAIN_OV;
             const zMid = MAIN_Z_MID;
 
             // 1. Bidang belakang penuh (x = 2.6 -> 9.9, z = 5.10 -> -0.4)
@@ -1433,11 +1403,11 @@
             const upSheetOverlapY = UP_SHEET_APEX_Y - (rightUpperEndZ - zMid) * MAIN_SLOPE;
             addAsbesSlope(leftRoofMaxX, x1 + o, zMid, UP_SHEET_APEX_Y, rightUpperEndZ, upSheetOverlapY);
 
-            // 4. Bidang depan kanan bawah (di atas Ruang Tamu):
-            // Turun 50cm & kemiringan sejajar presisi dengan atap kiri (DN_SLOPE === MAIN_SLOPE)
+            // 4. Bidang depan kanan bawah (Ruang Tamu + Teras Kanan DIGABUNG JADI SATU):
+            // Turun 50cm di z = 6.0 dan meluncur penuh sampai ujung depan teras z = 12.6 tanpa putus/tumpang tindih
             const dnSheetStartZ = BED_WALL_Z + hT;
             const dnSheetStartY = DN_SHEET_Z6_Y - hT * DN_SLOPE;
-            addAsbesSlope(CENTER_WALL_X + hT, x1 + o, dnSheetStartZ, dnSheetStartY, z1Right + o, DN_SHEET_EAVE_Y);
+            addAsbesSlope(CENTER_WALL_X + hT, x1 + o, dnSheetStartZ, dnSheetStartY, CANOPY_Z_END, DN_SHEET_EAVE_Y, { segs: 6 });
 
             // Nok bubungan penuh di puncak atap atas (z = 5.10)
             addAsbesRidge(x0 - o - 0.015, x1 + o + 0.015, zMid, UP_SHEET_APEX_Y, MAIN_SLOPE);
@@ -1446,7 +1416,8 @@
         addAsbesSlope(-0.4, 3.0 - hT, 3.4, H_LOW + 1.32, -0.4, H_LOW);
         addAsbesSlope(9.5 + hT, 11.4, 3.4, H_LOW + 1.32, -0.4, H_LOW);
 
-        addAsbesSlope(3.0 - 0.4, 9.5 + 0.4, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END);
+        // Kanopi Teras Kiri (x = 2.6 -> 6.25 - hT, z = 10.2 -> 12.6), sejajar lurus di ujung depan dengan teras kanan
+        addAsbesSlope(MAIN_X0 - MAIN_OV, CENTER_WALL_X - hT, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END);
 
         // =========================================================================
         // 9. GARIS UKUR PRESISI DENGAN KETERANGAN LENGKAP (PANJANG, LEBAR, TINGGI)
