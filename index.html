@@ -680,30 +680,30 @@
         const DN_RAFTER_Z97_CENTER_Y = DN_RAFTER_Z6_CENTER_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE;
         const DN_RAFTER_Z97_BOT_Y = DN_RAFTER_Z97_CENTER_Y - DN_RAFTER_HALF_V;
 
-        // Tinggi ring balk dinding depan ruang tamu (z = 9.7) tepat menopang kaki kuda-kuda kanan
-        const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y; // ~3.273m
+        // Tinggi ring balk dinding depan ruang tamu (z = 9.7) tepat menopang kaki kuda-kuda kanan (~3.27m)
+        const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y;
 
         const DN_SHEET_Z6_Y = DN_RAFTER_Z6_CENTER_Y + DN_STACK_V;
-        const DN_SHEET_Z97_Y = DN_SHEET_Z6_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE; // ~3.535m
+        const DN_SHEET_Z97_Y = DN_SHEET_Z6_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE;
 
         // -------------------------------------------------------------------------
-        // 2) ATAP TERAS KANAN & KIRI MENYATU SATU BIDANG LANDAI:
-        // Bidang atap teras kanan membentang dari z = 9.7 (DN_SHEET_Z97_Y) ke z = 12.6 (CANOPY_Y_END = 3.05m).
-        // Bidang atap teras kiri membentang dari z = 10.2 (CANOPY_Y_START) ke z = 12.6 (CANOPY_Y_END = 3.05m)
-        // dengan kemiringan (CANOPY_SLOPE === RIGHT_TERAS_SLOPE) dan elevasi yang identik sehingga menyatu di x = 6.25!
+        // 2) ATAP TERAS KANAN & KIRI MENYATU SATU BIDANG LANDAI & RATA DI RING BALK:
+        // Puncak balok miring teras di z = 9.7 dibuat RATA PRESISI (flush) dengan
+        // ring balk dinding ruang tamu (H_RIGHT_FRONT = 3.27m) agar tidak mencuat!
         // -------------------------------------------------------------------------
         const CANOPY_Y_END = 3.05; // tinggi lembaran asbes di ujung depan teras (z = 12.6)
-        const RIGHT_TERAS_SLOPE = (DN_SHEET_Z97_Y - CANOPY_Y_END) / (CANOPY_Z_END - MAIN_Z1_RIGHT); // ~0.167
+        const RIGHT_TERAS_SLOPE = (DN_SHEET_Z97_Y - CANOPY_Y_END) / (CANOPY_Z_END - MAIN_Z1_RIGHT);
         const COS_R_TERAS = 1 / Math.hypot(1, RIGHT_TERAS_SLOPE);
         const R_TERAS_SHEET_CLEAR = 0.028 / COS_R_TERAS;
-        const R_TERAS_PURLIN_H = 0.06;
+        const R_TERAS_PURLIN_H = 0.08;
+        // Tinggi kasau teras diselaraskan agar bagian bawah kasau menumpang rata di atas balok cor (H_RIGHT_FRONT)
+        const R_TERAS_RAFTER_H = (DN_STACK_V + DN_RAFTER_HALF_V - R_TERAS_SHEET_CLEAR) * COS_R_TERAS - R_TERAS_PURLIN_H;
         const R_TERAS_PURLIN_DROP = R_TERAS_SHEET_CLEAR + (R_TERAS_PURLIN_H * 0.5) / COS_R_TERAS;
-        const R_TERAS_RAFTER_H = 0.08;
         const R_TERAS_RAFTER_DROP = R_TERAS_SHEET_CLEAR + (R_TERAS_PURLIN_H + R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
         const R_TERAS_RAFTER_HALF_V = (R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
 
-        // Tinggi balok cor teras depan (z = 12.2) pas menopang bagian bawah kasau teras kanan, tengah, dan kiri
-        const TERAS_FRONT_Y = (DN_SHEET_Z97_Y - (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE) - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
+        // Tinggi balok cor teras depan (z = 12.2) sejajar dari z = 9.7 (H_RIGHT_FRONT)
+        const TERAS_FRONT_Y = H_RIGHT_FRONT - (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE;
 
         // 3) Atap Sayap Kiri & Sayap Kanan
         const WING_SLOPE = 1.32 / 3.8;
@@ -888,7 +888,7 @@
             segLine(x1, yBot0, z0, x1, yBot1, z1);
         }
 
-        // Balok cor miring penopang atap teras di sebelah KIRI, TENGAH, dan KANAN
+        // Balok cor miring penopang atap teras di sebelah KIRI, TENGAH, dan KANAN (rata dengan H_RIGHT_FRONT)
         addSlopedTerasBeam(3.0 - hT, 10.2, 12.2, CANOPY_SLOPE);
         addSlopedTerasBeam(6.25 - hT, 9.7, 12.2, RIGHT_TERAS_SLOPE);
         addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
@@ -1218,7 +1218,7 @@
                 woodBeam(
                     [rx, CANOPY_Y_START - CANOPY_RAFTER_DROP, CANOPY_Z_START],
                     [rx, CANOPY_Y_END - CANOPY_RAFTER_DROP, CANOPY_Z_END],
-                    0.05, CANOPY_RAFTER_H, timberMainM
+                    0.06, CANOPY_RAFTER_H, timberMainM
                 );
             }
 
@@ -1228,20 +1228,20 @@
                 woodBeam(
                     [rx, DN_SHEET_Z97_Y - R_TERAS_RAFTER_DROP, z1Right],
                     [rx, CANOPY_Y_END - R_TERAS_RAFTER_DROP, CANOPY_Z_END],
-                    0.05, R_TERAS_RAFTER_H, timberMainM
+                    0.06, R_TERAS_RAFTER_H, timberMainM
                 );
             }
 
             // Gording Teras:
             // - Gording paling belakang (z = 9.85) khusus bentang kanan sebelum dinding kamar tidur tamu (z = 10.2)
             const pyZ985 = DN_SHEET_Z97_Y - (9.85 - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
-            woodBeam([CENTER_WALL_X + hT, pyZ985, 9.85], [terasX1, pyZ985, 9.85], 0.05, R_TERAS_PURLIN_H, timberPurlinM);
+            woodBeam([CENTER_WALL_X + hT, pyZ985, 9.85], [terasX1, pyZ985, 9.85], 0.055, R_TERAS_PURLIN_H, timberPurlinM);
 
             // - Gording depan (z = 10.75, 11.65, 12.50) menerus penuh dari ujung kiri (2.6) ke ujung kanan (9.9)
             const fullCanopyPurlinsZ = [10.75, 11.65, 12.50];
             for (const pz of fullCanopyPurlinsZ) {
                 const py = DN_SHEET_Z97_Y - (pz - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
-                woodBeam([terasX0, py, pz], [terasX1, py, pz], 0.05, R_TERAS_PURLIN_H, timberPurlinM);
+                woodBeam([terasX0, py, pz], [terasX1, py, pz], 0.055, R_TERAS_PURLIN_H, timberPurlinM);
             }
         })();
 
@@ -1577,6 +1577,7 @@
         dimV(0.0, 0.0, Y_DROP, H_LOW, 'Tinggi 3m', -0.40, 0);
         dimV(11.0, 3.0, Y_DROP, H_LOW, 'Tinggi 3m', 0.45, 0);
         dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0);
+        dimV(9.5, 9.7, 0, H_RIGHT_FRONT, `Tinggi ${H_RIGHT_FRONT.toFixed(2)}m`, 0.45, 0);
         dimV(3.0, 6.0, 0, H, 'Tinggi 3.5m', -0.45, 0);
         dimV(9.5, MAIN_Z_MID, 0, UP_SHEET_APEX_Y, `Tinggi bubungan ${UP_SHEET_APEX_Y.toFixed(2)}m`, 1.15, 0);
         dimV(9.5, BED_WALL_Z, DN_SHEET_Z6_Y, UP_SHEET_Z6_Y, 'Atap kanan turun 40cm', 1.15, 0);
