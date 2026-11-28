@@ -624,7 +624,7 @@
         }
 
         // =========================================================================
-        // KONSTANTA GEOMETRI RANGKA ATAP BERTINGKAT + TERAS PATAH LEBIH LANDAI
+        // KONSTANTA GEOMETRI RANGKA ATAP BERTINGKAT + TERAS MENYATU
         // =========================================================================
         const MAIN_X0 = 3.0, MAIN_X1 = 9.5, MAIN_Z0 = 0.0, MAIN_Z1_LEFT = 10.2, MAIN_Z1_RIGHT = 9.7, MAIN_OV = 0.4;
         const CENTER_WALL_X = 6.25; // tembok tengah (pasangan bata/plesteran penuh)
@@ -684,12 +684,13 @@
         const DN_SHEET_Z97_Y = DN_SHEET_Z6_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE; // ~3.457m
 
         // -------------------------------------------------------------------------
-        // 2) ATAP TERAS KANAN PATAH LEBIH LANDAI (z = 9.7 -> 12.6):
-        // Tersambung langsung di titik patahan z = 9.7 (DN_SHEET_Z97_Y), lalu melandai
-        // ke ujung teras z = 12.6 (CANOPY_Y_END = 3.05m) dengan sudut lebih landai!
+        // 2) ATAP TERAS KANAN & KIRI MENYATU SATU BIDANG LANDAI:
+        // Bidang atap teras kanan membentang dari z = 9.7 (DN_SHEET_Z97_Y) ke z = 12.6 (CANOPY_Y_END = 3.05m).
+        // Bidang atap teras kiri membentang dari z = 10.2 (CANOPY_Y_START) ke z = 12.6 (CANOPY_Y_END = 3.05m)
+        // dengan kemiringan (CANOPY_SLOPE === RIGHT_TERAS_SLOPE) dan elevasi yang identik sehingga menyatu di x = 6.25!
         // -------------------------------------------------------------------------
         const CANOPY_Y_END = 3.05; // tinggi lembaran asbes di ujung depan teras (z = 12.6)
-        const RIGHT_TERAS_SLOPE = (DN_SHEET_Z97_Y - CANOPY_Y_END) / (CANOPY_Z_END - MAIN_Z1_RIGHT); // ~0.140 (lebih landai dari 0.345)
+        const RIGHT_TERAS_SLOPE = (DN_SHEET_Z97_Y - CANOPY_Y_END) / (CANOPY_Z_END - MAIN_Z1_RIGHT); // ~0.140
         const COS_R_TERAS = 1 / Math.hypot(1, RIGHT_TERAS_SLOPE);
         const R_TERAS_SHEET_CLEAR = 0.028 / COS_R_TERAS;
         const R_TERAS_PURLIN_H = 0.06;
@@ -698,7 +699,7 @@
         const R_TERAS_RAFTER_DROP = R_TERAS_SHEET_CLEAR + (R_TERAS_PURLIN_H + R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
         const R_TERAS_RAFTER_HALF_V = (R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
 
-        // Tinggi balok cor teras depan (z = 12.2) pas menopang bagian bawah kasau teras kanan
+        // Tinggi balok cor teras depan (z = 12.2) pas menopang bagian bawah kasau teras kanan, tengah, dan kiri
         const TERAS_FRONT_Y = (DN_SHEET_Z97_Y - (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE) - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
 
         // 3) Atap Sayap Kiri & Sayap Kanan
@@ -713,17 +714,16 @@
         const H_WING_BACK = (H_LOW - WING_RAFTER_DROP) + 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
 
         // 4) Kanopi Teras Kiri (z = 10.2 -> 12.6):
-        // Pangkal di z = 10.2 berada bersih di bawah tritisan atap kamar tidur tamu, dan ujung depan (z = 12.6)
-        // menyatu rata dengan teras kanan di CANOPY_Y_END = 3.05m!
+        // Mengikuti bidang miring yang persis sama dengan teras kanan agar menyatu tanpa patahan di tengah!
         const CANOPY_Z_START = MAIN_Z1_LEFT; // 10.2
-        const CANOPY_Y_START = 3.30;
-        const CANOPY_SLOPE = (CANOPY_Y_START - CANOPY_Y_END) / (CANOPY_Z_END - CANOPY_Z_START); // ~0.104 (lebih landai)
-        const COS_CANOPY = 1 / Math.hypot(1, CANOPY_SLOPE);
-        const CANOPY_SHEET_CLEAR = 0.028 / COS_CANOPY;
-        const CANOPY_PURLIN_H = 0.06;
-        const CANOPY_PURLIN_DROP = CANOPY_SHEET_CLEAR + (CANOPY_PURLIN_H * 0.5) / COS_CANOPY;
-        const CANOPY_RAFTER_H = 0.08;
-        const CANOPY_RAFTER_DROP = CANOPY_SHEET_CLEAR + (CANOPY_PURLIN_H + CANOPY_RAFTER_H * 0.5) / COS_CANOPY;
+        const CANOPY_SLOPE = RIGHT_TERAS_SLOPE;
+        const CANOPY_Y_START = DN_SHEET_Z97_Y - (CANOPY_Z_START - MAIN_Z1_RIGHT) * CANOPY_SLOPE;
+        const COS_CANOPY = COS_R_TERAS;
+        const CANOPY_SHEET_CLEAR = R_TERAS_SHEET_CLEAR;
+        const CANOPY_PURLIN_H = R_TERAS_PURLIN_H;
+        const CANOPY_PURLIN_DROP = R_TERAS_PURLIN_DROP;
+        const CANOPY_RAFTER_H = R_TERAS_RAFTER_H;
+        const CANOPY_RAFTER_DROP = R_TERAS_RAFTER_DROP;
 
         // =========================================================================
         // 1. PONDASI & PELAT LANTAI
@@ -831,7 +831,7 @@
         ].forEach(([cx, cz, botY, topY]) => cornerLine(cx, cz, botY, topY));
 
         // =========================================================================
-        // 5. TIANG & BALOK COR TERAS DEPAN (MENOPANG TERAS LANDAI DI z = 12.2)
+        // 5. TIANG & BALOK COR TERAS DEPAN (KIRI, TENGAH, KANAN SIMETRIS)
         // =========================================================================
         [3.0 - hT, 6.125, 9.5 + hT - 0.25].forEach((x) => {
             box(x, Y_DROP, 11.95, x + 0.25, TERAS_FRONT_Y, 12.2, wallM, 0);
@@ -856,7 +856,7 @@
             segLine(bx0, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z1, bx1, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z1);
         });
 
-        function addSlopedTerasBeam(xStart, z0, z1 = 12.2, slope = CANOPY_SLOPE, w = TH, h = TERAS_BEAM_H) {
+        function addSlopedTerasBeam(xStart, z0, z1 = 12.2, slope = RIGHT_TERAS_SLOPE, w = TH, h = TERAS_BEAM_H) {
             const yTop0 = TERAS_FRONT_Y + (z1 - z0) * slope;
             const yTop1 = TERAS_FRONT_Y;
             const yBot0 = yTop0 - h;
@@ -885,9 +885,10 @@
             segLine(x1, yBot0, z0, x1, yBot1, z1);
         }
 
-        // Balok miring samping kiri teras (z = 10.2 -> 12.2) & balok tengah teras mengikuti slope teras kanan (z = 9.7 -> 12.2)
+        // Balok cor miring penopang atap teras di sebelah KIRI, TENGAH, dan KANAN
         addSlopedTerasBeam(3.0 - hT, 10.2, 12.2, CANOPY_SLOPE);
         addSlopedTerasBeam(6.25 - hT, 9.7, 12.2, RIGHT_TERAS_SLOPE);
+        addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
 
         // =========================================================================
         // 5B. DINDING GUNUNGAN / GEWEL & DINDING PENUTUP BERTINGKAT (TURUN 50 CM) + BAN-BANAN
@@ -1115,7 +1116,7 @@
         D(FRONT_DOOR_X0 + JAMB_T, 9.7, DOOR_CLEAR_W, -32, 0);
 
         // =========================================================================
-        // 7. RANGKA ATAP KAYU BERTINGKAT + TERAS PATAH LEBIH LANDAI
+        // 7. RANGKA ATAP KAYU BERTINGKAT + TERAS MENYATU
         // =========================================================================
         const timberFrame = new T.Group();
         scene.add(timberFrame);
@@ -1231,12 +1232,13 @@
             buildWingTimber(9.5 + hT, 11.4, H_LOW, [9.75, 10.30, 10.85]);
 
             // ---------------------------------------------------------------------
-            // 7.3 Rangka Teras Kiri (z = 10.2 -> 12.6) & Teras Kanan Patah Landai (z = 9.7 -> 12.6)
+            // 7.3 Rangka Teras Kiri (z = 10.2 -> 12.6) & Teras Kanan (z = 9.7 -> 12.6) Menyatu
             // ---------------------------------------------------------------------
-            // Teras Kiri
-            const leftCanopyX0 = 3.0 - ov;
-            const leftCanopyX1 = CENTER_WALL_X - hT;
-            const leftCanopyXs = [3.25, 3.90, 4.55, 5.20, 5.85];
+            const terasX0 = x0 - ov;
+            const terasX1 = x1 + ov;
+
+            // Kasau Teras Kiri (z = 10.2 -> 12.6)
+            const leftCanopyXs = [3.00, 3.65, 4.30, 4.95, 5.60];
             for (const rx of leftCanopyXs) {
                 woodBeam(
                     [rx, CANOPY_Y_START - CANOPY_RAFTER_DROP, CANOPY_Z_START],
@@ -1245,16 +1247,8 @@
                 );
             }
 
-            const leftCanopyPurlinsZ = [10.45, 11.48, 12.50];
-            for (const pz of leftCanopyPurlinsZ) {
-                const py = CANOPY_Y_START - (pz - CANOPY_Z_START) * CANOPY_SLOPE - CANOPY_PURLIN_DROP;
-                woodBeam([leftCanopyX0, py, pz], [leftCanopyX1, py, pz], 0.05, CANOPY_PURLIN_H, timberPurlinM);
-            }
-
-            // Teras Kanan Patah Lebih Landai (z = 9.7 -> 12.6)
-            const rightCanopyX0 = CENTER_WALL_X + hT;
-            const rightCanopyX1 = x1 + ov;
-            const rightCanopyXs = [6.65, 7.35, 8.05, 8.75, 9.45];
+            // Kasau Sambungan Tengah (x = 6.25) & Teras Kanan (z = 9.7 -> 12.6)
+            const rightCanopyXs = [CENTER_WALL_X, 6.90, 7.55, 8.20, 8.85, 9.50];
             for (const rx of rightCanopyXs) {
                 woodBeam(
                     [rx, DN_SHEET_Z97_Y - R_TERAS_RAFTER_DROP, z1Right],
@@ -1263,15 +1257,21 @@
                 );
             }
 
-            const rightCanopyPurlinsZ = [9.85, 10.75, 11.65, 12.50];
-            for (const pz of rightCanopyPurlinsZ) {
+            // Gording Teras:
+            // - Gording paling belakang (z = 9.85) khusus bentang kanan sebelum dinding kamar tidur tamu (z = 10.2)
+            const pyZ985 = DN_SHEET_Z97_Y - (9.85 - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
+            woodBeam([CENTER_WALL_X + hT, pyZ985, 9.85], [terasX1, pyZ985, 9.85], 0.05, R_TERAS_PURLIN_H, timberPurlinM);
+
+            // - Gording depan (z = 10.75, 11.65, 12.50) menerus penuh dari ujung kiri (2.6) ke ujung kanan (9.9)
+            const fullCanopyPurlinsZ = [10.75, 11.65, 12.50];
+            for (const pz of fullCanopyPurlinsZ) {
                 const py = DN_SHEET_Z97_Y - (pz - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
-                woodBeam([rightCanopyX0, py, pz], [rightCanopyX1, py, pz], 0.05, R_TERAS_PURLIN_H, timberPurlinM);
+                woodBeam([terasX0, py, pz], [terasX1, py, pz], 0.05, R_TERAS_PURLIN_H, timberPurlinM);
             }
         })();
 
         // =========================================================================
-        // 8. ATAP GELOMBANG ALA ASBES BERTINGKAT + TERAS PATAH LEBIH LANDAI
+        // 8. ATAP GELOMBANG ALA ASBES BERTINGKAT + TERAS MENYATU
         // =========================================================================
         const roofs = new T.Group();
         scene.add(roofs);
@@ -1281,6 +1281,7 @@
             const amp = opts.amp || 0.019;
             const thick = opts.thick || 0.012;
             const ns = opts.segs || 4;
+            const waveRefX = opts.waveRefX !== undefined ? opts.waveRefX : xMin;
 
             const widthX = xMax - xMin;
             const dz = zEnd - zStart;
@@ -1307,7 +1308,7 @@
                 for (let i = 0; i < cols; i++) {
                     const uFrac = i / nx;
                     const x = xMin + widthX * uFrac;
-                    const wave = amp * Math.sin(((x - xMin) / pitch) * Math.PI * 2);
+                    const wave = amp * Math.sin(((x - waveRefX) / pitch) * Math.PI * 2);
 
                     const idxTop = j * cols + i;
                     const idxBot = layerVerts + idxTop;
@@ -1323,7 +1324,7 @@
                     positions[idxBot * 3 + 1] = yBase + offBot * ny;
                     positions[idxBot * 3 + 2] = zBase + offBot * nz;
 
-                    const u = (x - xMin) / 1.05;
+                    const u = (x - waveRefX) / 1.05;
                     const v = sDist / 1.80;
                     uvs[idxTop * 2] = u;
                     uvs[idxTop * 2 + 1] = v;
@@ -1456,11 +1457,18 @@
             // Turun 50cm di z = 6.0 dan meluncur miring dengan sudut utama sampai titik patahan z = 9.7
             const dnSheetStartZ = BED_WALL_Z + hT;
             const dnSheetStartY = DN_SHEET_Z6_Y - hT * DN_SLOPE;
-            addAsbesSlope(CENTER_WALL_X + hT, x1 + o, dnSheetStartZ, dnSheetStartY, z1Right, DN_SHEET_Z97_Y);
+            addAsbesSlope(CENTER_WALL_X + hT, x1 + o, dnSheetStartZ, dnSheetStartY, z1Right, DN_SHEET_Z97_Y, {
+                waveRefX: x0 - o
+            });
 
-            // 4B. Bidang teras kanan (z = 9.7 -> 12.6):
-            // Lanjut dari garis dinding ruang tamu z = 9.7 dengan patahan sudut lebih landai hingga ujung teras z = 12.6
-            addAsbesSlope(CENTER_WALL_X + hT, x1 + o, z1Right, DN_SHEET_Z97_Y, CANOPY_Z_END, CANOPY_Y_END);
+            // 4B. Bidang atap teras kanan (x = 6.25 -> 9.9, z = 9.7 -> 12.6) & teras kiri (x = 2.6 -> 6.25, z = 10.2 -> 12.6):
+            // Gelombang asbes dan kemiringan menyatu persis menjadi satu bidang atap teras yang utuh!
+            addAsbesSlope(CENTER_WALL_X, x1 + o, z1Right, DN_SHEET_Z97_Y, CANOPY_Z_END, CANOPY_Y_END, {
+                waveRefX: x0 - o
+            });
+            addAsbesSlope(x0 - o, CENTER_WALL_X, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END, {
+                waveRefX: x0 - o
+            });
 
             // Nok bubungan penuh di puncak atap atas (z = 5.10)
             addAsbesRidge(x0 - o - 0.015, x1 + o + 0.015, zMid, UP_SHEET_APEX_Y, MAIN_SLOPE);
@@ -1468,9 +1476,6 @@
 
         addAsbesSlope(-0.4, 3.0 - hT, 3.4, H_LOW + 1.32, -0.4, H_LOW);
         addAsbesSlope(9.5 + hT, 11.4, 3.4, H_LOW + 1.32, -0.4, H_LOW);
-
-        // Kanopi Teras Kiri (x = 2.6 -> 6.25 - hT, z = 10.2 -> 12.6), sejajar di ujung depan dengan teras kanan
-        addAsbesSlope(MAIN_X0 - MAIN_OV, CENTER_WALL_X - hT, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END);
 
         // =========================================================================
         // 9. GARIS UKUR PRESISI DENGAN KETERANGAN LENGKAP (PANJANG, LEBAR, TINGGI)
