@@ -45,10 +45,14 @@
             cursor: pointer
         }
 
-        button.active {
-            background: #0284c7;
-            color: #fff;
-            border-color: #0284c7
+        .on {
+            color: #16a34a;
+            font-weight: bold
+        }
+
+        .off {
+            color: #dc2626;
+            font-weight: bold
         }
 
         #povNav {
@@ -77,10 +81,10 @@
 <body>
     <div id="ui">
         <button id="p">Perspektif</button>
-        <button id="r">Asbes: ON</button>
-        <button id="k">Rangka Atap: ON</button>
-        <button id="m">Garis Ukur: ON</button>
-        <button id="v">Mode POV: OFF</button>
+        <button id="r">Asbes: <span class="on">ON</span></button>
+        <button id="k">Rangka Atap: <span class="on">ON</span></button>
+        <button id="m">Garis Ukur: <span class="on">ON</span></button>
+        <button id="v">Mode POV: <span class="off">OFF</span></button>
     </div>
     <div id="povNav"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1658,6 +1662,10 @@
         let th = 0.5, ph = 0.9, d = 24;
         const tg = new T.Vector3(5.5, 0, 6.1);
 
+        function setToggleLabel(btn, label, isOn) {
+            btn.innerHTML = `${label}: <span class="${isOn ? 'on' : 'off'}">${isOn ? 'ON' : 'OFF'}</span>`;
+        }
+
         function enterRoomPOV(idx) {
             const rm = ROOMS[idx];
             activeRoom = idx;
@@ -1669,24 +1677,21 @@
             povHotspots.forEach(obj => {
                 obj.visible = obj.userData.roomIndex !== idx;
             });
-            [...povNav.children].forEach((b, i) => b.classList.toggle('active', i === idx));
             upd();
         }
 
         function togglePOV(forceState) {
             povMode = typeof forceState === 'boolean' ? forceState : !povMode;
-            v.textContent = povMode ? 'Mode POV: ON' : 'Mode POV: OFF';
-            v.classList.toggle('active', povMode);
+            setToggleLabel(v, 'Mode POV', povMode);
             povGroup.visible = povMode;
             povNav.style.display = povMode ? 'flex' : 'none';
 
             if (povMode) {
                 activeRoom = -1;
                 povHotspots.forEach(obj => obj.visible = true);
-                [...povNav.children].forEach(b => b.classList.remove('active'));
                 if (!roofs.visible) {
                     roofs.visible = true;
-                    r.textContent = 'Asbes: OFF';
+                    setToggleLabel(r, 'Asbes', true);
                 }
             } else {
                 activeRoom = -1;
@@ -1796,9 +1801,9 @@
             if (povMode) togglePOV(false);
             th = 0.5; ph = 0.9; d = 24; upd();
         };
-        r.onclick = () => { roofs.visible = !roofs.visible; r.textContent = roofs.visible ? 'Asbes: ON' : 'Asbes: OFF'; };
-        k.onclick = () => { timberFrame.visible = !timberFrame.visible; k.textContent = timberFrame.visible ? 'Rangka Atap: ON' : 'Rangka Atap: OFF'; };
-        m.onclick = () => { dims.visible = !dims.visible; m.textContent = dims.visible ? 'Garis Ukur: ON' : 'Garis Ukur: OFF'; };
+        r.onclick = () => { roofs.visible = !roofs.visible; setToggleLabel(r, 'Asbes', roofs.visible); };
+        k.onclick = () => { timberFrame.visible = !timberFrame.visible; setToggleLabel(k, 'Rangka Atap', timberFrame.visible); };
+        m.onclick = () => { dims.visible = !dims.visible; setToggleLabel(m, 'Garis Ukur', dims.visible); };
         v.onclick = () => togglePOV();
 
         addEventListener('resize', () => {
