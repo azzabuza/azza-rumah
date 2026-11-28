@@ -83,7 +83,7 @@
         <button id="p">Perspektif</button>
         <button id="r">Asbes: <span class="on">ON</span></button>
         <button id="k">Rangka Atap: <span class="on">ON</span></button>
-        <button id="m">Garis Ukur: <span class="on">ON</span></button>
+        <button id="m">Garis Ukur: <span class="off">OFF</span></button>
         <button id="v">Mode POV: <span class="off">OFF</span></button>
     </div>
     <div id="povNav"></div>
@@ -1456,6 +1456,7 @@
         // 9. GARIS UKUR PRESISI DENGAN KETERANGAN LENGKAP (PANJANG, LEBAR, TINGGI)
         // =========================================================================
         const dims = new T.Group();
+        dims.visible = false;
         scene.add(dims);
 
         const dimDashM = new T.LineDashedMaterial({
