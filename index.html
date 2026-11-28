@@ -80,7 +80,7 @@
         <button id="r">Asbes: ON</button>
         <button id="k">Rangka Atap: ON</button>
         <button id="m">Garis Ukur: ON</button>
-        <button id="v">Mode POV</button>
+        <button id="v">Mode POV: OFF</button>
     </div>
     <div id="povNav"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1675,7 +1675,7 @@
 
         function togglePOV(forceState) {
             povMode = typeof forceState === 'boolean' ? forceState : !povMode;
-            v.textContent = povMode ? 'Mode POV: ON' : 'Mode POV: OFF';
+            v.textContent = povMode ? 'Mode POV: OFF' : 'Mode POV: ON';
             v.classList.toggle('active', povMode);
             povGroup.visible = povMode;
             povNav.style.display = povMode ? 'flex' : 'none';
