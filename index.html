@@ -632,7 +632,7 @@
         const MAIN_X0 = 3.0, MAIN_X1 = 9.5, MAIN_Z0 = 0.0, MAIN_Z1_LEFT = 10.2, MAIN_Z1_RIGHT = 9.7, MAIN_OV = 0.4;
         const CENTER_WALL_X = 6.25; // tembok tengah (pasangan bata/plesteran penuh)
         const BED_WALL_Z = 6.0;     // tembok batas antara kamar utama dan ruang tamu
-        const STEP_DROP = 0.50;     // turunan atap kanan bawah 50cm (0.50m)
+        const STEP_DROP = 0.40;     // turunan atap kanan bawah 40cm (0.40m)
         const STEP_OVERLAP = 0.35;  // overhang anti-hujan 35cm atap atas melewati dinding pembatas (x=6.25 & z=6.0)
         const CANOPY_Z_END = 12.6;  // ujung depan teras
 
@@ -664,7 +664,7 @@
 
         // -------------------------------------------------------------------------
         // 1) ATAP KANAN BAWAH / RUANG TAMU (z = 6.0 -> 9.7):
-        // Turun tepat 50cm (STEP_DROP = 0.50m) dari atap atas dan sejajar presisi
+        // Turun tepat 40cm (STEP_DROP = 0.40m) dari atap atas dan sejajar presisi
         // dengan atap samping kiri (DN_SLOPE === MAIN_SLOPE) hingga dinding z = 9.7!
         // -------------------------------------------------------------------------
         const DN_SLOPE = MAIN_SLOPE;
@@ -681,10 +681,10 @@
         const DN_RAFTER_Z97_BOT_Y = DN_RAFTER_Z97_CENTER_Y - DN_RAFTER_HALF_V;
 
         // Tinggi ring balk dinding depan ruang tamu (z = 9.7) tepat menopang kaki kuda-kuda kanan
-        const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y; // ~3.173m
+        const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y; // ~3.273m
 
         const DN_SHEET_Z6_Y = DN_RAFTER_Z6_CENTER_Y + DN_STACK_V;
-        const DN_SHEET_Z97_Y = DN_SHEET_Z6_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE; // ~3.457m
+        const DN_SHEET_Z97_Y = DN_SHEET_Z6_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE; // ~3.535m
 
         // -------------------------------------------------------------------------
         // 2) ATAP TERAS KANAN & KIRI MENYATU SATU BIDANG LANDAI:
@@ -693,7 +693,7 @@
         // dengan kemiringan (CANOPY_SLOPE === RIGHT_TERAS_SLOPE) dan elevasi yang identik sehingga menyatu di x = 6.25!
         // -------------------------------------------------------------------------
         const CANOPY_Y_END = 3.05; // tinggi lembaran asbes di ujung depan teras (z = 12.6)
-        const RIGHT_TERAS_SLOPE = (DN_SHEET_Z97_Y - CANOPY_Y_END) / (CANOPY_Z_END - MAIN_Z1_RIGHT); // ~0.140
+        const RIGHT_TERAS_SLOPE = (DN_SHEET_Z97_Y - CANOPY_Y_END) / (CANOPY_Z_END - MAIN_Z1_RIGHT); // ~0.167
         const COS_R_TERAS = 1 / Math.hypot(1, RIGHT_TERAS_SLOPE);
         const R_TERAS_SHEET_CLEAR = 0.028 / COS_R_TERAS;
         const R_TERAS_PURLIN_H = 0.06;
@@ -894,7 +894,7 @@
         addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
 
         // =========================================================================
-        // 5B. DINDING GUNUNGAN / GEWEL & DINDING PENUTUP BERTINGKAT (TURUN 50 CM)
+        // 5B. DINDING GUNUNGAN / GEWEL & DINDING PENUTUP BERTINGKAT (TURUN 40 CM)
         // =========================================================================
         (function buildWallGables() {
             const z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT;
@@ -929,7 +929,7 @@
                 segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yLeftEdgeOffset, z1Left);
             });
 
-            // 2. Gunungan dinding kanan luar (x = 9.5) — turun 50cm di z = 6.0 dan sejajar presisi dengan atap kiri sampai z = 9.7
+            // 2. Gunungan dinding kanan luar (x = 9.5) — turun 40cm di z = 6.0 dan sejajar presisi dengan atap kiri sampai z = 9.7
             const yUpAtZ6 = (UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - (BED_WALL_Z - zMid) * MAIN_SLOPE - H;
             const yDnAtZ6 = DN_RAFTER_Z6_BOT_Y - H;
 
@@ -1429,7 +1429,7 @@
             addAsbesSlope(leftRoofMaxX, x1 + o, zMid, UP_SHEET_APEX_Y, rightUpperEndZ, upSheetOverlapY);
 
             // 4A. Bidang depan kanan bagian bawah (di atas Ruang Tamu: z = 6.0 -> 9.7):
-            // Turun 50cm di z = 6.0 dan meluncur miring dengan sudut utama sampai titik patahan z = 9.7
+            // Turun 40cm di z = 6.0 dan meluncur miring dengan sudut utama sampai titik patahan z = 9.7
             const dnSheetStartZ = BED_WALL_Z + hT;
             const dnSheetStartY = DN_SHEET_Z6_Y - hT * DN_SLOPE;
             addAsbesSlope(CENTER_WALL_X + hT, x1 + o, dnSheetStartZ, dnSheetStartY, z1Right, DN_SHEET_Z97_Y, {
@@ -1579,7 +1579,7 @@
         dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0);
         dimV(3.0, 6.0, 0, H, 'Tinggi 3.5m', -0.45, 0);
         dimV(9.5, MAIN_Z_MID, 0, UP_SHEET_APEX_Y, `Tinggi bubungan ${UP_SHEET_APEX_Y.toFixed(2)}m`, 1.15, 0);
-        dimV(9.5, BED_WALL_Z, DN_SHEET_Z6_Y, UP_SHEET_Z6_Y, 'Atap kanan turun 50cm', 1.15, 0);
+        dimV(9.5, BED_WALL_Z, DN_SHEET_Z6_Y, UP_SHEET_Z6_Y, 'Atap kanan turun 40cm', 1.15, 0);
         dimV(9.5, 12.2, Y_DROP, TERAS_FRONT_Y, `Tinggi tiang ${TERAS_FRONT_Y.toFixed(2)}m`, 0.45, 0);
         dimV(3.0, 12.2, Y_DROP, 0, 'Turun lantai 10cm', -0.45, 0);
 
