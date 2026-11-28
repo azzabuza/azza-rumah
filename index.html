@@ -266,7 +266,6 @@
         const { sheetMat: asbesM, ridgeMat: asbesRidgeM } = createAsbesMaterials();
 
         const wallM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
-        const flashingM = new T.MeshLambertMaterial({ color: 0xd4d4d0 });
         const slabM = new T.MeshLambertMaterial({ map: tileTex });
         const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
         const timberMainM = new T.MeshLambertMaterial({ map: woodTex, color: 0xb67b48 });
@@ -891,7 +890,7 @@
         addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
 
         // =========================================================================
-        // 5B. DINDING GUNUNGAN / GEWEL & DINDING PENUTUP BERTINGKAT (TURUN 50 CM) + BAN-BANAN
+        // 5B. DINDING GUNUNGAN / GEWEL & DINDING PENUTUP BERTINGKAT (TURUN 50 CM)
         // =========================================================================
         (function buildWallGables() {
             const z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT;
@@ -999,35 +998,7 @@
             box(CENTER_WALL_X - hT, H - 0.001, BED_WALL_Z - hT + 0.0002, 9.5 + hT, yStepTopAtZ6, BED_WALL_Z + hT - 0.0002, wallM, 0);
             segLine(CENTER_WALL_X + hT, yStepTopAtZ6, BED_WALL_Z + hT, 9.5 - hT, yStepTopAtZ6, BED_WALL_Z + hT);
 
-            // 5. BAN-BANAN / FLASHING KEDAP AIR DI PERTEMUAN ASBES KANAN BAWAH DENGAN DINDING (z = 6.0 -> 10.2)
-            const flZ0 = BED_WALL_Z + hT;
-            const flZMid = z1Right;
-            const flZ1 = z1Left;
-            const flY0 = DN_SHEET_Z6_Y - hT * DN_SLOPE;
-            const flYMid = DN_SHEET_Z97_Y;
-            const flY1 = DN_SHEET_Z97_Y - (flZ1 - flZMid) * RIGHT_TERAS_SLOPE;
-
-            const sideFlashing = new T.Shape();
-            sideFlashing.moveTo(-flZ0, flY0 - 0.01);
-            sideFlashing.lineTo(-flZMid, flYMid - 0.01);
-            sideFlashing.lineTo(-flZ1, flY1 - 0.01);
-            sideFlashing.lineTo(-flZ1, flY1 + 0.13);
-            sideFlashing.lineTo(-flZMid, flYMid + 0.13);
-            sideFlashing.lineTo(-flZ0, flY0 + 0.13);
-            sideFlashing.closePath();
-
-            const sideFlGeo = new T.ExtrudeGeometry(sideFlashing, { depth: 0.045, bevelEnabled: false });
-            const sideFlMesh = new T.Mesh(sideFlGeo, flashingM);
-            sideFlMesh.rotation.y = Math.PI / 2;
-            sideFlMesh.position.set(CENTER_WALL_X + hT, 0, 0);
-            scene.add(sideFlMesh);
-            segLine(CENTER_WALL_X + hT + 0.045, flY0 + 0.13, flZ0, CENTER_WALL_X + hT + 0.045, flYMid + 0.13, flZMid, edgeM);
-            segLine(CENTER_WALL_X + hT + 0.045, flYMid + 0.13, flZMid, CENTER_WALL_X + hT + 0.045, flY1 + 0.13, flZ1, edgeM);
-
-            box(CENTER_WALL_X + hT, flY0 - 0.01, BED_WALL_Z + hT, 9.5 - hT, flY0 + 0.14, BED_WALL_Z + hT + 0.045, flashingM, 0);
-            segLine(CENTER_WALL_X + hT, flY0 + 0.14, BED_WALL_Z + hT + 0.045, 9.5 - hT, flY0 + 0.14, BED_WALL_Z + hT + 0.045, edgeM);
-
-            // 6. Gunungan sayap kiri & sayap kanan
+            // 5. Gunungan sayap kiri & sayap kanan
             const yFrontOffset = H_WING_FRONT - H_WING_BACK;
 
             const wShape = new T.Shape();
