@@ -1675,7 +1675,7 @@
 
         function togglePOV(forceState) {
             povMode = typeof forceState === 'boolean' ? forceState : !povMode;
-            v.textContent = povMode ? 'Mode POV: OFF' : 'Mode POV: ON';
+            v.textContent = povMode ? 'Mode POV: ON' : 'Mode POV: OFF';
             v.classList.toggle('active', povMode);
             povGroup.visible = povMode;
             povNav.style.display = povMode ? 'flex' : 'none';
