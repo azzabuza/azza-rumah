@@ -903,8 +903,6 @@
 
             const yLeftEdgeOffset = Math.max(0.01, (UP_RAFTER_WALL_Y - MAIN_RAFTER_HALF_V) - H);
             const yLeftPeakOffset = (UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
-            const yUpSoffitAtZ6 = (UP_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + MAIN_PURLIN_V) - (BED_WALL_Z - zMid) * MAIN_SLOPE - H;
-            const yUpSoffitAtZ102 = (UP_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + MAIN_PURLIN_V) - (z1Left - zMid) * MAIN_SLOPE - H;
 
             // 1. Gunungan dinding kiri luar (x = 3.0)
             const leftGableShape = new T.Shape();
@@ -973,34 +971,6 @@
                 segLine(xEdge, H + yUpAtZ6, BED_WALL_Z, xEdge, H + yDnAtZ6, BED_WALL_Z);
                 segLine(xEdge, H + yDnAtZ6, BED_WALL_Z, xEdge, H_RIGHT_FRONT, z1Right);
             });
-
-            // 3. DINDING TENGAH BERTINGKAT (x = 6.25, z = 6.0 -> 10.2) — Pasangan Bata/Plesteran Penuh!
-            const stepCenterShape = new T.Shape();
-            stepCenterShape.moveTo(-BED_WALL_Z, 0);
-            stepCenterShape.lineTo(-z1Left, 0);
-            stepCenterShape.lineTo(-z1Left, yUpSoffitAtZ102);
-            stepCenterShape.lineTo(-BED_WALL_Z, yUpSoffitAtZ6);
-            stepCenterShape.closePath();
-
-            const stepCenterGeo = new T.ExtrudeGeometry(stepCenterShape, {
-                depth: TH - 0.0004,
-                bevelEnabled: false
-            });
-            const stepCenterMesh = new T.Mesh(stepCenterGeo, wallM);
-            stepCenterMesh.rotation.y = Math.PI / 2;
-            stepCenterMesh.position.set(CENTER_WALL_X - hT + 0.0002, H - 0.001, 0);
-            scene.add(stepCenterMesh);
-
-            [CENTER_WALL_X - hT, CENTER_WALL_X + hT].forEach(xEdge => {
-                segLine(xEdge, H + yUpSoffitAtZ6, BED_WALL_Z, xEdge, H + yUpSoffitAtZ102, z1Left);
-            });
-            cornerLine(CENTER_WALL_X + hT, z1Left, H, H + yUpSoffitAtZ102);
-            cornerLine(CENTER_WALL_X + hT, BED_WALL_Z, H + yDnAtZ6, H + yUpSoffitAtZ6);
-
-            // 4. DINDING PEMBATAS KAMAR UTAMA & RUANG TAMU (z = 6.0, x = 6.25 -> 9.5)
-            const yStepTopAtZ6 = H + yUpSoffitAtZ6;
-            box(CENTER_WALL_X - hT, H - 0.001, BED_WALL_Z - hT + 0.0002, 9.5 + hT, yStepTopAtZ6, BED_WALL_Z + hT - 0.0002, wallM, 0);
-            segLine(CENTER_WALL_X + hT, yStepTopAtZ6, BED_WALL_Z + hT, 9.5 - hT, yStepTopAtZ6, BED_WALL_Z + hT);
 
             // 5. Gunungan sayap kiri & sayap kanan
             const yFrontOffset = H_WING_FRONT - H_WING_BACK;
