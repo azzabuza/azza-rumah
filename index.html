@@ -82,6 +82,7 @@
   <div id="ui">
     <button id="p">Perspektif</button>
     <button id="r">Asbes: <span class="on">ON</span></button>
+    <button id="l">Lisplang: <span class="on">ON</span></button>
     <button id="k">Rangka Atap: <span class="on">ON</span></button>
     <button id="m">Garis Ukur: <span class="off">OFF</span></button>
     <button id="v">Mode POV: <span class="off">OFF</span></button>
@@ -275,6 +276,9 @@
     const timberMainM = new T.MeshLambertMaterial({ map: woodTex, color: 0xb67b48 });
     const timberPurlinM = new T.MeshLambertMaterial({ map: woodTex, color: 0x9c6234 });
     const woodEdgeM = new T.LineBasicMaterial({ color: 0x4b2a12 });
+    const lisplangM = new T.MeshLambertMaterial({ color: 0xfafaf8 });
+    const lisplangTrimM = new T.MeshLambertMaterial({ color: 0xe6e4df });
+    const lisplangEdgeM = new T.LineBasicMaterial({ color: 0x6b7280 });
     const doorM = new T.MeshLambertMaterial({ color: 0x7a441e });
     const frameM = new T.MeshLambertMaterial({ color: 0x5c3012 });
     const aluFrameM = new T.MeshLambertMaterial({ color: 0x9ca3af });
@@ -297,7 +301,7 @@
       return b;
     }
 
-    function woodBeam(p0, p1, w, h, mat = timberMainM, target = timberFrame, upHint = null) {
+    function woodBeam(p0, p1, w, h, mat = timberMainM, target = timberFrame, upHint = null, eMat = woodEdgeM) {
       const v0 = new T.Vector3(p0[0], p0[1], p0[2]);
       const v1 = new T.Vector3(p1[0], p1[1], p1[2]);
       const dir = new T.Vector3().subVectors(v1, v0);
@@ -320,7 +324,7 @@
 
       target.add(mesh);
 
-      const edge = new T.LineSegments(new T.EdgesGeometry(geo), woodEdgeM);
+      const edge = new T.LineSegments(new T.EdgesGeometry(geo), eMat);
       edge.position.copy(mesh.position);
       edge.quaternion.copy(mesh.quaternion);
       target.add(edge);
@@ -1174,6 +1178,104 @@
     })();
 
     // =========================================================================
+    // 7B. LISPLANG / PAPAN FASIA DI SELURUH TEPI ATAP (AGAR TAMPILAN LEBIH RAPI)
+    // =========================================================================
+    const lisplangs = new T.Group();
+    scene.add(lisplangs);
+
+    function addHorizontalLisplang(xMin, xMax, zFace, yTop, height = 0.22, thick = 0.025, outDirZ = 1) {
+      const z0 = outDirZ > 0 ? zFace - thick : zFace;
+      const z1 = outDirZ > 0 ? zFace : zFace + thick;
+      const yBot = yTop - height;
+
+      // Papan utama lisplang
+      box(xMin, yBot, z0, xMax, yTop, z1, lisplangM, 1, lisplangs, lisplangEdgeM);
+
+      // List profil tipis di bagian bawah & atas lisplang sebagai aksen rapi
+      const trimOut = 0.008;
+      const tz0 = outDirZ > 0 ? z0 : z0 - trimOut;
+      const tz1 = outDirZ > 0 ? z1 + trimOut : z1;
+      box(xMin, yBot, tz0, xMax, yBot + 0.032, tz1, lisplangTrimM, 1, lisplangs, lisplangEdgeM);
+    }
+
+    function addSlopedSideLisplang(xFace, zStart, yStart, zEnd, yEnd, height = 0.22, thick = 0.025, outDirX = 1) {
+      const dz = zEnd - zStart;
+      const dy = yEnd - yStart;
+      const len = Math.hypot(dz, dy);
+      if (len < 0.01) return;
+
+      // Vektor normal ke bawah tegak lurus kemiringan atap
+      const signZ = dz >= 0 ? 1 : -1;
+      const nx = 0;
+      const ny = -Math.abs(dz) / len;
+      const nz = signZ * (dy / len);
+
+      const xCenter = xFace + outDirX * (thick * 0.5);
+      const halfH = height * 0.5;
+
+      const p0 = [xCenter, yStart + ny * halfH, zStart + nz * halfH];
+      const p1 = [xCenter, yEnd + ny * halfH, zEnd + nz * halfH];
+      woodBeam(p0, p1, thick, height, lisplangM, lisplangs, [-nx, -ny, -nz], lisplangEdgeM);
+
+      // List profil tipis sepanjang tepi bawah lisplang miring
+      const trimH = 0.032;
+      const trimThick = thick + 0.008;
+      const xTrimCenter = xFace + outDirX * (trimThick * 0.5);
+      const bottomOffset = height - trimH * 0.5;
+      const tp0 = [xTrimCenter, yStart + ny * bottomOffset, zStart + nz * bottomOffset];
+      const tp1 = [xTrimCenter, yEnd + ny * bottomOffset, zEnd + nz * bottomOffset];
+      woodBeam(tp0, tp1, trimThick, trimH, lisplangTrimM, lisplangs, [-nx, -ny, -nz], lisplangEdgeM);
+    }
+
+    (function buildAllLisplangs() {
+      const mainXMin = MAIN_X0 - MAIN_OV; // 2.60
+      const mainXMax = MAIN_X1 + MAIN_OV; // 9.90
+      const mainZBack = MAIN_Z0 - MAIN_OV; // -0.40
+      const mainZFront = MAIN_FRONT_EAVE_Z; // 10.60
+      const boardT = 0.026;
+
+      // 1. Lisplang horizontal depan & belakang atap utama (menutup ujung kasau/usuk)
+      const mainEaveTopY = UP_SHEET_EAVE_Y - 0.006;
+      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
+
+      // 2. Lisplang miring sisi kiri (x = 2.60) & kanan (x = 9.90) atap utama
+      const mainPeakTopY = UP_SHEET_APEX_Y - 0.004;
+      addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, -1);
+      addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, 1);
+
+      // 3. Lisplang atap teras depan (z = 12.60) & sisi miring kiri-kanan teras
+      const terasFrontTopY = CANOPY_Y_END - 0.006;
+      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
+
+      // Sisi miring kiri teras (x = 2.60, dari z = 10.2 -> 12.6)
+      addSlopedSideLisplang(mainXMin, CANOPY_Z_START, CANOPY_Y_START - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, -1);
+
+      // Sisi miring kanan teras (x = 9.90, dari z = 9.7 -> 12.6)
+      addSlopedSideLisplang(mainXMax, MAIN_Z1_RIGHT, DN_TERAS_Z97_Y - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
+
+      // 4. Lisplang atap sayap kiri (dapur/perkakas) & sayap kanan (kamar mandi)
+      const wingFrontTopY = H_LOW + 1.32 - 0.006;
+      const wingBackTopY = H_LOW - 0.006;
+
+      // Sayap Kiri (x = -0.40 s/d 3.0 - hT)
+      const lwX0 = -0.40;
+      const lwX1 = 3.0 - hT;
+      addHorizontalLisplang(lwX0 - boardT, lwX1, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
+      addHorizontalLisplang(lwX0 - boardT, lwX1, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
+      addSlopedSideLisplang(lwX0, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
+
+      // Sayap Kanan (x = 9.5 + hT s/d 11.40)
+      const rwX0 = 9.5 + hT;
+      const rwX1 = 11.40;
+      addHorizontalLisplang(rwX0, rwX1 + boardT, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
+      addHorizontalLisplang(rwX0, rwX1 + boardT, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
+      addSlopedSideLisplang(rwX1, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, 1);
+    })();
+
+    // =========================================================================
     // 8. ATAP GELOMBANG ALA ASBES UTAMA SAMA PANJANG & ATAP TERAS TERPISAH
     // =========================================================================
     const roofs = new T.Group();
@@ -1606,6 +1708,10 @@
           roofs.visible = true;
           setToggleLabel(r, 'Asbes', true);
         }
+        if (!lisplangs.visible) {
+          lisplangs.visible = true;
+          setToggleLabel(l, 'Lisplang', true);
+        }
       } else {
         activeRoom = -1;
         cam.fov = 50;
@@ -1715,6 +1821,7 @@
       th = 0.5; ph = 0.9; d = 24; upd();
     };
     r.onclick = () => { roofs.visible = !roofs.visible; setToggleLabel(r, 'Asbes', roofs.visible); };
+    l.onclick = () => { lisplangs.visible = !lisplangs.visible; setToggleLabel(l, 'Lisplang', lisplangs.visible); };
     k.onclick = () => { timberFrame.visible = !timberFrame.visible; setToggleLabel(k, 'Rangka Atap', timberFrame.visible); };
     m.onclick = () => { dims.visible = !dims.visible; setToggleLabel(m, 'Garis Ukur', dims.visible); };
     v.onclick = () => togglePOV();
