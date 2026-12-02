@@ -123,7 +123,6 @@
       rCv.height = size;
       const rg = rCv.getContext('2d');
 
-      // Warna nat abu-abu gelap tipis (matte)
       g.fillStyle = '#474c52';
       g.fillRect(0, 0, size, size);
 
@@ -150,7 +149,6 @@
         g.rect(x0, y0, w, h);
         g.clip();
 
-        // Dasar abu-abu marmer
         g.fillStyle = cfg.base;
         g.fillRect(x0, y0, w, h);
 
@@ -160,7 +158,6 @@
           return seed / 4294967296;
         };
 
-        // Pola awan / gradasi halus khas batu marmer
         for (let i = 0; i < 42; i++) {
           const cx = x0 + rand() * w;
           const cy = y0 + rand() * h;
@@ -175,7 +172,6 @@
           g.fill();
         }
 
-        // Urat marmer putih keperakan diagonal (veining)
         for (let v = 0; v < 9; v++) {
           let vx = x0 + (rand() * 1.2 - 0.1) * w;
           let vy = y0 - 20;
@@ -198,7 +194,6 @@
             vy += Math.sin(curAngle) * segLen;
             g.lineTo(vx, vy);
 
-            // Cabang urat tipis
             if (rand() > 0.72) {
               g.save();
               g.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.65).toFixed(2)})`;
@@ -220,7 +215,6 @@
           g.stroke();
         }
 
-        // Urat bayangan abu-abu tua halus untuk kedalaman motif
         for (let d = 0; d < 5; d++) {
           let dx = x0 + rand() * w;
           let dy = y0 - 10;
@@ -238,7 +232,6 @@
           g.stroke();
         }
 
-        // Efek kilau permukaan glossy halus pada ubin
         const sheen = g.createLinearGradient(x0, y0, x0 + w, y0 + h);
         sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
         sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.02)');
@@ -249,7 +242,6 @@
 
         g.restore();
 
-        // Roughness rendah di area ubin agar memantulkan cahaya (glossy)
         rg.fillStyle = '#242424';
         rg.fillRect(x0, y0, w, h);
       }
@@ -267,7 +259,6 @@
       return { map, roughnessMap };
     }
 
-    // Tekstur khusus keramik kamar mandi anti licin (matte, bintik tekstur kasar/emboss, grip grid)
     function createAntiSlipTileTexture() {
       const size = 1024;
       const cv = document.createElement('canvas');
@@ -285,7 +276,6 @@
       rCv.height = size;
       const rg = rCv.getContext('2d');
 
-      // Warna nat abu-abu tua lebih dalam dan lebar (anti slip grip)
       g.fillStyle = '#3c424a';
       g.fillRect(0, 0, size, size);
 
@@ -295,7 +285,6 @@
       rg.fillStyle = '#f5f5f5';
       rg.fillRect(0, 0, size, size);
 
-      // Grid 3x3 ubin ukuran ~25x25cm per modul 75cm
       const cells = 3;
       const cellSize = size / cells;
       const grout = 7;
@@ -320,18 +309,15 @@
           g.rect(x0, y0, w, h);
           g.clip();
 
-          // Warna dasar abu-abu batu alam / slate anti licin (matte)
           g.fillStyle = bases[(row * 3 + col) % bases.length];
           g.fillRect(x0, y0, w, h);
 
-          // Tinggian dasar ubin pada bump map & roughness tinggi (doff / anti licin)
           bg.fillStyle = '#888888';
           bg.fillRect(x0, y0, w, h);
 
           rg.fillStyle = '#e8e8e8';
           rg.fillRect(x0, y0, w, h);
 
-          // Bercak mineral batu alam (speckled rock texture)
           for (let s = 0; s < 1400; s++) {
             const sx = x0 + rand() * w;
             const sy = y0 + rand() * h;
@@ -351,26 +337,22 @@
             bg.fillRect(sx, sy, sr, sr);
           }
 
-          // Pola bintik timbul (embossed anti-slip dots) beraturan
           const dotStep = 14;
           for (let dy = y0 + 10; dy < y0 + h - 8; dy += dotStep) {
             for (let dx = x0 + 10; dx < x0 + w - 8; dx += dotStep) {
               const jx = dx + (rand() - 0.5) * 2.2;
               const jy = dy + (rand() - 0.5) * 2.2;
 
-              // Bayangan bawah bintik timbul
               g.fillStyle = 'rgba(42, 48, 56, 0.30)';
               g.beginPath();
               g.arc(jx + 0.8, jy + 1.0, 2.0, 0, Math.PI * 2);
               g.fill();
 
-              // Puncak bintik timbul anti licin
               g.fillStyle = 'rgba(203, 213, 225, 0.34)';
               g.beginPath();
               g.arc(jx, jy, 1.8, 0, Math.PI * 2);
               g.fill();
 
-              // Tonjolan pada bump map
               bg.fillStyle = '#dcdcdc';
               bg.beginPath();
               bg.arc(jx, jy, 2.0, 0, Math.PI * 2);
@@ -378,7 +360,6 @@
             }
           }
 
-          // Bevel tepi ubin (alur pembuangan air / grip)
           g.strokeStyle = 'rgba(45, 52, 60, 0.45)';
           g.lineWidth = 3;
           g.strokeRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3);
@@ -550,7 +531,6 @@
       roughness: 0.18,
       metalness: 0.06
     });
-    // Material keramik khusus kamar mandi: kasar (roughness tinggi), doff/matte, bertekstur anti licin
     const bathSlabM = new T.MeshStandardMaterial({
       map: bathTileTex,
       bumpMap: bathTileBumpTex,
@@ -1008,11 +988,10 @@
     // =========================================================================
     // 1. PONDASI & PELAT LANTAI
     // =========================================================================
-    // Area belakang & sayap kiri (dipisah dari area kamar mandi x = 8.0..11.0, z = 0..1.5)
     floorSlab(-hT, -0.35, -hT, 8.0, Y_DROP, 3.0 + hT);
     floorSlab(8.0, -0.35, 1.5, 11.0 + hT, Y_DROP, 3.0 + hT);
 
-    // Lantai khusus keramik kamar mandi anti licin (x = 8.0..11.0, z = 0..1.5, modul 3x3 = 0.75m)
+    // Lantai khusus keramik kamar mandi anti licin
     floorSlab(8.0, -0.35, -hT, 11.0 + hT, Y_DROP, 1.5, bathSlabM, 0.75);
 
     floorSlab(3.0 - hT + 0.002, -0.35, 3.0, 6.25, 0, 10.2 + hT - 0.002);
@@ -1517,7 +1496,7 @@
     })();
 
     // =========================================================================
-    // 7C. PLAFON MODERN MINIMALIS & KERANGKA PLAFON BAJA RINGAN (HOLLOW GALVANIS)
+    // 7C. PLAFON MODERN MINIMALIS TERTUTUP RAPAT + KERANGKA BAJA RINGAN
     // =========================================================================
     const ceilingGroup = new T.Group();
     scene.add(ceilingGroup);
@@ -1532,7 +1511,6 @@
     const downlightBezelMat = new T.MeshLambertMaterial({ color: 0xe2e8f0 });
     const downlightLensMat = new T.MeshBasicMaterial({ color: 0xfffbeb });
 
-    // Material Baja Ringan Hollow Galvanis
     const steelMainMat = new T.MeshLambertMaterial({ color: 0xcbd5e1 });
     const steelFurringMat = new T.MeshLambertMaterial({ color: 0xdbeafe });
     const steelHangerMat = new T.MeshLambertMaterial({ color: 0x94a3b8 });
@@ -1568,6 +1546,20 @@
       ceilingGroup.add(lens);
     }
 
+    // Penutup vertikal/bulkhead saat dua ruangan berdampingan memiliki tinggi plafon berbeda
+    function addCeilingBulkheadX(xPlane, z0, z1, yLow, yHigh, thick = 0.03) {
+      fastBox(xPlane - thick * 0.5, yLow, z0, xPlane + thick * 0.5, yHigh + 0.015, z1, ceilingTrimMat, false, ceilingGroup);
+      // Rangka hollow penutup vertikal
+      fastBox(xPlane - 0.015, yLow + 0.012, z0, xPlane + 0.015, yHigh, z0 + 0.03, steelMainMat, true, ceilingFrameGroup);
+      fastBox(xPlane - 0.015, yLow + 0.012, z1 - 0.03, xPlane + 0.015, yHigh, z1, steelMainMat, true, ceilingFrameGroup);
+    }
+
+    function addCeilingBulkheadZ(zPlane, x0, x1, yLow, yHigh, thick = 0.03) {
+      fastBox(x0, yLow, zPlane - thick * 0.5, x1, yHigh + 0.015, zPlane + thick * 0.5, ceilingTrimMat, false, ceilingGroup);
+      fastBox(x0, yLow + 0.012, zPlane - 0.015, x0 + 0.03, yHigh, zPlane + 0.015, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x1 - 0.03, yLow + 0.012, zPlane - 0.015, x1, yHigh, zPlane + 0.015, steelMainMat, true, ceilingFrameGroup);
+    }
+
     function addDropCeilingZone(cfg) {
       const {
         x0, x1, z0, z1,
@@ -1581,11 +1573,17 @@
       const shadowGap = 0.015;
       const coveLip = 0.025;
 
+      // Pelat tutup penuh di atas shadow gap (backing board) agar tidak tembus pandang ke atas
+      fastBox(x0, yDrop + 0.015, z0, x1, yDrop + 0.025, z0 + shadowGap + 0.02, ceilingTrimMat, false, ceilingGroup);
+      fastBox(x0, yDrop + 0.015, z1 - shadowGap - 0.02, x1, yDrop + 0.025, z1, ceilingTrimMat, false, ceilingGroup);
+      fastBox(x0, yDrop + 0.015, z0, x0 + shadowGap + 0.02, yDrop + 0.025, z1, ceilingTrimMat, false, ceilingGroup);
+      fastBox(x1 - shadowGap - 0.02, yDrop + 0.015, z0, x1, yDrop + 0.025, z1, ceilingTrimMat, false, ceilingGroup);
+
       // 1) Shadow Line / Tali Air modern di sekeliling dinding
-      fastBox(x0, yDrop + 0.002, z0, x1, yDrop + 0.018, z0 + shadowGap, shadowLineMat, false, ceilingGroup);
-      fastBox(x0, yDrop + 0.002, z1 - shadowGap, x1, yDrop + 0.018, z1, shadowLineMat, false, ceilingGroup);
-      fastBox(x0, yDrop + 0.002, z0 + shadowGap, x0 + shadowGap, yDrop + 0.018, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
-      fastBox(x1 - shadowGap, yDrop + 0.002, z0 + shadowGap, x1, yDrop + 0.018, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
+      fastBox(x0, yDrop + 0.002, z0, x1, yDrop + 0.016, z0 + shadowGap, shadowLineMat, false, ceilingGroup);
+      fastBox(x0, yDrop + 0.002, z1 - shadowGap, x1, yDrop + 0.016, z1, shadowLineMat, false, ceilingGroup);
+      fastBox(x0, yDrop + 0.002, z0 + shadowGap, x0 + shadowGap, yDrop + 0.016, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
+      fastBox(x1 - shadowGap, yDrop + 0.002, z0 + shadowGap, x1, yDrop + 0.016, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
 
       // 2) Bidang Plafon Drop Keliling (Perimeter Border)
       fastBox(x0 + shadowGap, yDrop, z0 + shadowGap, x1 - shadowGap, yDrop + boardT, z0 + border, ceilingMat, false, ceilingGroup);
@@ -1604,7 +1602,6 @@
       fastBox(ix0, yDrop, iz0 + boardT, ix0 + boardT, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
       fastBox(ix1 - boardT, yDrop, iz0 + boardT, ix1, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
 
-      // Cove LED Strip (Warm-white glow tersembunyi di bibir drop ceiling)
       const ledY0 = yDrop + boardT + 0.004;
       const ledY1 = ledY0 + 0.014;
       fastBox(ix0 - 0.012, ledY0, iz0 - 0.012, ix1 + 0.012, ledY1, iz0, coveLedMat, false, ceilingGroup);
@@ -1615,7 +1612,7 @@
       // 4) Bidang Plafon Tengah (Up-Ceiling Panel)
       fastBox(ix0, yMain, iz0, ix1, yMain + boardT, iz1, ceilingMat, false, ceilingGroup);
 
-      // 5) Lampu Downlight LED Modern Minimalis (4 sudut border + pusat ruangan)
+      // 5) Lampu Downlight LED Modern Minimalis
       const dlOff = border * 0.52;
       addDownlight(x0 + dlOff, yDrop, z0 + dlOff, 0.062);
       addDownlight(x1 - dlOff, yDrop, z0 + dlOff, 0.062);
@@ -1631,25 +1628,22 @@
         addDownlight(cx, yMain, cz, 0.075);
       }
 
-      // 6) KERANGKA PLAFON BAJA RINGAN (Hollow 4x4, Hollow 2x4, Rangka Drop & Rod Penggantung)
-      const h4 = 0.04; // Hollow 4x4 cm
-      const h2 = 0.02; // Tinggi hollow 2x4 cm
+      // 6) KERANGKA PLAFON BAJA RINGAN
+      const h4 = 0.04;
+      const h2 = 0.02;
       const yUpperBase = yMain + boardT;
       const yLowerBase = yDrop + boardT;
 
-      // Wall angle atas (Hollow 4x4 keliling dinding di elevasi up-ceiling)
       fastBox(x0, yUpperBase, z0, x1, yUpperBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yUpperBase, z1 - h4, x1, yUpperBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yUpperBase, z0 + h4, x0 + h4, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x1 - h4, yUpperBase, z0 + h4, x1, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Wall angle bawah (Hollow 4x4 keliling dinding di elevasi drop border)
       fastBox(x0, yLowerBase, z0, x1, yLowerBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yLowerBase, z1 - h4, x1, yLowerBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yLowerBase, z0 + h4, x0 + h4, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x1 - h4, yLowerBase, z0 + h4, x1, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Rangka tepi dalam drop ceiling (Hollow 4x4)
       const dx0 = x0 + border - h4;
       const dx1 = x1 - border + h4;
       const dz0 = z0 + border - h4;
@@ -1659,7 +1653,6 @@
       fastBox(dx0, yLowerBase, dz0 + h4, dx0 + h4, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(dx1 - h4, yLowerBase, dz0 + h4, dx1, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Rangka pembagi border drop (Hollow 2x4 setiap 60cm) & tiang vertikal drop
       for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
         fastBox(x - 0.02, yLowerBase, z0 + h4, x + 0.02, yLowerBase + h2, dz0, steelFurringMat, true, ceilingFrameGroup);
         fastBox(x - 0.02, yLowerBase, dz1, x + 0.02, yLowerBase + h2, z1 - h4, steelFurringMat, true, ceilingFrameGroup);
@@ -1677,12 +1670,10 @@
         }
       }
 
-      // Cross Furring atas (Hollow 2x4 jarak 60cm sejajar sumbu X)
       for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
         fastBox(x0 + h4, yUpperBase, z - 0.02, x1 - h4, yUpperBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
       }
 
-      // Main Runner atas (Hollow 4x4 jarak ~1.20m sejajar sumbu Z) + Rod Penggantung
       const runnerTopY = yUpperBase + h2 + h4;
       const spanX = x1 - x0;
       const runnerCount = Math.max(2, Math.round(spanX / 1.15));
@@ -1706,7 +1697,8 @@
         hangTopY = () => H,
         shadowEdges = [true, true, true, true],
         dlCols = 2,
-        dlRows = 2
+        dlRows = 2,
+        isExterior = false
       } = cfg;
 
       const boardT = 0.012;
@@ -1716,20 +1708,35 @@
       const gz0 = shadowEdges[0] ? z0 + gap : z0;
       const gz1 = shadowEdges[1] ? z1 - gap : z1;
 
-      if (shadowEdges[0]) fastBox(x0, yMain + 0.002, z0, x1, yMain + 0.016, z0 + gap, shadowLineMat, false, ceilingGroup);
-      if (shadowEdges[1]) fastBox(x0, yMain + 0.002, z1 - gap, x1, yMain + 0.016, z1, shadowLineMat, false, ceilingGroup);
-      if (shadowEdges[2]) fastBox(x0, yMain + 0.002, gz0, x0 + gap, yMain + 0.016, gz1, shadowLineMat, false, ceilingGroup);
-      if (shadowEdges[3]) fastBox(x1 - gap, yMain + 0.002, gz0, x1, yMain + 0.016, gz1, shadowLineMat, false, ceilingGroup);
+      // Backing tutup atas shadow line agar celah tali air tertutup rapat
+      if (shadowEdges[0]) {
+        fastBox(x0, yMain + 0.014, z0, x1, yMain + 0.024, z0 + gap + 0.02, ceilingTrimMat, false, ceilingGroup);
+        fastBox(x0, yMain + 0.002, z0, x1, yMain + 0.015, z0 + gap, shadowLineMat, false, ceilingGroup);
+      }
+      if (shadowEdges[1]) {
+        fastBox(x0, yMain + 0.014, z1 - gap - 0.02, x1, yMain + 0.024, z1, ceilingTrimMat, false, ceilingGroup);
+        fastBox(x0, yMain + 0.002, z1 - gap, x1, yMain + 0.015, z1, shadowLineMat, false, ceilingGroup);
+      }
+      if (shadowEdges[2]) {
+        fastBox(x0, yMain + 0.014, z0, x0 + gap + 0.02, yMain + 0.024, z1, ceilingTrimMat, false, ceilingGroup);
+        fastBox(x0, yMain + 0.002, gz0, x0 + gap, yMain + 0.015, gz1, shadowLineMat, false, ceilingGroup);
+      }
+      if (shadowEdges[3]) {
+        fastBox(x1 - gap - 0.02, yMain + 0.014, z0, x1, yMain + 0.024, z1, ceilingTrimMat, false, ceilingGroup);
+        fastBox(x1 - gap, yMain + 0.002, gz0, x1, yMain + 0.015, gz1, shadowLineMat, false, ceilingGroup);
+      }
 
-      fastBox(gx0, yMain, gz0, gx1, yMain + boardT, gz1, ceilingMat, false, ceilingGroup);
+      fastBox(gx0, yMain, gz0, gx1, yMain + boardT, gz1, isExterior ? ceilingTrimMat : ceilingMat, false, ceilingGroup);
 
       const spanX = x1 - x0;
       const spanZ = z1 - z0;
-      for (let ix = 0; ix < dlCols; ix++) {
-        const dx = dlCols === 1 ? (x0 + x1) * 0.5 : x0 + spanX * ((ix + 0.5) / dlCols);
-        for (let iz = 0; iz < dlRows; iz++) {
-          const dz = dlRows === 1 ? (z0 + z1) * 0.5 : z0 + spanZ * ((iz + 0.5) / dlRows);
-          addDownlight(dx, yMain, dz, 0.065);
+      if (dlCols > 0 && dlRows > 0) {
+        for (let ix = 0; ix < dlCols; ix++) {
+          const dx = dlCols === 1 ? (x0 + x1) * 0.5 : x0 + spanX * ((ix + 0.5) / dlCols);
+          for (let iz = 0; iz < dlRows; iz++) {
+            const dz = dlRows === 1 ? (z0 + z1) * 0.5 : z0 + spanZ * ((iz + 0.5) / dlRows);
+            addDownlight(dx, yMain, dz, 0.065);
+          }
         }
       }
 
@@ -1784,7 +1791,8 @@
         hangTopY = () => H,
         shadowEdges = [true, true, true, true],
         dlCols = 3,
-        dlRows = 1
+        dlRows = 1,
+        isExterior = false
       } = cfg;
 
       const boardT = 0.012;
@@ -1830,33 +1838,47 @@
         }
       }
 
-      if (shadowEdges[0]) slopedBox(x0, x1, z0, z0 + gap, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
-      if (shadowEdges[1]) slopedBox(x0, x1, z1 - gap, z1, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
-      if (shadowEdges[2]) slopedBox(x0, x0 + gap, gz0, gz1, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
-      if (shadowEdges[3]) slopedBox(x1 - gap, x1, gz0, gz1, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
+      if (shadowEdges[0]) {
+        slopedBox(x0, x1, z0, z0 + gap + 0.02, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
+        slopedBox(x0, x1, z0, z0 + gap, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
+      }
+      if (shadowEdges[1]) {
+        slopedBox(x0, x1, z1 - gap - 0.02, z1, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
+        slopedBox(x0, x1, z1 - gap, z1, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
+      }
+      if (shadowEdges[2]) {
+        slopedBox(x0, x0 + gap + 0.02, z0, z1, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
+        slopedBox(x0, x0 + gap, gz0, gz1, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
+      }
+      if (shadowEdges[3]) {
+        slopedBox(x1 - gap - 0.02, x1, z0, z1, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
+        slopedBox(x1 - gap, x1, gz0, gz1, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
+      }
 
-      slopedBox(gx0, gx1, gz0, gz1, 0, boardT, ceilingMat, false, ceilingGroup);
+      slopedBox(gx0, gx1, gz0, gz1, 0, boardT, isExterior ? ceilingTrimMat : ceilingMat, false, ceilingGroup);
 
       const spanX = x1 - x0;
       const spanZ = z1 - z0;
-      for (let ix = 0; ix < dlCols; ix++) {
-        const dx = dlCols === 1 ? (x0 + x1) * 0.5 : x0 + spanX * ((ix + 0.5) / dlCols);
-        for (let iz = 0; iz < dlRows; iz++) {
-          const dzPos = dlRows === 1 ? (z0 + z1) * 0.5 : z0 + spanZ * ((iz + 0.5) / dlRows);
-          const yBot = yAtZ(dzPos);
+      if (dlCols > 0 && dlRows > 0) {
+        for (let ix = 0; ix < dlCols; ix++) {
+          const dx = dlCols === 1 ? (x0 + x1) * 0.5 : x0 + spanX * ((ix + 0.5) / dlCols);
+          for (let iz = 0; iz < dlRows; iz++) {
+            const dzPos = dlRows === 1 ? (z0 + z1) * 0.5 : z0 + spanZ * ((iz + 0.5) / dlRows);
+            const yBot = yAtZ(dzPos);
 
-          const dlGrp = new T.Group();
-          dlGrp.position.set(dx, yBot, dzPos);
-          dlGrp.rotation.x = -slopeAngle;
-          ceilingGroup.add(dlGrp);
+            const dlGrp = new T.Group();
+            dlGrp.position.set(dx, yBot, dzPos);
+            dlGrp.rotation.x = -slopeAngle;
+            ceilingGroup.add(dlGrp);
 
-          const bezel = new T.Mesh(new T.CylinderGeometry(0.065, 0.065 * 1.06, 0.007, 20), downlightBezelMat);
-          bezel.position.set(0, -0.002, 0);
-          dlGrp.add(bezel);
+            const bezel = new T.Mesh(new T.CylinderGeometry(0.065, 0.065 * 1.06, 0.007, 20), downlightBezelMat);
+            bezel.position.set(0, -0.002, 0);
+            dlGrp.add(bezel);
 
-          const lens = new T.Mesh(new T.CylinderGeometry(0.065 * 0.72, 0.065 * 0.72, 0.008, 20), downlightLensMat);
-          lens.position.set(0, -0.003, 0);
-          dlGrp.add(lens);
+            const lens = new T.Mesh(new T.CylinderGeometry(0.065 * 0.72, 0.065 * 0.72, 0.008, 20), downlightLensMat);
+            lens.position.set(0, -0.003, 0);
+            dlGrp.add(lens);
+          }
         }
       }
 
@@ -1894,6 +1916,7 @@
       const hangWing = (x, z) => (H_LOW + 1.32 * ((z + 0.4) / 3.8)) - WING_RAFTER_DROP - WING_RAFTER_HALF_V;
       const hangTeras = (x, z) => (DN_TERAS_Z97_Y - (z - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE) - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
 
+      // 1. DROP CEILING RUANG UTAMA (Ruang Santai, Kamar Tidur Tamu, Kamar Tidur Utama, Ruang Tamu)
       addDropCeilingZone({
         x0: 3.0 + hT, x1: 6.25 - hT,
         z0: 3.0 + hT, z1: 7.2 - hT,
@@ -1922,11 +1945,13 @@
         hangTopY: hangMain
       });
 
+      // 2. PLAFON AREA BELAKANG (Terhubung mulus melewati bawah balok gantung x=3.0, 6.25, 9.5 di y=3.05m)
       addFlatCeilingZone({
-        x0: 3.0 + hT, x1: 6.25 - hT,
+        x0: 3.0 - hT, x1: 6.25 + hT,
         z0: 0.0 + hT, z1: 3.0 - hT,
         yMain: 3.05,
         hangTopY: hangMain,
+        shadowEdges: [true, true, false, false],
         dlCols: 2, dlRows: 2
       });
 
@@ -1935,19 +1960,20 @@
         z0: 0.0 + hT, z1: 3.0 - hT,
         yMain: 3.05,
         hangTopY: hangMain,
-        shadowEdges: [true, true, true, false],
+        shadowEdges: [true, true, false, false],
         dlCols: 1, dlRows: 2
       });
 
       addFlatCeilingZone({
-        x0: 8.0 - hT, x1: 9.5 - hT,
+        x0: 8.0 - hT, x1: 9.5 + hT,
         z0: 1.5 + hT, z1: 3.0 - hT,
         yMain: 3.05,
         hangTopY: hangMain,
-        shadowEdges: [true, true, false, true],
+        shadowEdges: [true, true, false, false],
         dlCols: 1, dlRows: 1
       });
 
+      // 3. PLAFON KAMAR MANDI (y = 2.85m) + PENUTUP BEDA ELEVASI (2.85m -> 3.05m) DI PINTU KAMAR MANDI
       addFlatCeilingZone({
         x0: 8.0 + hT, x1: 9.5 - hT,
         z0: 0.0 + hT, z1: 1.5 - hT,
@@ -1955,20 +1981,28 @@
         hangTopY: hangMain,
         dlCols: 1, dlRows: 1
       });
+      // Tutup celah vertikal di atas kusen/dinding x=8.0 dari y=2.85m sampai y=3.05m
+      addCeilingBulkheadX(8.0, 0.0 + hT, 1.5 - hT, 2.85, 3.05);
 
+      // 4. PLAFON DAPUR & PERKAKAS SAYAP KIRI (y = 2.70m) + PENUTUP BEDA ELEVASI (2.70m -> 3.05m) DI X = 3.0
       addFlatCeilingZone({
         x0: 0.0 + hT, x1: 3.0 - hT,
         z0: 0.0 + hT, z1: 3.0 - hT,
         yMain: 2.70,
         hangTopY: hangWing,
+        shadowEdges: [true, true, true, false],
         dlCols: 2, dlRows: 2
       });
+      // Tutup rapat celah vertikal antara plafon dapur (2.70m) dan area belakang (3.05m) di x = 3.0
+      addCeilingBulkheadX(3.0 - hT, 0.0 + hT, 3.0 - hT, 2.70, 3.05);
 
+      // 5. PLAFON SAYAP KANAN (y = 2.70m) + PENUTUP BEDA ELEVASI (2.70m -> 3.05m) DI X = 9.5
       addFlatCeilingZone({
         x0: 9.5 + hT, x1: 11.0 - hT,
         z0: 0.0 + hT, z1: 1.5 - hT,
         yMain: 2.70,
         hangTopY: hangWing,
+        shadowEdges: [true, true, false, true],
         dlCols: 1, dlRows: 1
       });
       addFlatCeilingZone({
@@ -1976,24 +2010,120 @@
         z0: 1.5 + hT, z1: 3.0 - hT,
         yMain: 2.70,
         hangTopY: hangWing,
+        shadowEdges: [true, true, false, true],
         dlCols: 1, dlRows: 1
       });
+      // Tutup rapat celah vertikal antara sayap kanan (2.70m) dan area belakang (3.05m) di x = 9.5
+      addCeilingBulkheadX(9.5 + hT, 0.0 + hT, 3.0 - hT, 2.70, 3.05);
 
+      // 6. PLAFON MIRING TERAS DEPAN + PENUTUP RAPAT KE DINDING DEPAN & BALOK TERAS
       const terasCeilingAtZ = (z) => (TERAS_FRONT_Y - TERAS_BEAM_H) + (12.2 - z) * RIGHT_TERAS_SLOPE;
 
+      // Teras Kiri (z = 10.2+hT sampai z = 12.2 - TH)
       addSlopedCeilingZone({
         x0: 3.0 + hT, x1: 6.25 - hT,
-        z0: 10.2 + hT, z1: 11.95,
+        z0: 10.2 + hT, z1: 12.2 - TH,
         yAtZ: terasCeilingAtZ,
         hangTopY: hangTeras,
+        shadowEdges: [false, false, false, false],
         dlCols: 3, dlRows: 1
       });
+      // Tutup celah pertemuan atap miring teras kiri dengan dinding depan z = 10.2+hT (hingga ketinggian H = 3.5m)
+      addCeilingBulkheadZ(10.2 + hT, 3.0 - hT, 6.25 + hT, terasCeilingAtZ(10.2 + hT), H);
+
+      // Teras Kanan (z = 9.7+hT sampai z = 12.2 - TH)
       addSlopedCeilingZone({
         x0: 6.25 + hT, x1: 9.5 - hT,
-        z0: 9.7 + hT, z1: 11.95,
+        z0: 9.7 + hT, z1: 12.2 - TH,
         yAtZ: terasCeilingAtZ,
         hangTopY: hangTeras,
+        shadowEdges: [false, false, false, false],
         dlCols: 3, dlRows: 1
+      });
+      // Tutup celah pertemuan atap miring teras kanan dengan dinding depan z = 9.7+hT
+      addCeilingBulkheadZ(9.7 + hT, 6.25 - hT, 9.5 + hT, terasCeilingAtZ(9.7 + hT), H_RIGHT_FRONT + 0.05);
+
+      // Tutup bawah balok cor teras depan & overstek depan teras (z = 12.2 - TH sampai CANOPY_Z_END)
+      addSlopedCeilingZone({
+        x0: MAIN_X0 - MAIN_OV, x1: MAIN_X1 + MAIN_OV,
+        z0: 12.2, z1: CANOPY_Z_END,
+        yAtZ: terasCeilingAtZ,
+        hangTopY: hangTeras,
+        shadowEdges: [false, false, false, false],
+        dlCols: 0, dlRows: 0,
+        isExterior: true
+      });
+      // Tutup celah samping kiri & kanan teras miring dengan balok miring teras
+      addCeilingBulkheadX(3.0 - hT, 10.2, 12.2, TERAS_FRONT_Y - TERAS_BEAM_H, terasCeilingAtZ(10.2) + 0.04, 0.04);
+      addCeilingBulkheadX(9.5 + hT, 9.7, 12.2, TERAS_FRONT_Y - TERAS_BEAM_H, terasCeilingAtZ(9.7) + 0.04, 0.04);
+
+      // 7. PLAFON LUAR / SOFIT TRITISAN (OVERSTEK) AGAR TIDAK BOLONG DARI LUAR
+      const mainXMin = MAIN_X0 - MAIN_OV;
+      const mainXMax = MAIN_X1 + MAIN_OV;
+      const mainZBack = MAIN_Z0 - MAIN_OV;
+      const mainZFront = MAIN_FRONT_EAVE_Z;
+      const mainSoffitY = UP_SHEET_EAVE_Y - 0.22;
+
+      // Sofit tritisan depan & belakang atap utama
+      addFlatCeilingZone({
+        x0: mainXMin, x1: mainXMax,
+        z0: mainZBack, z1: MAIN_Z0 - hT,
+        yMain: mainSoffitY,
+        hangTopY: () => UP_SHEET_EAVE_Y - 0.02,
+        shadowEdges: [false, false, false, false],
+        dlCols: 0, dlRows: 0,
+        isExterior: true
+      });
+      addFlatCeilingZone({
+        x0: mainXMin, x1: mainXMax,
+        z0: MAIN_Z1_LEFT + hT, z1: mainZFront,
+        yMain: mainSoffitY,
+        hangTopY: () => UP_SHEET_EAVE_Y - 0.02,
+        shadowEdges: [false, false, false, false],
+        dlCols: 0, dlRows: 0,
+        isExterior: true
+      });
+
+      // Sofit tritisan depan & belakang sayap kiri & kanan
+      const wingFrontSoffitY = (H_LOW + 1.32) - 0.19;
+      const wingBackSoffitY = H_LOW - 0.19;
+
+      addFlatCeilingZone({
+        x0: -0.40, x1: 3.0 - hT,
+        z0: 3.0 + hT, z1: 3.40,
+        yMain: wingFrontSoffitY,
+        hangTopY: () => H_LOW + 1.30,
+        shadowEdges: [false, false, false, false],
+        dlCols: 0, dlRows: 0,
+        isExterior: true
+      });
+      addFlatCeilingZone({
+        x0: -0.40, x1: 3.0 - hT,
+        z0: -0.40, z1: -hT,
+        yMain: wingBackSoffitY,
+        hangTopY: () => H_LOW - 0.02,
+        shadowEdges: [false, false, false, false],
+        dlCols: 0, dlRows: 0,
+        isExterior: true
+      });
+
+      addFlatCeilingZone({
+        x0: 9.5 + hT, x1: 11.40,
+        z0: 3.0 + hT, z1: 3.40,
+        yMain: wingFrontSoffitY,
+        hangTopY: () => H_LOW + 1.30,
+        shadowEdges: [false, false, false, false],
+        dlCols: 0, dlRows: 0,
+        isExterior: true
+      });
+      addFlatCeilingZone({
+        x0: 9.5 + hT, x1: 11.40,
+        z0: -0.40, z1: -hT,
+        yMain: wingBackSoffitY,
+        hangTopY: () => H_LOW - 0.02,
+        shadowEdges: [false, false, false, false],
+        dlCols: 0, dlRows: 0,
+        isExterior: true
       });
     })();
 
