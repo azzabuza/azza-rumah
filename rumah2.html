@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Denah Rumah 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <style>
+    :root {
+      --bg: #f5f5f5;
+      --fg: #1a1a1a;
+      --btn: #fff;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, sans-serif;
+      overflow: hidden
+    }
+
+    #ui {
+      position: fixed;
+      left: 10px;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      z-index: 5;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    button {
+      background: var(--btn);
+      color: var(--fg);
+      border: 1px solid #8886;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      cursor: pointer
+    }
+
+    .on {
+      color: #16a34a;
+      font-weight: bold
+    }
+
+    .off {
+      color: #dc2626;
+      font-weight: bold
+    }
+
+    #povNav {
+      position: fixed;
+      left: 10px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 5;
+      display: none;
+      gap: 6px;
+      flex-wrap: wrap;
+      max-width: calc(100vw - 20px)
+    }
+
+    #povNav button {
+      font-size: 12px;
+      padding: 6px 10px
+    }
+
+    canvas {
+      display: block;
+      touch-action: none
+    }
+  </style>
+</head>
+
+<body>
+  <div id="ui">
+    <button id="p">Perspektif</button>
+    <button id="r">Asbes: <span class="on">ON</span></button>
+    <button id="l">Lisplang: <span class="on">ON</span></button>
+    <button id="k">Rangka Atap: <span class="on">ON</span></button>
+    <button id="c">Plafon: <span class="on">ON</span></button>
+    <button id="cf">Kerangka Plafon: <span class="on">ON</span></button>
+    <button id="m">Garis Ukur: <span class="off">OFF</span></button>
+    <button id="v">Mode POV: <span class="off">OFF</span></button>
+  </div>
+  <div id="povNav"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // H_LOW = 2.9 agar dari lantai Y_DROP (-0.10) tinggi bersih dindingnya tepat 3.0m
+    const T = THREE, H = 3.5, H_LOW = 2.9, H_TERAS = 3.0, Y_DROP = -0.10, TH = 0.15, hT = TH / 2;
+    const scene = new T.Scene();
+    scene.background = new T.Color(0xf4f4f4);
+
+    const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+    const ren = new T.WebGLRenderer({ antialias: true });
+    ren.setSize(innerWidth, innerHeight);
+    ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.body.appendChild(ren.domElement);
+
+    scene.add(new T.HemisphereLight(0xffffff, 0x787878, 0.72));
+    const sun = new T.DirectionalLight(0xffffff, 0.55);
+    sun.position.set(-12, 22, 18);
+    scene.add(sun);
+    const fillLight = new T.DirectionalLight(0xeef6ff, 0.24);
+    fillLight.position.set(14, 15, -16);
+    scene.add(fillLight);
+
+    function createTileTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = 512;
+      cv.height = 512;
+      const g = cv.getContext('2d');
+
+      g.fillStyle = '#9c958b';
+      g.fillRect(0, 0, 512, 512);
+
+      const grout = 4;
+      const tiles = [
+        [0, 0, '#e3ded6'],
+        [256, 0, '#dfd9d0'],
+        [0, 256, '#dfd9d0'],
+        [256, 256, '#e3ded6']
+      ];
+      for (const [tx, ty, col] of tiles) {
+        g.fillStyle = col;
+        g.fillRect(tx + grout / 2, ty + grout / 2, 256 - grout, 256 - grout);
+      }
+
+      const tex = new T.CanvasTexture(cv);
+      tex.wrapS = T.RepeatWrapping;
+      tex.wrapT = T.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function createAsbesMaterials() {
+      const w = 512, h = 512;
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const g = cv.getContext('2d');
+
+      const bcv = document.createElement('canvas');
+      bcv.width = w;
+      bcv.height = h;
+      const bg = bcv.getContext('2d');
+
+      g.fillStyle = '#7e848c';
+      g.fillRect(0, 0, w, h);
+
+      bg.fillStyle = '#808080';
+      bg.fillRect(0, 0, w, h);
+
+      let seed = 42;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      for (let i = 0; i < 6500; i++) {
+        const x = rand() * w;
+        const y = rand() * h;
+        const r = 0.6 + rand() * 1.8;
+        const light = rand() > 0.48;
+        g.fillStyle = light ? 'rgba(175, 182, 190, 0.14)' : 'rgba(55, 62, 70, 0.16)';
+        g.fillRect(x, y, r, r * (1 + rand() * 2.2));
+
+        bg.fillStyle = light ? 'rgba(195, 195, 195, 0.18)' : 'rgba(65, 65, 65, 0.18)';
+        bg.fillRect(x, y, r, r * 1.5);
+      }
+
+      for (let i = 0; i < 220; i++) {
+        const x = rand() * w;
+        const y = rand() * h;
+        const len = 18 + rand() * 55;
+        g.fillStyle = rand() > 0.5 ? 'rgba(68, 75, 84, 0.10)' : 'rgba(165, 172, 180, 0.08)';
+        g.fillRect(x, y, 1.5, len);
+      }
+
+      const lapGrad = g.createLinearGradient(0, 0, 0, 14);
+      lapGrad.addColorStop(0, 'rgba(30, 35, 42, 0.52)');
+      lapGrad.addColorStop(0.35, 'rgba(55, 62, 70, 0.22)');
+      lapGrad.addColorStop(1, 'rgba(126, 132, 140, 0)');
+      g.fillStyle = lapGrad;
+      g.fillRect(0, 0, w, 14);
+
+      g.fillStyle = 'rgba(185, 192, 200, 0.28)';
+      g.fillRect(0, h - 3, w, 3);
+
+      bg.fillStyle = '#303030';
+      bg.fillRect(0, 0, w, 5);
+      bg.fillStyle = '#c8c8c8';
+      bg.fillRect(0, h - 4, w, 4);
+
+      g.fillStyle = 'rgba(42, 48, 56, 0.36)';
+      g.fillRect(0, 0, 4, h);
+      g.fillStyle = 'rgba(180, 187, 195, 0.24)';
+      g.fillRect(w - 3, 0, 3, h);
+
+      bg.fillStyle = '#3c3c3c';
+      bg.fillRect(0, 0, 4, h);
+
+      g.fillStyle = 'rgba(50, 56, 64, 0.55)';
+      for (let px = 32; px < w; px += 96) {
+        g.beginPath();
+        g.arc(px, 16, 2.6, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      const map = new T.CanvasTexture(cv);
+      map.wrapS = T.RepeatWrapping;
+      map.wrapT = T.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new T.CanvasTexture(bcv);
+      bumpMap.wrapS = T.RepeatWrapping;
+      bumpMap.wrapT = T.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      const sheetMat = new T.MeshLambertMaterial({
+        map,
+        bumpMap,
+        bumpScale: 0.008,
+        side: T.DoubleSide
+      });
+
+      const ridgeMat = new T.MeshLambertMaterial({
+        color: 0x737981,
+        bumpMap,
+        bumpScale: 0.006,
+        side: T.DoubleSide
+      });
+
+      return { sheetMat, ridgeMat };
+    }
+
+    function createWoodTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = 256;
+      cv.height = 256;
+      const g = cv.getContext('2d');
+
+      g.fillStyle = '#9a6134';
+      g.fillRect(0, 0, 256, 256);
+
+      let seed = 108;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      for (let y = 0; y < 256; y += 2) {
+        const dark = rand() > 0.45;
+        g.fillStyle = dark ? 'rgba(92, 52, 22, 0.22)' : 'rgba(182, 125, 76, 0.16)';
+        g.fillRect(0, y, 256, 1 + rand() * 1.5);
+      }
+
+      const tex = new T.CanvasTexture(cv);
+      tex.wrapS = T.RepeatWrapping;
+      tex.wrapT = T.RepeatWrapping;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    const tileTex = createTileTexture();
+    const woodTex = createWoodTexture();
+    const { sheetMat: asbesM, ridgeMat: asbesRidgeM } = createAsbesMaterials();
+
+    const wallM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
+    const slabM = new T.MeshLambertMaterial({ map: tileTex });
+    const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
+    const timberMainM = new T.MeshLambertMaterial({ map: woodTex, color: 0xb67b48 });
+    const timberPurlinM = new T.MeshLambertMaterial({ map: woodTex, color: 0x9c6234 });
+    const woodEdgeM = new T.LineBasicMaterial({ color: 0x4b2a12 });
+    const lisplangM = new T.MeshLambertMaterial({ color: 0xfafaf8 });
+    const lisplangTrimM = new T.MeshLambertMaterial({ color: 0xe6e4df });
+    const lisplangEdgeM = new T.LineBasicMaterial({ color: 0x6b7280 });
+    const doorM = new T.MeshLambertMaterial({ color: 0x7a441e });
+    const frameM = new T.MeshLambertMaterial({ color: 0x5c3012 });
+    const aluFrameM = new T.MeshLambertMaterial({ color: 0x9ca3af });
+    const aluDoorM = new T.MeshLambertMaterial({ color: 0xb6bec8 });
+    const winSashM = new T.MeshLambertMaterial({ color: 0x854d27 });
+    const winHardwareM = new T.MeshLambertMaterial({ color: 0x9ca3af });
+    const winM = new T.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, side: T.DoubleSide });
+    const edgeM = new T.LineBasicMaterial({ color: 0x22262a });
+    const cornerM = new T.LineBasicMaterial({ color: 0x9c9890 });
+
+    function box(x0, y0, z0, x1, y1, z1, m, edge, target = scene, eMat = edgeM) {
+      const b = new T.Mesh(new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m);
+      b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      target.add(b);
+      if (edge) {
+        const l = new T.LineSegments(new T.EdgesGeometry(b.geometry), eMat);
+        l.position.copy(b.position);
+        target.add(l);
+      }
+      return b;
+    }
+
+    function woodBeam(p0, p1, w, h, mat = timberMainM, target = timberFrame, upHint = null, eMat = woodEdgeM) {
+      const v0 = new T.Vector3(p0[0], p0[1], p0[2]);
+      const v1 = new T.Vector3(p1[0], p1[1], p1[2]);
+      const dir = new T.Vector3().subVectors(v1, v0);
+      const len = dir.length();
+      if (len < 0.005) return;
+
+      const geo = new T.BoxGeometry(w, h, len);
+      const mesh = new T.Mesh(geo, mat);
+      mesh.position.addVectors(v0, v1).multiplyScalar(0.5);
+
+      const zAxis = dir.clone().normalize();
+      let up = upHint ? new T.Vector3(upHint[0], upHint[1], upHint[2]).normalize() : new T.Vector3(0, 1, 0);
+      if (Math.abs(zAxis.dot(up)) > 0.98) {
+        up = new T.Vector3(1, 0, 0);
+      }
+      const xAxis = new T.Vector3().crossVectors(up, zAxis).normalize();
+      const yAxis = new T.Vector3().crossVectors(zAxis, xAxis).normalize();
+      const basis = new T.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+      mesh.quaternion.setFromRotationMatrix(basis);
+
+      target.add(mesh);
+
+      const edge = new T.LineSegments(new T.EdgesGeometry(geo), eMat);
+      edge.position.copy(mesh.position);
+      edge.quaternion.copy(mesh.quaternion);
+      target.add(edge);
+    }
+
+    function floorSlab(x0, y0, z0, x1, y1, z1) {
+      const baseGeo = new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+      const geo = baseGeo.toNonIndexed();
+      const pos = geo.attributes.position;
+      const norm = geo.attributes.normal;
+      const uv = geo.attributes.uv;
+      const cx = (x0 + x1) / 2;
+      const cz = (z0 + z1) / 2;
+      const TILE_MODULE = 1.20;
+
+      for (let i = 0; i < pos.count; i++) {
+        const wx = cx + pos.getX(i);
+        const wz = cz + pos.getZ(i);
+        if (norm.getY(i) > 0.5) {
+          uv.setXY(i, wx / TILE_MODULE, wz / TILE_MODULE);
+        } else {
+          uv.setXY(i, 0, 0);
+        }
+      }
+      uv.needsUpdate = true;
+
+      geo.clearGroups();
+      geo.addGroup(0, 12, 1);
+      geo.addGroup(12, 6, 0);
+      geo.addGroup(18, 18, 1);
+
+      const mesh = new T.Mesh(geo, [slabM, slabSideM]);
+      mesh.position.set(cx, (y0 + y1) / 2, cz);
+      scene.add(mesh);
+    }
+
+    function cornerLine(x, z, y0 = 0, y1 = H) {
+      const geo = new T.BufferGeometry().setFromPoints([
+        new T.Vector3(x, y0, z),
+        new T.Vector3(x, y1, z)
+      ]);
+      scene.add(new T.Line(geo, cornerM));
+    }
+
+    function segLine(x0, y0, z0, x1, y1, z1, mat = cornerM) {
+      const geo = new T.BufferGeometry().setFromPoints([
+        new T.Vector3(x0, y0, z0),
+        new T.Vector3(x1, y1, z1)
+      ]);
+      scene.add(new T.Line(geo, mat));
+    }
+
+    // =========================================================================
+    // VENTILASI / BOVEN KAYU KISI-KISI HORIZONTAL
+    // =========================================================================
+    const VENT_GAP = 0.10;
+    const VENT_H = 0.25;
+
+    function addVentilation(x1, z1, x2, z2, yBot, yTop) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
+      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const c = hz ? z1 : x1;
+      const span = a1 - a0;
+      const dHalf = hT + 0.001;
+      const fT = 0.032;
+      const innerH = (yTop - yBot) - fT * 2;
+      const slats = 4;
+      const slatThick = 0.016;
+      const slatDepth = 0.055;
+
+      let posts = [];
+      if (span <= 0.55) {
+        posts = [a0 + span * 0.50];
+      } else if (span <= 0.85) {
+        posts = [a0 + span * 0.34, a0 + span * 0.66];
+      } else {
+        posts = [a0 + span * 0.22, a0 + span * 0.50, a0 + span * 0.78];
+      }
+
+      if (hz) {
+        box(a0, yBot, c - dHalf, a1, yBot + fT, c + dHalf, frameM, 1);
+        box(a0, yTop - fT, c - dHalf, a1, yTop, c + dHalf, frameM, 1);
+        box(a0, yBot + fT, c - dHalf, a0 + fT, yTop - fT, c + dHalf, frameM, 1);
+        box(a1 - fT, yBot + fT, c - dHalf, a1, yTop - fT, c + dHalf, frameM, 1);
+
+        for (const px of posts) {
+          box(px - 0.015, yBot + fT, c - dHalf + 0.008, px + 0.015, yTop - fT, c + dHalf - 0.008, frameM, 1);
+        }
+
+        const stepY = innerH / (slats + 1);
+        for (let i = 1; i <= slats; i++) {
+          const sy = yBot + fT + i * stepY;
+          box(a0 + fT, sy - slatThick / 2, c - slatDepth / 2, a1 - fT, sy + slatThick / 2, c + slatDepth / 2, frameM, 1);
+        }
+      } else {
+        box(c - dHalf, yBot, a0, c + dHalf, yBot + fT, a1, frameM, 1);
+        box(c - dHalf, yTop - fT, a0, c + dHalf, yTop, a1, frameM, 1);
+        box(c - dHalf, yBot + fT, a0, c + dHalf, yTop - fT, a0 + fT, frameM, 1);
+        box(c - dHalf, yBot + fT, a1 - fT, c + dHalf, yTop - fT, a1, frameM, 1);
+
+        for (const pz of posts) {
+          box(c - dHalf + 0.008, yBot + fT, pz - 0.015, c + dHalf - 0.008, yTop - fT, pz + 0.015, frameM, 1);
+        }
+
+        const stepY = innerH / (slats + 1);
+        for (let i = 1; i <= slats; i++) {
+          const sy = yBot + fT + i * stepY;
+          box(c - slatDepth / 2, sy - slatThick / 2, a0 + fT, c + slatDepth / 2, sy + slatThick / 2, a1 - fT, frameM, 1);
+        }
+      }
+    }
+
+    // =========================================================================
+    // JENDELA JUNGKIT KAYU + VENTILASI ATAS (JARAK 10CM)
+    // =========================================================================
+    function addAwningWindow(hz, s, e, c, yBot, yTop, outDir = 1) {
+      const w = e - s;
+      const h = yTop - yBot;
+      const centerPos = (s + e) / 2;
+
+      const grp = new T.Group();
+      if (hz) {
+        grp.position.set(centerPos, yBot, c);
+        if (outDir < 0) grp.rotation.y = Math.PI;
+      } else {
+        grp.position.set(c, yBot, centerPos);
+        grp.rotation.y = outDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      scene.add(grp);
+
+      const halfW = w / 2;
+      const jambT = 0.038;
+      const depthHalf = hT + 0.001;
+
+      box(-halfW, h - jambT, -depthHalf, halfW, h, depthHalf, frameM, 1, grp);
+      box(-halfW, 0, -depthHalf, halfW, jambT, depthHalf, frameM, 1, grp);
+      box(-halfW, jambT, -depthHalf, -halfW + jambT, h - jambT, depthHalf, frameM, 1, grp);
+      box(halfW - jambT, jambT, -depthHalf, halfW, h - jambT, depthHalf, frameM, 1, grp);
+
+      box(-0.07, jambT, 0.005, 0.07, jambT + 0.022, 0.045, winHardwareM, 1, grp);
+
+      const sashW = w - jambT * 2 - 0.008;
+      const sashH = h - jambT * 2 - 0.008;
+      const sashStile = 0.048;
+      const sashThick = 0.036;
+
+      const pivot = new T.Group();
+      pivot.position.set(0, h - jambT - 0.004, 0.015);
+      pivot.rotation.x = -0.30;
+      grp.add(pivot);
+
+      const sHalfW = sashW / 2;
+      const sz0 = -sashThick / 2;
+      const sz1 = sashThick / 2;
+
+      box(-sHalfW, -sashStile, sz0, sHalfW, 0, sz1, winSashM, 1, pivot);
+      box(-sHalfW, -sashH, sz0, sHalfW, -sashH + sashStile, sz1, winSashM, 1, pivot);
+      box(-sHalfW, -sashH + sashStile, sz0, -sHalfW + sashStile, -sashStile, sz1, winSashM, 1, pivot);
+      box(sHalfW - sashStile, -sashH + sashStile, sz0, sHalfW, -sashStile, sz1, winSashM, 1, pivot);
+
+      const glassW = sashW - sashStile * 2;
+      const glassH = sashH - sashStile * 2;
+      const glassMesh = new T.Mesh(new T.PlaneGeometry(glassW, glassH), winM);
+      glassMesh.position.set(0, -sashH / 2, 0);
+      pivot.add(glassMesh);
+
+      [-sHalfW + 0.01, sHalfW - 0.01].forEach(lx => {
+        segLine(
+          (hz ? centerPos + lx : c),
+          yBot + jambT + 0.01,
+          (hz ? c + 0.02 : centerPos + lx),
+          (hz ? centerPos + lx : c + outDir * 0.24),
+          yBot + jambT + 0.04,
+          (hz ? c + outDir * 0.24 : centerPos + lx)
+        );
+      });
+
+      const ventY0 = yTop + VENT_GAP;
+      const ventY1 = ventY0 + VENT_H;
+      if (hz) {
+        addVentilation(s, c, e, c, ventY0, ventY1);
+      } else {
+        addVentilation(c, s, c, e, ventY0, ventY1);
+      }
+    }
+
+    function W(x1, z1, x2, z2, ops = [], h = H, y0 = 0, isBeam = false, winOutDir = 1) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
+      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const c = hz ? z1 : x1;
+      const B = (s, e, b, t, m) => {
+        if (e - s < 0.01) return;
+        hz ? box(s - hT, b, c - hT, e + hT, t, c + hT, m, 0)
+          : box(c - hT, b, s - hT, c + hT, t, e + hT, m, 0);
+      };
+      ops = ops.map(o => [
+        Math.min(o[0], o[1]),
+        Math.max(o[0], o[1]),
+        o[2] !== undefined ? o[2] : 0.72,
+        o[3] !== undefined ? o[3] : 2.08
+      ]).sort((a, b) => a[0] - b[0]);
+
+      let p = a0;
+      for (const [s, e, wY0, wY1] of ops) {
+        const winVentY0 = wY1 + VENT_GAP;
+        const winVentY1 = winVentY0 + VENT_H;
+
+        B(p, s - hT, y0, h, wallM);
+        B(s + hT, e - hT, y0, wY0, wallM);
+        B(s + hT, e - hT, wY1, winVentY0, wallM);
+        B(s + hT, e - hT, winVentY1, h, wallM);
+        addAwningWindow(hz, s, e, c, wY0, wY1, winOutDir);
+        p = e + hT;
+      }
+      B(p, a1, y0, h, wallM);
+    }
+
+    // =========================================================================
+    // FUNGSI GAWANG PINTU (KAYU & ALUMINIUM) + DAUN PINTU + VENTILASI ATAS
+    // =========================================================================
+    const DOOR_CLEAR_W = 0.80;
+    const DOOR_CLEAR_H = 2.00;
+    const JAMB_T = 0.06;
+    const DOOR_OPEN_SPAN = DOOR_CLEAR_W + JAMB_T * 2;
+
+    const BATH_DOOR_CLEAR_W = 0.70;
+    const BATH_DOOR_CLEAR_H = 1.90;
+    const BATH_JAMB_T = 0.045;
+    const BATH_OPEN_SPAN = BATH_DOOR_CLEAR_W + BATH_JAMB_T * 2;
+
+    const RELAX_DOOR_Z0 = 3.0 + hT;
+    const RELAX_DOOR_Z1 = RELAX_DOOR_Z0 + DOOR_OPEN_SPAN;
+    const FRONT_DOOR_X0 = 6.25 + hT;
+    const FRONT_DOOR_X1 = FRONT_DOOR_X0 + DOOR_OPEN_SPAN;
+
+    function addDoorFrame(x1, z1, x2, z2, baseY = 0, opts = {}) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const clearH = opts.clearH || DOOR_CLEAR_H;
+      const jT = opts.jambT || JAMB_T;
+      const fMat = opts.frameMat || frameM;
+      const hasVent = opts.hasVent !== undefined ? opts.hasVent : true;
+
+      const yTopClear = baseY + clearH;
+      const yTopOuter = yTopClear + jT;
+      const dHalf = hT + 0.0015;
+
+      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
+      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const c = hz ? z1 : x1;
+
+      if (hz) {
+        box(a0, baseY, c - dHalf, a0 + jT, yTopClear, c + dHalf, fMat, 1);
+        box(a1 - jT, baseY, c - dHalf, a1, yTopClear, c + dHalf, fMat, 1);
+        box(a0, yTopClear, c - dHalf, a1, yTopOuter, c + dHalf, fMat, 1);
+      } else {
+        box(c - dHalf, baseY, a0, c + dHalf, yTopClear, a0 + jT, fMat, 1);
+        box(c - dHalf, baseY, a1 - jT, c + dHalf, yTopClear, a1, fMat, 1);
+        box(c - dHalf, yTopClear, a0, c + dHalf, yTopOuter, a1, fMat, 1);
+      }
+
+      if (hasVent) {
+        const ventY0 = yTopOuter + VENT_GAP;
+        const ventY1 = ventY0 + VENT_H;
+        if (hz) {
+          addVentilation(a0, c, a1, c, ventY0, ventY1);
+        } else {
+          addVentilation(c, a0, c, a1, ventY0, ventY1);
+        }
+      }
+    }
+
+    function D(hx, hz, w, deg, baseY = 0, opts = {}) {
+      const rad = deg * Math.PI / 180;
+      const dx = Math.cos(rad) * w, dz = Math.sin(rad) * w;
+      const doorH = opts.doorH || DOOR_CLEAR_H;
+      const dMat = opts.doorMat || doorM;
+      const isAlu = opts.isAlu || false;
+
+      const grp = new T.Group();
+      grp.position.set(hx + dx / 2, baseY + doorH / 2, hz + dz / 2);
+      grp.rotation.y = -rad;
+      scene.add(grp);
+
+      const thick = isAlu ? 0.038 : 0.045;
+      const m = new T.Mesh(new T.BoxGeometry(w, doorH, thick), dMat);
+      grp.add(m);
+
+      const edge = new T.LineSegments(new T.EdgesGeometry(m.geometry), edgeM);
+      grp.add(edge);
+
+      if (isAlu) {
+        const halfW = w / 2;
+        const halfH = doorH / 2;
+        const frameW = 0.065;
+        const zOff = thick / 2 + 0.002;
+        box(-halfW, -halfH, -zOff, -halfW + frameW, halfH, zOff, aluFrameM, 1, grp);
+        box(halfW - frameW, -halfH, -zOff, halfW, halfH, zOff, aluFrameM, 1, grp);
+        box(-halfW + frameW, halfH - frameW, -zOff, halfW - frameW, halfH, zOff, aluFrameM, 1, grp);
+        box(-halfW + frameW, -halfH, -zOff, halfW - frameW, -halfH + frameW, zOff, aluFrameM, 1, grp);
+        box(-halfW + frameW, -0.05, -zOff, halfW - frameW, 0.02, zOff, aluFrameM, 1, grp);
+      }
+    }
+
+    // =========================================================================
+    // KONSTANTA GEOMETRI ATAP UTAMA RATA & SAMA PANJANG (z = -0.4 -> 10.6) + TERAS TIANG 3M
+    // =========================================================================
+    const MAIN_X0 = 3.0, MAIN_X1 = 9.5, MAIN_Z0 = 0.0, MAIN_Z1_LEFT = 10.2, MAIN_Z1_RIGHT = 9.7, MAIN_OV = 0.4;
+    const CENTER_WALL_X = 6.25;
+    const BED_WALL_Z = 6.0;
+    const STEP_DROP = 0.0;
+    const CANOPY_Z_END = 12.6;
+
+    const MAIN_Z_MID = (MAIN_Z0 + MAIN_Z1_LEFT) / 2;
+    const MAIN_HALF_SPAN = MAIN_Z1_LEFT - MAIN_Z_MID;
+    const MAIN_HALF_ROOF_Z = MAIN_HALF_SPAN + MAIN_OV;
+    const MAIN_RH = 1.9;
+    const MAIN_SLOPE = MAIN_RH / MAIN_HALF_ROOF_Z;
+    const COS_MAIN = 1 / Math.hypot(1, MAIN_SLOPE);
+
+    const MAIN_TIE_H = 0.10;
+    const MAIN_TIE_Y = H + MAIN_TIE_H * 0.5;
+    const MAIN_RAFTER_H = 0.10;
+    const MAIN_RAFTER_HALF_V = (MAIN_RAFTER_H * 0.5) / COS_MAIN;
+    const MAIN_PURLIN_H = 0.065;
+    const MAIN_PURLIN_V = MAIN_PURLIN_H / COS_MAIN;
+    const MAIN_USUK_H = 0.055;
+    const MAIN_USUK_V = MAIN_USUK_H / COS_MAIN;
+    const MAIN_SHEET_CLEAR = 0.028 / COS_MAIN;
+
+    const UP_RAFTER_WALL_Y = H + MAIN_RAFTER_HALF_V;
+    const UP_RAFTER_PEAK_Y = UP_RAFTER_WALL_Y + MAIN_HALF_SPAN * MAIN_SLOPE;
+    const UP_RAFTER_OV_Y = UP_RAFTER_WALL_Y - MAIN_OV * MAIN_SLOPE;
+
+    const STACK_V = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V + MAIN_USUK_V + MAIN_SHEET_CLEAR;
+    const UP_SHEET_APEX_Y = UP_RAFTER_PEAK_Y + STACK_V;
+    const UP_SHEET_EAVE_Y = UP_SHEET_APEX_Y - MAIN_HALF_ROOF_Z * MAIN_SLOPE;
+
+    const DN_SLOPE = MAIN_SLOPE;
+    const COS_DN = COS_MAIN;
+    const DN_RAFTER_HALF_V = MAIN_RAFTER_HALF_V;
+    const DN_PURLIN_V = MAIN_PURLIN_V;
+    const DN_USUK_V = MAIN_USUK_V;
+    const DN_SHEET_CLEAR = MAIN_SHEET_CLEAR;
+    const DN_STACK_V = STACK_V;
+
+    const DN_RAFTER_Z6_CENTER_Y = (UP_RAFTER_PEAK_Y - (BED_WALL_Z - MAIN_Z_MID) * MAIN_SLOPE) - STEP_DROP;
+    const DN_RAFTER_Z6_BOT_Y = DN_RAFTER_Z6_CENTER_Y - DN_RAFTER_HALF_V;
+    const DN_RAFTER_Z97_CENTER_Y = DN_RAFTER_Z6_CENTER_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE;
+    const DN_RAFTER_Z97_BOT_Y = DN_RAFTER_Z97_CENTER_Y - DN_RAFTER_HALF_V;
+
+    const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y;
+
+    const MAIN_FRONT_EAVE_Z = MAIN_Z1_LEFT + MAIN_OV;
+    const DN_RIGHT_EAVE_Z = MAIN_FRONT_EAVE_Z;
+    const DN_RIGHT_EAVE_Y = UP_SHEET_EAVE_Y;
+    const DN_RAFTER_OV_Z = MAIN_FRONT_EAVE_Z;
+    const DN_RAFTER_OV_Y = UP_RAFTER_OV_Y;
+
+    const TERAS_FRONT_Y = Y_DROP + H_TERAS;
+    const RIGHT_TERAS_SLOPE = 0.14;
+    const COS_R_TERAS = 1 / Math.hypot(1, RIGHT_TERAS_SLOPE);
+    const R_TERAS_SHEET_CLEAR = 0.028 / COS_R_TERAS;
+    const R_TERAS_PURLIN_H = 0.08;
+    const R_TERAS_RAFTER_H = 0.10;
+    const R_TERAS_PURLIN_DROP = R_TERAS_SHEET_CLEAR + (R_TERAS_PURLIN_H * 0.5) / COS_R_TERAS;
+    const R_TERAS_RAFTER_DROP = R_TERAS_SHEET_CLEAR + (R_TERAS_PURLIN_H + R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
+    const R_TERAS_RAFTER_HALF_V = (R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
+
+    const TERAS_SHEET_Z122_Y = TERAS_FRONT_Y + R_TERAS_RAFTER_HALF_V + R_TERAS_RAFTER_DROP;
+    const DN_TERAS_Z97_Y = TERAS_SHEET_Z122_Y + (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE;
+    const CANOPY_Y_END = TERAS_SHEET_Z122_Y - (CANOPY_Z_END - 12.2) * RIGHT_TERAS_SLOPE;
+
+    const WING_SLOPE = 1.32 / 3.8;
+    const COS_WING = 1 / Math.hypot(1, WING_SLOPE);
+    const WING_SHEET_CLEAR = 0.028 / COS_WING;
+    const WING_PURLIN_H = 0.06;
+    const WING_RAFTER_H = 0.08;
+    const WING_RAFTER_DROP = WING_SHEET_CLEAR + (WING_PURLIN_H + WING_RAFTER_H * 0.5) / COS_WING;
+    const WING_RAFTER_HALF_V = (WING_RAFTER_H * 0.5) / COS_WING;
+    const H_WING_FRONT = (H_LOW + 1.32 - WING_RAFTER_DROP) - 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
+    const H_WING_BACK = (H_LOW - WING_RAFTER_DROP) + 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
+
+    const CANOPY_Z_START = MAIN_Z1_LEFT;
+    const CANOPY_SLOPE = RIGHT_TERAS_SLOPE;
+    const CANOPY_Y_START = DN_TERAS_Z97_Y - (CANOPY_Z_START - MAIN_Z1_RIGHT) * CANOPY_SLOPE;
+    const COS_CANOPY = COS_R_TERAS;
+    const CANOPY_SHEET_CLEAR = R_TERAS_SHEET_CLEAR;
+    const CANOPY_PURLIN_H = R_TERAS_PURLIN_H;
+    const CANOPY_PURLIN_DROP = R_TERAS_PURLIN_DROP;
+    const CANOPY_RAFTER_H = R_TERAS_RAFTER_H;
+    const CANOPY_RAFTER_DROP = R_TERAS_RAFTER_DROP;
+
+    // =========================================================================
+    // 1. PONDASI & PELAT LANTAI
+    // =========================================================================
+    floorSlab(-hT, -0.35, -hT, 11.0 + hT, Y_DROP, 3.0 + hT);
+
+    floorSlab(3.0 - hT + 0.002, -0.35, 3.0, 6.25, 0, 10.2 + hT - 0.002);
+    floorSlab(6.25, -0.35, 3.0, 9.5 + hT - 0.002, 0, 9.7 + hT - 0.002);
+
+    floorSlab(FRONT_DOOR_X0, -0.35, 9.7, FRONT_DOOR_X1, 0, 9.7 + hT);
+    floorSlab(3.0 - hT, -0.35, RELAX_DOOR_Z0, 3.0, 0, RELAX_DOOR_Z1);
+
+    floorSlab(3.0 - hT, -0.35, 10.2 + hT, 6.25, Y_DROP, 12.2);
+    floorSlab(6.25, -0.35, 9.7 + hT, 9.5 + hT, Y_DROP, 12.2);
+
+    // =========================================================================
+    // 2. DINDING DAPUR, PERKAKAS & KAMAR MANDI
+    // =========================================================================
+    W(0, 0, 3.0, 0, [], H_WING_BACK, Y_DROP);
+    W(0, 0, 0, 3.0, [], H_WING_BACK, Y_DROP);
+    W(0, 3.0, 1.84 - hT, 3.0, [], H_WING_FRONT, Y_DROP);
+    W(2.76 + hT, 3.0, 3.0, 3.0, [], H_WING_FRONT, Y_DROP);
+
+    W(3.0, 0, 9.5, 0, [], H, Y_DROP);
+    W(3.0, 3.0, 9.5, 3.0, [], H, Y_DROP);
+
+    W(9.5, 0, 11.0, 0, [], H_WING_BACK, Y_DROP);
+    W(11.0, 0, 11.0, 3.0, [], H_WING_BACK, Y_DROP);
+    W(9.5, 3.0, 9.74 - hT, 3.0, [], H_WING_FRONT, Y_DROP);
+    W(10.66 + hT, 3.0, 11.0, 3.0, [], H_WING_FRONT, Y_DROP);
+
+    W(8.0, 1.5, 9.5, 1.5, [], H, Y_DROP);
+    W(9.5, 1.5, 11.0, 1.5, [], H_LOW, Y_DROP);
+
+    const BATH_DOOR_Z0 = hT;
+    const BATH_DOOR_Z1 = BATH_DOOR_Z0 + BATH_OPEN_SPAN;
+    W(8.0, BATH_DOOR_Z1 + hT, 8.0, 1.5 - hT, [], H, Y_DROP);
+
+    // =========================================================================
+    // 3. DINDING BANGUNAN UTAMA & JENDELA
+    // =========================================================================
+    W(3.0, RELAX_DOOR_Z1 + hT, 3.0, 10.2, [[4.95, 5.45, 0.88, 2.08], [5.65, 6.15, 0.88, 2.08]], H, Y_DROP, false, -1);
+    W(9.5, 3.0, 9.5, 6.0, [[3.90, 4.40, 0.88, 2.08], [4.60, 5.10, 0.88, 2.08]], H, Y_DROP, false, 1);
+    W(9.5, 6.0, 9.5, 9.7, [], H_RIGHT_FRONT, Y_DROP, false, 1);
+
+    const MAIN_BED_DOOR_Z1 = 6.0 - hT;
+    const MAIN_BED_DOOR_Z0 = MAIN_BED_DOOR_Z1 - DOOR_OPEN_SPAN;
+    W(6.25, 3.0, 6.25, MAIN_BED_DOOR_Z0 - hT, [], H, 0);
+
+    W(6.25, 7.2 + hT, 6.25, 9.7 - hT, [], H, 0);
+    W(6.25, 9.7 - hT, 6.25, 10.2, [], H, Y_DROP);
+
+    W(6.25 + hT, 6.0, 9.5, 6.0, [], H, 0);
+
+    const GUEST_BED_DOOR_X1 = 6.25 - hT;
+    const GUEST_BED_DOOR_X0 = GUEST_BED_DOOR_X1 - DOOR_OPEN_SPAN;
+    W(3.0, 7.2, GUEST_BED_DOOR_X0 - hT, 7.2, [], H, 0);
+
+    W(3.0, 10.2, 6.25, 10.2, [[4.025, 4.525, 0.48, 2.08], [4.725, 5.225, 0.48, 2.08]], H, Y_DROP, false, 1);
+    W(FRONT_DOOR_X1 + hT, 9.7, 9.5, 9.7, [[7.735, 8.235, 0.48, 2.08], [8.435, 8.935, 0.48, 2.08]], H_RIGHT_FRONT, Y_DROP, false, 1);
+
+    // =========================================================================
+    // 4. BALOK DINDING DI ATAS GAWANG PINTU & VENTILASI, RING BALK & GARIS SIKU
+    // =========================================================================
+    const DOOR_TOP_Y0 = DOOR_CLEAR_H + JAMB_T;
+    const DOOR_VENT_Y0 = DOOR_TOP_Y0 + VENT_GAP;
+    const DOOR_VENT_Y1 = DOOR_VENT_Y0 + VENT_H;
+
+    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
+    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], H_WING_FRONT, Y_DROP + DOOR_VENT_Y1, true);
+
+    W(9.74 + hT, 3.0, 10.66 - hT, 3.0, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
+    W(9.74 + hT, 3.0, 10.66 - hT, 3.0, [], H_WING_FRONT, Y_DROP + DOOR_VENT_Y1, true);
+
+    W(8.0, BATH_DOOR_Z0 + hT, 8.0, BATH_DOOR_Z1 - hT, [], H, Y_DROP + BATH_DOOR_CLEAR_H + BATH_JAMB_T, true);
+
+    [
+      [3.0, RELAX_DOOR_Z0 + hT, 3.0, RELAX_DOOR_Z1 - hT, H],
+      [6.25, MAIN_BED_DOOR_Z0 + hT, 6.25, MAIN_BED_DOOR_Z1 - hT, H],
+      [GUEST_BED_DOOR_X0 + hT, 7.2, GUEST_BED_DOOR_X1 - hT, 7.2, H],
+      [FRONT_DOOR_X0 + hT, 9.7, FRONT_DOOR_X1 - hT, 9.7, H_RIGHT_FRONT]
+    ].forEach(a => {
+      W(a[0], a[1], a[2], a[3], [], DOOR_VENT_Y0, DOOR_TOP_Y0, true);
+      W(a[0], a[1], a[2], a[3], [], a[4], DOOR_VENT_Y1, true);
+    });
+
+    W(6.25, 6.0, 6.25, 7.2, [], H, DOOR_VENT_Y1, true);
+
+    [
+      [3.0, 0.0, 3.0, 3.0],
+      [6.25, 0.0, 6.25, 3.0],
+      [9.5, 0.0, 9.5, 3.0]
+    ].forEach(b => W(b[0], b[1], b[2], b[3], [], H, 3.15, true));
+
+    [
+      [0 + hT, 0 + hT, Y_DROP, H_WING_BACK], [0 + hT, 3.0 - hT, Y_DROP, H_WING_FRONT],
+      [8.0 - hT, 0 + hT, Y_DROP, H], [8.0 - hT, 1.5 + hT, Y_DROP, H], [11.0 - hT, 3.0 - hT, Y_DROP, H_WING_FRONT], [11.0 - hT, 1.5 + hT, Y_DROP, H_LOW],
+      [8.0 + hT, 0 + hT, Y_DROP, H], [11.0 - hT, 0 + hT, Y_DROP, H_WING_BACK], [8.0 + hT, 1.5 - hT, Y_DROP, H], [11.0 - hT, 1.5 - hT, Y_DROP, H_LOW],
+      [3.0 + hT, 3.0 + hT, 0, H], [6.25 - hT, 3.0 + hT, 0, H], [3.0 + hT, 7.2 - hT, 0, H], [6.25 - hT, 7.2 - hT, 0, H],
+      [6.25 + hT, 3.0 + hT, 0, H], [9.5 - hT, 3.0 + hT, 0, H], [6.25 + hT, 6.0 - hT, 0, H], [9.5 - hT, 6.0 - hT, 0, H],
+      [3.0 + hT, 7.2 + hT, 0, H], [6.25 - hT, 7.2 + hT, 0, H], [3.0 + hT, 10.2 - hT, 0, H], [6.25 - hT, 10.2 - hT, 0, H],
+      [6.25 + hT, 6.0 + hT, 0, H], [9.5 - hT, 6.0 + hT, 0, H], [6.25 + hT, 9.7 - hT, 0, H_RIGHT_FRONT], [9.5 - hT, 9.7 - hT, 0, H_RIGHT_FRONT],
+      [-hT, -hT, Y_DROP, H_WING_BACK], [-hT, 3.0 + hT, Y_DROP, H_WING_FRONT], [11.0 + hT, -hT, Y_DROP, H_WING_BACK], [11.0 + hT, 3.0 + hT, Y_DROP, H_WING_FRONT],
+      [3.0 - hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT], [9.5 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT]
+    ].forEach(([cx, cz, botY, topY]) => cornerLine(cx, cz, botY, topY));
+
+    // =========================================================================
+    // 5. TIANG TERAS 3.0M & BALOK COR TERAS DEPAN (KIRI, TENGAH, KANAN SIMETRIS)
+    // =========================================================================
+    [3.0 - hT, 6.125, 9.5 + hT - 0.25].forEach((x) => {
+      box(x, Y_DROP, 11.95, x + 0.25, TERAS_FRONT_Y, 12.2, wallM, 0);
+      cornerLine(x, 11.95, Y_DROP, TERAS_FRONT_Y);
+      cornerLine(x + 0.25, 11.95, Y_DROP, TERAS_FRONT_Y);
+      cornerLine(x, 12.2, Y_DROP, TERAS_FRONT_Y);
+      cornerLine(x + 0.25, 12.2, Y_DROP, TERAS_FRONT_Y);
+    });
+
+    const TERAS_BEAM_H = 0.22;
+    const TERAS_BEAM_Z1 = 12.2;
+    const TERAS_BEAM_Z0 = TERAS_BEAM_Z1 - TH;
+    box(3.0 - hT + 0.0002, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z0 + 0.0002, 9.5 + hT - 0.0002, TERAS_FRONT_Y - 0.0002, TERAS_BEAM_Z1 - 0.0002, wallM, 0);
+
+    [
+      [3.0 - hT + TH, 6.25 - hT],
+      [6.25 + hT, 9.5 + hT - TH]
+    ].forEach(([bx0, bx1]) => {
+      segLine(bx0, TERAS_FRONT_Y, TERAS_BEAM_Z0, bx1, TERAS_FRONT_Y, TERAS_BEAM_Z0);
+      segLine(bx0, TERAS_FRONT_Y, TERAS_BEAM_Z1, bx1, TERAS_FRONT_Y, TERAS_BEAM_Z1);
+      segLine(bx0, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z0, bx1, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z0);
+      segLine(bx0, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z1, bx1, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z1);
+    });
+
+    function addSlopedTerasBeam(xStart, z0, z1 = 12.2, slope = RIGHT_TERAS_SLOPE, w = TH, h = TERAS_BEAM_H) {
+      const yTop0 = TERAS_FRONT_Y + (z1 - z0) * slope;
+      const yTop1 = TERAS_FRONT_Y;
+      const yBot0 = yTop0 - h;
+      const yBot1 = yTop1 - h;
+
+      const s = new T.Shape();
+      s.moveTo(-z0, yBot0);
+      s.lineTo(-z1, yBot1);
+      s.lineTo(-z1, yTop1);
+      s.lineTo(-z0, yTop0);
+      s.closePath();
+
+      const geo = new T.ExtrudeGeometry(s, {
+        depth: w - 0.0006,
+        bevelEnabled: false
+      });
+      const mesh = new T.Mesh(geo, wallM);
+      mesh.rotation.y = Math.PI / 2;
+      mesh.position.set(xStart + 0.0003, 0, 0);
+      scene.add(mesh);
+
+      const x0 = xStart, x1 = xStart + w;
+      segLine(x0, yTop0, z0, x0, yTop1, z1);
+      segLine(x1, yTop0, z0, x1, yTop1, z1);
+      segLine(x0, yBot0, z0, x0, yBot1, z1);
+      segLine(x1, yBot0, z0, x1, yBot1, z1);
+    }
+
+    addSlopedTerasBeam(3.0 - hT, 10.2, 12.2, CANOPY_SLOPE);
+    addSlopedTerasBeam(6.25 - hT, 9.7, 12.2, RIGHT_TERAS_SLOPE);
+    addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
+
+    // =========================================================================
+    // 5B. DINDING GUNUNGAN / GEWEL KIRI & KANAN SEJAJAR RATA
+    // =========================================================================
+    (function buildWallGables() {
+      const z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT;
+      const zMid = MAIN_Z_MID;
+      const halfWallZ = MAIN_HALF_SPAN;
+
+      const yLeftEdgeOffset = Math.max(0.01, (UP_RAFTER_WALL_Y - MAIN_RAFTER_HALF_V) - H);
+      const yLeftPeakOffset = (UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
+
+      const leftGableShape = new T.Shape();
+      leftGableShape.moveTo(-halfWallZ, 0);
+      leftGableShape.lineTo(halfWallZ, 0);
+      leftGableShape.lineTo(halfWallZ, yLeftEdgeOffset);
+      leftGableShape.lineTo(0, yLeftPeakOffset);
+      leftGableShape.lineTo(-halfWallZ, yLeftEdgeOffset);
+      leftGableShape.closePath();
+
+      const leftGableGeo = new T.ExtrudeGeometry(leftGableShape, {
+        depth: TH - 0.0004,
+        bevelEnabled: false
+      });
+      const leftGableMesh = new T.Mesh(leftGableGeo, wallM);
+      leftGableMesh.rotation.y = Math.PI / 2;
+      leftGableMesh.position.set(3.0 - hT + 0.0002, H - 0.001, zMid);
+      scene.add(leftGableMesh);
+
+      [3.0 - hT, 3.0 + hT].forEach(xEdge => {
+        segLine(xEdge, H + yLeftEdgeOffset, z0, xEdge, H + yLeftPeakOffset, zMid);
+        segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yLeftEdgeOffset, z1Left);
+      });
+
+      const yRightFrontOffset = Math.max(0.01, H_RIGHT_FRONT - H);
+
+      const rightGableShape = new T.Shape();
+      rightGableShape.moveTo(-z0, 0);
+      rightGableShape.lineTo(-z1Right, 0);
+      rightGableShape.lineTo(-z1Right, yRightFrontOffset);
+      rightGableShape.lineTo(-zMid, yLeftPeakOffset);
+      rightGableShape.lineTo(-z0, yLeftEdgeOffset);
+      rightGableShape.closePath();
+
+      const rightGableGeo = new T.ExtrudeGeometry(rightGableShape, {
+        depth: TH - 0.0004,
+        bevelEnabled: false
+      });
+      const rightGableMesh = new T.Mesh(rightGableGeo, wallM);
+      rightGableMesh.rotation.y = Math.PI / 2;
+      rightGableMesh.position.set(9.5 - hT + 0.0002, H - 0.001, 0);
+      scene.add(rightGableMesh);
+
+      [9.5 - hT, 9.5 + hT].forEach(xEdge => {
+        segLine(xEdge, H + yLeftEdgeOffset, z0, xEdge, H + yLeftPeakOffset, zMid);
+        segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H_RIGHT_FRONT, z1Right);
+      });
+
+      const yFrontOffset = H_WING_FRONT - H_WING_BACK;
+
+      const wShape = new T.Shape();
+      wShape.moveTo(0, 0);
+      wShape.lineTo(-3.0, 0);
+      wShape.lineTo(-3.0, Math.max(0.01, yFrontOffset));
+      wShape.closePath();
+
+      const wGeo = new T.ExtrudeGeometry(wShape, {
+        depth: TH - 0.0004,
+        bevelEnabled: false
+      });
+
+      [0.0, 11.0].forEach(wx => {
+        const wMesh = new T.Mesh(wGeo, wallM);
+        wMesh.rotation.y = Math.PI / 2;
+        wMesh.position.set(wx - hT + 0.0002, H_WING_BACK - 0.001, 0);
+        scene.add(wMesh);
+
+        const xL = wx - hT, xR = wx + hT;
+        const yB = H_WING_BACK;
+        const yF = H_WING_BACK + Math.max(0.01, yFrontOffset);
+        [xL, xR].forEach(xEdge => {
+          segLine(xEdge, H_WING_BACK, 3.0, xEdge, yF, 3.0);
+          segLine(xEdge, yB, 0, xEdge, yF, 3.0);
+        });
+      });
+
+      const zMeet = 3.0 - (H_WING_FRONT - H) / WING_SLOPE;
+      const topFillerShape = new T.Shape();
+      topFillerShape.moveTo(-zMeet, 0);
+      topFillerShape.lineTo(-3.0, 0);
+      topFillerShape.lineTo(-3.0, H_WING_FRONT - H);
+      topFillerShape.closePath();
+
+      const topFillerGeo = new T.ExtrudeGeometry(topFillerShape, {
+        depth: TH - 0.0004,
+        bevelEnabled: false
+      });
+
+      [3.0, 9.5].forEach(wx => {
+        const fMesh = new T.Mesh(topFillerGeo, wallM);
+        fMesh.rotation.y = Math.PI / 2;
+        fMesh.position.set(wx - hT + 0.0002, H - 0.001, 0);
+        scene.add(fMesh);
+
+        const xL = wx - hT, xR = wx + hT;
+        [xL, xR].forEach(xEdge => {
+          segLine(xEdge, H, zMeet, xEdge, H_WING_FRONT, 3.0);
+          segLine(xEdge, H, 3.0, xEdge, H_WING_FRONT, 3.0);
+        });
+      });
+    })();
+
+    // =========================================================================
+    // 6. GAWANG PINTU, DAUN PINTU & VENTILASI KAYU ATAS
+    // =========================================================================
+    addDoorFrame(1.84, 3.0, 2.76, 3.0, Y_DROP);
+    D(2.70, 3.0, DOOR_CLEAR_W, -150, Y_DROP);
+
+    addDoorFrame(9.74, 3.0, 10.66, 3.0, Y_DROP);
+    D(10.60, 3.0, DOOR_CLEAR_W, -150, Y_DROP);
+
+    addDoorFrame(8.0, BATH_DOOR_Z0, 8.0, BATH_DOOR_Z1, Y_DROP, {
+      clearH: BATH_DOOR_CLEAR_H,
+      jambT: BATH_JAMB_T,
+      frameMat: aluFrameM,
+      hasVent: false
+    });
+    D(8.0, BATH_DOOR_Z0 + BATH_JAMB_T, BATH_DOOR_CLEAR_W, 32, Y_DROP, {
+      doorH: BATH_DOOR_CLEAR_H,
+      doorMat: aluDoorM,
+      isAlu: true
+    });
+
+    addDoorFrame(3.0, RELAX_DOOR_Z0, 3.0, RELAX_DOOR_Z1, 0);
+    D(3.0, RELAX_DOOR_Z0 + JAMB_T, DOOR_CLEAR_W, 25, 0);
+
+    addDoorFrame(6.25, MAIN_BED_DOOR_Z0, 6.25, MAIN_BED_DOOR_Z1, 0);
+    D(6.25, MAIN_BED_DOOR_Z1 - JAMB_T, DOOR_CLEAR_W, -25, 0);
+
+    addDoorFrame(GUEST_BED_DOOR_X0, 7.2, GUEST_BED_DOOR_X1, 7.2, 0);
+    D(GUEST_BED_DOOR_X1 - JAMB_T, 7.2, DOOR_CLEAR_W, 125, 0);
+
+    addDoorFrame(FRONT_DOOR_X0, 9.7, FRONT_DOOR_X1, 9.7, 0);
+    D(FRONT_DOOR_X0 + JAMB_T, 9.7, DOOR_CLEAR_W, -32, 0);
+
+    // =========================================================================
+    // 7. RANGKA ATAP KAYU UTUH & SAMA PANJANG + TERAS TERPISAH (TIANG 3M)
+    // =========================================================================
+    const timberFrame = new T.Group();
+    scene.add(timberFrame);
+
+    (function buildTimberRoofStructure() {
+      const x0 = MAIN_X0, x1 = MAIN_X1, z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT, ov = MAIN_OV;
+      const zMid = MAIN_Z_MID;
+
+      const fullTrussXs = [4.625, 6.25];
+      for (const tx of fullTrussXs) {
+        woodBeam([tx, MAIN_TIE_Y, z0 - hT], [tx, MAIN_TIE_Y, z1Left + hT], 0.08, MAIN_TIE_H, timberMainM);
+        woodBeam([tx, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid], [tx, UP_RAFTER_PEAK_Y - 0.03, zMid], 0.10, 0.10, timberMainM, timberFrame, [0, 0, 1]);
+        woodBeam([tx, UP_RAFTER_PEAK_Y, zMid], [tx, UP_RAFTER_OV_Y, z0 - ov], 0.08, MAIN_RAFTER_H, timberMainM);
+        woodBeam([tx, UP_RAFTER_PEAK_Y, zMid], [tx, UP_RAFTER_OV_Y, z1Left + ov], 0.08, MAIN_RAFTER_H, timberMainM);
+
+        const strutZ = 2.40;
+        const strutTopY = UP_RAFTER_PEAK_Y - strutZ * MAIN_SLOPE - 0.02;
+        woodBeam([tx, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid - 0.05], [tx, strutTopY, zMid - strutZ], 0.07, 0.09, timberMainM);
+        woodBeam([tx, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid + 0.05], [tx, strutTopY, zMid + strutZ], 0.07, 0.09, timberMainM);
+      }
+
+      const txRight = 7.875;
+      woodBeam([txRight, MAIN_TIE_Y, z0 - hT], [txRight, MAIN_TIE_Y, z1Right + hT], 0.08, MAIN_TIE_H, timberMainM);
+      woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid], [txRight, UP_RAFTER_PEAK_Y - 0.03, zMid], 0.10, 0.10, timberMainM, timberFrame, [0, 0, 1]);
+
+      woodBeam([txRight, UP_RAFTER_PEAK_Y, zMid], [txRight, UP_RAFTER_OV_Y, z0 - ov], 0.08, MAIN_RAFTER_H, timberMainM);
+      woodBeam([txRight, UP_RAFTER_PEAK_Y, zMid], [txRight, DN_RAFTER_OV_Y, DN_RAFTER_OV_Z], 0.08, MAIN_RAFTER_H, timberMainM);
+
+      const strutZRight = 2.40;
+      const strutTopYRight = UP_RAFTER_PEAK_Y - strutZRight * MAIN_SLOPE - 0.02;
+      woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid - 0.05], [txRight, strutTopYRight, zMid - strutZRight], 0.07, 0.09, timberMainM);
+      woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid + 0.05], [txRight, strutTopYRight, zMid + strutZRight], 0.07, 0.09, timberMainM);
+
+      const ridgeCenterY = UP_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + 0.04;
+      woodBeam([x0 - ov, ridgeCenterY, zMid], [x1 + ov, ridgeCenterY, zMid], 0.07, 0.12, timberPurlinM);
+
+      const upPurlinOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V * 0.5;
+      const backPurlinOffsets = [1.05, 2.10, 3.15, 4.20, 5.05];
+      for (const dzOff of backPurlinOffsets) {
+        const py = UP_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
+        woodBeam([x0 - ov, py, zMid - dzOff], [x1 + ov, py, zMid - dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+      }
+
+      const frontFullPurlinOffsets = [0.85, 1.90, 2.95, 4.00, 4.95, 5.45];
+      for (const dzOff of frontFullPurlinOffsets) {
+        const py = UP_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
+        woodBeam([x0 - ov, py, zMid + dzOff], [x1 + ov, py, zMid + dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+      }
+
+      const upUsukOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V + MAIN_USUK_V * 0.5;
+      const upUsukPeakY = UP_RAFTER_PEAK_Y + upUsukOffset;
+      const upUsukOvY = UP_RAFTER_OV_Y + upUsukOffset;
+
+      const usukCount = 12;
+      for (let i = 0; i < usukCount; i++) {
+        const ux = (x0 - 0.25) + i * ((x1 - x0 + 0.50) / (usukCount - 1));
+        woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, z0 - ov], 0.045, MAIN_USUK_H, timberMainM);
+        woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, MAIN_FRONT_EAVE_Z], 0.045, MAIN_USUK_H, timberMainM);
+      }
+
+      const wingPurlinDrop = WING_SHEET_CLEAR + (WING_PURLIN_H * 0.5) / COS_WING;
+      const wingRafterDrop = WING_RAFTER_DROP;
+
+      function buildWingTimber(roofX0, roofX1, baseH, rafterXs) {
+        const yStart = baseH + 1.32 - wingRafterDrop;
+        const yEnd = baseH - wingRafterDrop;
+        for (const rx of rafterXs) {
+          woodBeam([rx, yStart, 3.4], [rx, yEnd, -0.4], 0.05, WING_RAFTER_H, timberMainM);
+        }
+
+        const zPurlins = [3.32, 2.40, 1.48, 0.56, -0.32];
+        for (const pz of zPurlins) {
+          const frac = (3.4 - pz) / 3.8;
+          const py = (baseH + 1.32 * (1 - frac)) - wingPurlinDrop;
+          woodBeam([roofX0, py, pz], [roofX1, py, pz], 0.05, WING_PURLIN_H, timberPurlinM);
+        }
+      }
+      buildWingTimber(-0.4, 3.0 - hT, H_LOW, [0.35, 0.95, 1.55, 2.15, 2.75]);
+      buildWingTimber(9.5 + hT, 11.4, H_LOW, [9.75, 10.30, 10.85]);
+
+      const terasX0 = x0 - ov;
+      const terasX1 = x1 + ov;
+
+      const leftCanopyXs = [3.00, 3.65, 4.30, 4.95, 5.60];
+      for (const rx of leftCanopyXs) {
+        woodBeam(
+          [rx, CANOPY_Y_START - CANOPY_RAFTER_DROP, CANOPY_Z_START],
+          [rx, CANOPY_Y_END - CANOPY_RAFTER_DROP, CANOPY_Z_END],
+          0.06, CANOPY_RAFTER_H, timberMainM
+        );
+      }
+
+      const rightCanopyXs = [CENTER_WALL_X, 6.90, 7.55, 8.20, 8.85, 9.50];
+      for (const rx of rightCanopyXs) {
+        woodBeam(
+          [rx, DN_TERAS_Z97_Y - R_TERAS_RAFTER_DROP, z1Right],
+          [rx, CANOPY_Y_END - R_TERAS_RAFTER_DROP, CANOPY_Z_END],
+          0.06, R_TERAS_RAFTER_H, timberMainM
+        );
+      }
+
+      const pyZ985 = DN_TERAS_Z97_Y - (9.85 - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
+      woodBeam([CENTER_WALL_X + hT, pyZ985, 9.85], [terasX1, pyZ985, 9.85], 0.055, R_TERAS_PURLIN_H, timberPurlinM);
+
+      const fullCanopyPurlinsZ = [10.75, 11.65, 12.50];
+      for (const pz of fullCanopyPurlinsZ) {
+        const py = DN_TERAS_Z97_Y - (pz - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
+        woodBeam([terasX0, py, pz], [terasX1, py, pz], 0.055, R_TERAS_PURLIN_H, timberPurlinM);
+      }
+    })();
+
+    // =========================================================================
+    // 7B. LISPLANG / PAPAN FASIA DI SELURUH TEPI ATAP
+    // =========================================================================
+    const lisplangs = new T.Group();
+    scene.add(lisplangs);
+
+    function addHorizontalLisplang(xMin, xMax, zFace, yTop, height = 0.22, thick = 0.025, outDirZ = 1) {
+      const z0 = outDirZ > 0 ? zFace - thick : zFace;
+      const z1 = outDirZ > 0 ? zFace : zFace + thick;
+      const yBot = yTop - height;
+
+      box(xMin, yBot, z0, xMax, yTop, z1, lisplangM, 1, lisplangs, lisplangEdgeM);
+
+      const trimOut = 0.008;
+      const tz0 = outDirZ > 0 ? z0 : z0 - trimOut;
+      const tz1 = outDirZ > 0 ? z1 + trimOut : z1;
+      box(xMin, yBot, tz0, xMax, yBot + 0.032, tz1, lisplangTrimM, 1, lisplangs, lisplangEdgeM);
+    }
+
+    function addSlopedSideLisplang(xFace, zStart, yStart, zEnd, yEnd, height = 0.22, thick = 0.025, outDirX = 1) {
+      const dz = zEnd - zStart;
+      const dy = yEnd - yStart;
+      const len = Math.hypot(dz, dy);
+      if (len < 0.01) return;
+
+      const signZ = dz >= 0 ? 1 : -1;
+      const nx = 0;
+      const ny = -Math.abs(dz) / len;
+      const nz = signZ * (dy / len);
+
+      const xCenter = xFace + outDirX * (thick * 0.5);
+      const halfH = height * 0.5;
+
+      const p0 = [xCenter, yStart + ny * halfH, zStart + nz * halfH];
+      const p1 = [xCenter, yEnd + ny * halfH, zEnd + nz * halfH];
+      woodBeam(p0, p1, thick, height, lisplangM, lisplangs, [-nx, -ny, -nz], lisplangEdgeM);
+
+      const trimH = 0.032;
+      const trimThick = thick + 0.008;
+      const xTrimCenter = xFace + outDirX * (trimThick * 0.5);
+      const bottomOffset = height - trimH * 0.5;
+      const tp0 = [xTrimCenter, yStart + ny * bottomOffset, zStart + nz * bottomOffset];
+      const tp1 = [xTrimCenter, yEnd + ny * bottomOffset, zEnd + nz * bottomOffset];
+      woodBeam(tp0, tp1, trimThick, trimH, lisplangTrimM, lisplangs, [-nx, -ny, -nz], lisplangEdgeM);
+    }
+
+    (function buildAllLisplangs() {
+      const mainXMin = MAIN_X0 - MAIN_OV;
+      const mainXMax = MAIN_X1 + MAIN_OV;
+      const mainZBack = MAIN_Z0 - MAIN_OV;
+      const mainZFront = MAIN_FRONT_EAVE_Z;
+      const boardT = 0.026;
+
+      const mainEaveTopY = UP_SHEET_EAVE_Y - 0.006;
+      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
+
+      const mainPeakTopY = UP_SHEET_APEX_Y - 0.004;
+      addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, -1);
+      addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, 1);
+
+      const terasFrontTopY = CANOPY_Y_END - 0.006;
+      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
+
+      addSlopedSideLisplang(mainXMin, CANOPY_Z_START, CANOPY_Y_START - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, -1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z1_RIGHT, DN_TERAS_Z97_Y - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
+
+      const wingFrontTopY = H_LOW + 1.32 - 0.006;
+      const wingBackTopY = H_LOW - 0.006;
+
+      const lwX0 = -0.40;
+      const lwX1 = 3.0 - hT;
+      addHorizontalLisplang(lwX0 - boardT, lwX1, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
+      addHorizontalLisplang(lwX0 - boardT, lwX1, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
+      addSlopedSideLisplang(lwX0, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
+
+      const rwX0 = 9.5 + hT;
+      const rwX1 = 11.40;
+      addHorizontalLisplang(rwX0, rwX1 + boardT, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
+      addHorizontalLisplang(rwX0, rwX1 + boardT, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
+      addSlopedSideLisplang(rwX1, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, 1);
+    })();
+
+    // =========================================================================
+    // 7C. PLAFON MODERN MINIMALIS & KERANGKA PLAFON BAJA RINGAN (HOLLOW GALVANIS)
+    // =========================================================================
+    const ceilingGroup = new T.Group();
+    scene.add(ceilingGroup);
+
+    const ceilingFrameGroup = new T.Group();
+    scene.add(ceilingFrameGroup);
+
+    const ceilingMat = new T.MeshLambertMaterial({ color: 0xfafaf9, side: T.DoubleSide });
+    const ceilingTrimMat = new T.MeshLambertMaterial({ color: 0xf1f1ef, side: T.DoubleSide });
+    const shadowLineMat = new T.MeshBasicMaterial({ color: 0x334155 });
+    const coveLedMat = new T.MeshBasicMaterial({ color: 0xfff3d1 });
+    const downlightBezelMat = new T.MeshLambertMaterial({ color: 0xe2e8f0 });
+    const downlightLensMat = new T.MeshBasicMaterial({ color: 0xfffbeb });
+
+    // Material Baja Ringan Hollow Galvanis
+    const steelMainMat = new T.MeshLambertMaterial({ color: 0xcbd5e1 });
+    const steelFurringMat = new T.MeshLambertMaterial({ color: 0xdbeafe });
+    const steelHangerMat = new T.MeshLambertMaterial({ color: 0x94a3b8 });
+    const steelEdgeMat = new T.LineBasicMaterial({ color: 0x64748b });
+
+    const unitBoxGeo = new T.BoxGeometry(1, 1, 1);
+    const unitEdgesGeo = new T.EdgesGeometry(unitBoxGeo);
+
+    function fastBox(x0, y0, z0, x1, y1, z1, mat, withEdge = false, target = ceilingGroup, eMat = steelEdgeMat) {
+      const w = x1 - x0, h = y1 - y0, d = z1 - z0;
+      if (w <= 0.0005 || h <= 0.0005 || d <= 0.0005) return;
+      const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
+      const mesh = new T.Mesh(unitBoxGeo, mat);
+      mesh.scale.set(w, h, d);
+      mesh.position.set(cx, cy, cz);
+      target.add(mesh);
+
+      if (withEdge) {
+        const line = new T.LineSegments(unitEdgesGeo, eMat);
+        line.scale.set(w, h, d);
+        line.position.set(cx, cy, cz);
+        target.add(line);
+      }
+    }
+
+    function addDownlight(x, yBot, z, radius = 0.068) {
+      const bezel = new T.Mesh(new T.CylinderGeometry(radius, radius * 1.06, 0.007, 20), downlightBezelMat);
+      bezel.position.set(x, yBot - 0.002, z);
+      ceilingGroup.add(bezel);
+
+      const lens = new T.Mesh(new T.CylinderGeometry(radius * 0.72, radius * 0.72, 0.008, 20), downlightLensMat);
+      lens.position.set(x, yBot - 0.003, z);
+      ceilingGroup.add(lens);
+    }
+
+    function addDropCeilingZone(cfg) {
+      const {
+        x0, x1, z0, z1,
+        yDrop = 3.22,
+        yMain = 3.34,
+        border = 0.44,
+        hangTopY = () => H
+      } = cfg;
+
+      const boardT = 0.012;
+      const shadowGap = 0.015;
+      const coveLip = 0.025;
+
+      // 1) Shadow Line / Tali Air modern di sekeliling dinding
+      fastBox(x0, yDrop + 0.002, z0, x1, yDrop + 0.018, z0 + shadowGap, shadowLineMat, false, ceilingGroup);
+      fastBox(x0, yDrop + 0.002, z1 - shadowGap, x1, yDrop + 0.018, z1, shadowLineMat, false, ceilingGroup);
+      fastBox(x0, yDrop + 0.002, z0 + shadowGap, x0 + shadowGap, yDrop + 0.018, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
+      fastBox(x1 - shadowGap, yDrop + 0.002, z0 + shadowGap, x1, yDrop + 0.018, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
+
+      // 2) Bidang Plafon Drop Keliling (Perimeter Border)
+      fastBox(x0 + shadowGap, yDrop, z0 + shadowGap, x1 - shadowGap, yDrop + boardT, z0 + border, ceilingMat, false, ceilingGroup);
+      fastBox(x0 + shadowGap, yDrop, z1 - border, x1 - shadowGap, yDrop + boardT, z1 - shadowGap, ceilingMat, false, ceilingGroup);
+      fastBox(x0 + shadowGap, yDrop, z0 + border, x0 + border, yDrop + boardT, z1 - border, ceilingMat, false, ceilingGroup);
+      fastBox(x1 - border, yDrop, z0 + border, x1 - shadowGap, yDrop + boardT, z1 - border, ceilingMat, false, ceilingGroup);
+
+      // 3) Dinding Naik (Up-Ceiling Riser) + Hidden LED Cove Strip
+      const ix0 = x0 + border - coveLip;
+      const ix1 = x1 - border + coveLip;
+      const iz0 = z0 + border - coveLip;
+      const iz1 = z1 - border + coveLip;
+
+      fastBox(ix0, yDrop, iz0, ix1, yMain + boardT, iz0 + boardT, ceilingTrimMat, false, ceilingGroup);
+      fastBox(ix0, yDrop, iz1 - boardT, ix1, yMain + boardT, iz1, ceilingTrimMat, false, ceilingGroup);
+      fastBox(ix0, yDrop, iz0 + boardT, ix0 + boardT, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
+      fastBox(ix1 - boardT, yDrop, iz0 + boardT, ix1, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
+
+      // Cove LED Strip (Warm-white glow tersembunyi di bibir drop ceiling)
+      const ledY0 = yDrop + boardT + 0.004;
+      const ledY1 = ledY0 + 0.014;
+      fastBox(ix0 - 0.012, ledY0, iz0 - 0.012, ix1 + 0.012, ledY1, iz0, coveLedMat, false, ceilingGroup);
+      fastBox(ix0 - 0.012, ledY0, iz1, ix1 + 0.012, ledY1, iz1 + 0.012, coveLedMat, false, ceilingGroup);
+      fastBox(ix0 - 0.012, ledY0, iz0, ix0, ledY1, iz1, coveLedMat, false, ceilingGroup);
+      fastBox(ix1, ledY0, iz0, ix1 + 0.012, ledY1, iz1, coveLedMat, false, ceilingGroup);
+
+      // 4) Bidang Plafon Tengah (Up-Ceiling Panel)
+      fastBox(ix0, yMain, iz0, ix1, yMain + boardT, iz1, ceilingMat, false, ceilingGroup);
+
+      // 5) Lampu Downlight LED Modern Minimalis (4 sudut border + pusat ruangan)
+      const dlOff = border * 0.52;
+      addDownlight(x0 + dlOff, yDrop, z0 + dlOff, 0.062);
+      addDownlight(x1 - dlOff, yDrop, z0 + dlOff, 0.062);
+      addDownlight(x0 + dlOff, yDrop, z1 - dlOff, 0.062);
+      addDownlight(x1 - dlOff, yDrop, z1 - dlOff, 0.062);
+
+      const cx = (x0 + x1) * 0.5;
+      const cz = (z0 + z1) * 0.5;
+      if (z1 - z0 > 3.3) {
+        addDownlight(cx, yMain, cz - 0.65, 0.072);
+        addDownlight(cx, yMain, cz + 0.65, 0.072);
+      } else {
+        addDownlight(cx, yMain, cz, 0.075);
+      }
+
+      // 6) KERANGKA PLAFON BAJA RINGAN (Hollow 4x4, Hollow 2x4, Rangka Drop & Rod Penggantung)
+      const h4 = 0.04; // Hollow 4x4 cm
+      const h2 = 0.02; // Tinggi hollow 2x4 cm
+      const yUpperBase = yMain + boardT;
+      const yLowerBase = yDrop + boardT;
+
+      // Wall angle atas (Hollow 4x4 keliling dinding di elevasi up-ceiling)
+      fastBox(x0, yUpperBase, z0, x1, yUpperBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x0, yUpperBase, z1 - h4, x1, yUpperBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x0, yUpperBase, z0 + h4, x0 + h4, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x1 - h4, yUpperBase, z0 + h4, x1, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+
+      // Wall angle bawah (Hollow 4x4 keliling dinding di elevasi drop border)
+      fastBox(x0, yLowerBase, z0, x1, yLowerBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x0, yLowerBase, z1 - h4, x1, yLowerBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x0, yLowerBase, z0 + h4, x0 + h4, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x1 - h4, yLowerBase, z0 + h4, x1, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+
+      // Rangka tepi dalam drop ceiling (Hollow 4x4)
+      const dx0 = x0 + border - h4;
+      const dx1 = x1 - border + h4;
+      const dz0 = z0 + border - h4;
+      const dz1 = z1 - border + h4;
+      fastBox(dx0, yLowerBase, dz0, dx1, yLowerBase + h4, dz0 + h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(dx0, yLowerBase, dz1 - h4, dx1, yLowerBase + h4, dz1, steelMainMat, true, ceilingFrameGroup);
+      fastBox(dx0, yLowerBase, dz0 + h4, dx0 + h4, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(dx1 - h4, yLowerBase, dz0 + h4, dx1, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
+
+      // Rangka pembagi border drop (Hollow 2x4 setiap 60cm) & tiang vertikal drop
+      for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
+        fastBox(x - 0.02, yLowerBase, z0 + h4, x + 0.02, yLowerBase + h2, dz0, steelFurringMat, true, ceilingFrameGroup);
+        fastBox(x - 0.02, yLowerBase, dz1, x + 0.02, yLowerBase + h2, z1 - h4, steelFurringMat, true, ceilingFrameGroup);
+        if (x > dx0 + 0.05 && x < dx1 - 0.05) {
+          fastBox(x - 0.015, yLowerBase + h4, dz0, x + 0.015, yUpperBase + h2, dz0 + 0.03, steelFurringMat, true, ceilingFrameGroup);
+          fastBox(x - 0.015, yLowerBase + h4, dz1 - 0.03, x + 0.015, yUpperBase + h2, dz1, steelFurringMat, true, ceilingFrameGroup);
+        }
+      }
+      for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
+        fastBox(x0 + h4, yLowerBase, z - 0.02, dx0, yLowerBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
+        fastBox(dx1, yLowerBase, z - 0.02, x1 - h4, yLowerBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
+        if (z > dz0 + 0.05 && z < dz1 - 0.05) {
+          fastBox(dx0, yLowerBase + h4, z - 0.015, dx0 + 0.03, yUpperBase + h2, z + 0.015, steelFurringMat, true, ceilingFrameGroup);
+          fastBox(dx1 - 0.03, yLowerBase + h4, z - 0.015, dx1, yUpperBase + h2, z + 0.015, steelFurringMat, true, ceilingFrameGroup);
+        }
+      }
+
+      // Cross Furring atas (Hollow 2x4 jarak 60cm sejajar sumbu X)
+      for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
+        fastBox(x0 + h4, yUpperBase, z - 0.02, x1 - h4, yUpperBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
+      }
+
+      // Main Runner atas (Hollow 4x4 jarak ~1.20m sejajar sumbu Z) + Rod Penggantung
+      const runnerTopY = yUpperBase + h2 + h4;
+      const spanX = x1 - x0;
+      const runnerCount = Math.max(2, Math.round(spanX / 1.15));
+      for (let i = 1; i < runnerCount; i++) {
+        const rx = x0 + (spanX * i) / runnerCount;
+        fastBox(rx - 0.02, yUpperBase + h2, z0 + h4, rx + 0.02, runnerTopY, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+
+        for (let hz = z0 + 0.65; hz < z1 - 0.25; hz += 1.15) {
+          const topY = hangTopY(rx, hz);
+          if (topY > runnerTopY + 0.01) {
+            fastBox(rx - 0.009, runnerTopY, hz - 0.009, rx + 0.009, topY, hz + 0.009, steelHangerMat, true, ceilingFrameGroup);
+          }
+        }
+      }
+    }
+
+    function addFlatCeilingZone(cfg) {
+      const {
+        x0, x1, z0, z1,
+        yMain = 3.05,
+        hangTopY = () => H,
+        shadowEdges = [true, true, true, true], // [back z0, front z1, left x0, right x1]
+        dlCols = 2,
+        dlRows = 2
+      } = cfg;
+
+      const boardT = 0.012;
+      const gap = 0.015;
+      const gx0 = shadowEdges[2] ? x0 + gap : x0;
+      const gx1 = shadowEdges[3] ? x1 - gap : x1;
+      const gz0 = shadowEdges[0] ? z0 + gap : z0;
+      const gz1 = shadowEdges[1] ? z1 - gap : z1;
+
+      // Shadow line di tepi dinding
+      if (shadowEdges[0]) fastBox(x0, yMain + 0.002, z0, x1, yMain + 0.016, z0 + gap, shadowLineMat, false, ceilingGroup);
+      if (shadowEdges[1]) fastBox(x0, yMain + 0.002, z1 - gap, x1, yMain + 0.016, z1, shadowLineMat, false, ceilingGroup);
+      if (shadowEdges[2]) fastBox(x0, yMain + 0.002, gz0, x0 + gap, yMain + 0.016, gz1, shadowLineMat, false, ceilingGroup);
+      if (shadowEdges[3]) fastBox(x1 - gap, yMain + 0.002, gz0, x1, yMain + 0.016, gz1, shadowLineMat, false, ceilingGroup);
+
+      // Panel gypsum plafon datar
+      fastBox(gx0, yMain, gz0, gx1, yMain + boardT, gz1, ceilingMat, false, ceilingGroup);
+
+      // Downlight LED modern
+      const spanX = x1 - x0;
+      const spanZ = z1 - z0;
+      for (let ix = 0; ix < dlCols; ix++) {
+        const dx = dlCols === 1 ? (x0 + x1) * 0.5 : x0 + spanX * ((ix + 0.5) / dlCols);
+        for (let iz = 0; iz < dlRows; iz++) {
+          const dz = dlRows === 1 ? (z0 + z1) * 0.5 : z0 + spanZ * ((iz + 0.5) / dlRows);
+          addDownlight(dx, yMain, dz, 0.065);
+        }
+      }
+
+      // Kerangka Plafon Baja Ringan
+      const h4 = 0.04;
+      const h2 = 0.02;
+      const yBase = yMain + boardT;
+
+      // Wall angle keliling (Hollow 4x4)
+      fastBox(x0, yBase, z0, x1, yBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x0, yBase, z1 - h4, x1, yBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x0, yBase, z0 + h4, x0 + h4, yBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+      fastBox(x1 - h4, yBase, z0 + h4, x1, yBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+
+      // Cross Furring (Hollow 2x4 setiap 60cm)
+      if (spanX >= spanZ) {
+        for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
+          fastBox(x - 0.02, yBase, z0 + h4, x + 0.02, yBase + h2, z1 - h4, steelFurringMat, true, ceilingFrameGroup);
+        }
+        const runnerTopY = yBase + h2 + h4;
+        const rCount = Math.max(2, Math.round(spanZ / 1.10));
+        for (let i = 1; i < rCount; i++) {
+          const rz = z0 + (spanZ * i) / rCount;
+          fastBox(x0 + h4, yBase + h2, rz - 0.02, x1 - h4, runnerTopY, rz + 0.02, steelMainMat, true, ceilingFrameGroup);
+          for (let hx = x0 + 0.55; hx < x1 - 0.20; hx += 1.15) {
+            const topY = hangTopY(hx, rz);
+            if (topY > runnerTopY + 0.01) {
+              fastBox(hx - 0.009, runnerTopY, rz - 0.009, hx + 0.009, topY, rz + 0.009, steelHangerMat, true, ceilingFrameGroup);
+            }
+          }
+        }
+      } else {
+        for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
+          fastBox(x0 + h4, yBase, z - 0.02, x1 - h4, yBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
+        }
+        const runnerTopY = yBase + h2 + h4;
+        const rCount = Math.max(2, Math.round(spanX / 1.10));
+        for (let i = 1; i < rCount; i++) {
+          const rx = x0 + (spanX * i) / rCount;
+          fastBox(rx - 0.02, yBase + h2, z0 + h4, rx + 0.02, runnerTopY, z1 - h4, steelMainMat, true, ceilingFrameGroup);
+          for (let hz = z0 + 0.55; hz < z1 - 0.20; hz += 1.15) {
+            const topY = hangTopY(rx, hz);
+            if (topY > runnerTopY + 0.01) {
+              fastBox(rx - 0.009, runnerTopY, hz - 0.009, rx + 0.009, topY, hz + 0.009, steelHangerMat, true, ceilingFrameGroup);
+            }
+          }
+        }
+      }
+    }
+
+    (function buildCeilingsAndLightSteelFrames() {
+      const hangMain = () => H;
+      const hangWing = (x, z) => (H_LOW + 1.32 * ((z + 0.4) / 3.8)) - WING_RAFTER_DROP - WING_RAFTER_HALF_V;
+      const hangTeras = (x, z) => (DN_TERAS_Z97_Y - (z - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE) - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
+
+      // 1. Ruang Santai (Drop Ceiling Modern Minimalis + Cove LED)
+      addDropCeilingZone({
+        x0: 3.0 + hT, x1: 6.25 - hT,
+        z0: 3.0 + hT, z1: 7.2 - hT,
+        yDrop: 3.22, yMain: 3.34, border: 0.44,
+        hangTopY: hangMain
+      });
+
+      // 2. Kamar Tidur Tamu (Drop Ceiling Modern Minimalis + Cove LED)
+      addDropCeilingZone({
+        x0: 3.0 + hT, x1: 6.25 - hT,
+        z0: 7.2 + hT, z1: 10.2 - hT,
+        yDrop: 3.22, yMain: 3.34, border: 0.42,
+        hangTopY: hangMain
+      });
+
+      // 3. Kamar Tidur Utama (Drop Ceiling Modern Minimalis + Cove LED)
+      addDropCeilingZone({
+        x0: 6.25 + hT, x1: 9.5 - hT,
+        z0: 3.0 + hT, z1: 6.0 - hT,
+        yDrop: 3.22, yMain: 3.34, border: 0.42,
+        hangTopY: hangMain
+      });
+
+      // 4. Ruang Tamu (Drop Ceiling Modern Minimalis + Cove LED)
+      addDropCeilingZone({
+        x0: 6.25 + hT, x1: 9.5 - hT,
+        z0: 6.0 + hT, z1: 9.7 - hT,
+        yDrop: 3.22, yMain: 3.34, border: 0.45,
+        hangTopY: hangMain
+      });
+
+      // 5. Dapur & Perkakas (Plafon Datar Minimalis di bawah balok 3.15m)
+      addFlatCeilingZone({
+        x0: 3.0 + hT, x1: 6.25 - hT,
+        z0: 0.0 + hT, z1: 3.0 - hT,
+        yMain: 3.05,
+        hangTopY: hangMain,
+        dlCols: 2, dlRows: 2
+      });
+
+      // 6A. Area Belakang - Bagian Barat (L-Shape seamless di x = 8.0 - hT)
+      addFlatCeilingZone({
+        x0: 6.25 + hT, x1: 8.0 - hT,
+        z0: 0.0 + hT, z1: 3.0 - hT,
+        yMain: 3.05,
+        hangTopY: hangMain,
+        shadowEdges: [true, true, true, false],
+        dlCols: 1, dlRows: 2
+      });
+
+      // 6B. Area Belakang - Bagian Depan Kamar Mandi (L-Shape seamless di x = 8.0 - hT)
+      addFlatCeilingZone({
+        x0: 8.0 - hT, x1: 9.5 - hT,
+        z0: 1.5 + hT, z1: 3.0 - hT,
+        yMain: 3.05,
+        hangTopY: hangMain,
+        shadowEdges: [true, true, false, true],
+        dlCols: 1, dlRows: 1
+      });
+
+      // 7. Kamar Mandi
+      addFlatCeilingZone({
+        x0: 8.0 + hT, x1: 9.5 - hT,
+        z0: 0.0 + hT, z1: 1.5 - hT,
+        yMain: 2.85,
+        hangTopY: hangMain,
+        dlCols: 1, dlRows: 1
+      });
+
+      // 8. Sayap Kiri
+      addFlatCeilingZone({
+        x0: 0.0 + hT, x1: 3.0 - hT,
+        z0: 0.0 + hT, z1: 3.0 - hT,
+        yMain: 2.70,
+        hangTopY: hangWing,
+        dlCols: 2, dlRows: 2
+      });
+
+      // 9A & 9B. Sayap Kanan (Belakang & Depan sekat z = 1.5)
+      addFlatCeilingZone({
+        x0: 9.5 + hT, x1: 11.0 - hT,
+        z0: 0.0 + hT, z1: 1.5 - hT,
+        yMain: 2.70,
+        hangTopY: hangWing,
+        dlCols: 1, dlRows: 1
+      });
+      addFlatCeilingZone({
+        x0: 9.5 + hT, x1: 11.0 - hT,
+        z0: 1.5 + hT, z1: 3.0 - hT,
+        yMain: 2.70,
+        hangTopY: hangWing,
+        dlCols: 1, dlRows: 1
+      });
+
+      // 10A & 10B. Teras Depan Kiri & Kanan (rata bawah balok cor depan 2.68m)
+      const terasCeilingY = TERAS_FRONT_Y - TERAS_BEAM_H; // 2.68m
+      addFlatCeilingZone({
+        x0: 3.0 + hT, x1: 6.25 - hT,
+        z0: 10.2 + hT, z1: 11.95,
+        yMain: terasCeilingY,
+        hangTopY: hangTeras,
+        dlCols: 3, dlRows: 1
+      });
+      addFlatCeilingZone({
+        x0: 6.25 + hT, x1: 9.5 - hT,
+        z0: 9.7 + hT, z1: 11.95,
+        yMain: terasCeilingY,
+        hangTopY: hangTeras,
+        dlCols: 3, dlRows: 1
+      });
+    })();
+
+    // =========================================================================
+    // 8. ATAP GELOMBANG ALA ASBES UTAMA SAMA PANJANG & ATAP TERAS TERPISAH
+    // =========================================================================
+    const roofs = new T.Group();
+    scene.add(roofs);
+
+    function addAsbesSlope(xMin, xMax, zStart, yStart, zEnd, yEnd, opts = {}) {
+      const pitch = opts.pitch || 0.14;
+      const amp = opts.amp || 0.019;
+      const thick = opts.thick || 0.012;
+      const ns = opts.segs || 4;
+      const waveRefX = opts.waveRefX !== undefined ? opts.waveRefX : xMin;
+
+      const widthX = xMax - xMin;
+      const dz = zEnd - zStart;
+      const dy = yEnd - yStart;
+      const slopeLen = Math.hypot(dz, dy);
+
+      const ny = Math.abs(dz) / slopeLen;
+      const nz = dz >= 0 ? -dy / slopeLen : dy / slopeLen;
+
+      const nx = Math.max(12, Math.round(widthX / (pitch / 6)));
+      const cols = nx + 1;
+      const rows = ns + 1;
+      const layerVerts = cols * rows;
+
+      const positions = new Float32Array(layerVerts * 2 * 3);
+      const uvs = new Float32Array(layerVerts * 2 * 2);
+
+      for (let j = 0; j < rows; j++) {
+        const vFrac = j / ns;
+        const zBase = zStart + dz * vFrac;
+        const yBase = yStart + dy * vFrac;
+        const sDist = slopeLen * vFrac;
+
+        for (let i = 0; i < cols; i++) {
+          const uFrac = i / nx;
+          const x = xMin + widthX * uFrac;
+          const wave = amp * Math.sin(((x - waveRefX) / pitch) * Math.PI * 2);
+
+          const idxTop = j * cols + i;
+          const idxBot = layerVerts + idxTop;
+
+          const offTop = wave + thick * 0.5;
+          const offBot = wave - thick * 0.5;
+
+          positions[idxTop * 3] = x;
+          positions[idxTop * 3 + 1] = yBase + offTop * ny;
+          positions[idxTop * 3 + 2] = zBase + offTop * nz;
+
+          positions[idxBot * 3] = x;
+          positions[idxBot * 3 + 1] = yBase + offBot * ny;
+          positions[idxBot * 3 + 2] = zBase + offBot * nz;
+
+          const u = (x - waveRefX) / 1.05;
+          const v = sDist / 1.80;
+          uvs[idxTop * 2] = u;
+          uvs[idxTop * 2 + 1] = v;
+          uvs[idxBot * 2] = u;
+          uvs[idxBot * 2 + 1] = v;
+        }
+      }
+
+      const indices = [];
+      const flipTop = dz < 0;
+
+      for (let j = 0; j < ns; j++) {
+        for (let i = 0; i < nx; i++) {
+          const a = j * cols + i;
+          const b = a + 1;
+          const c = a + cols;
+          const d = c + 1;
+          if (flipTop) {
+            indices.push(a, b, c, b, d, c);
+          } else {
+            indices.push(a, c, b, b, c, d);
+          }
+
+          const ba = layerVerts + a;
+          const bb = layerVerts + b;
+          const bc = layerVerts + c;
+          const bd = layerVerts + d;
+          if (flipTop) {
+            indices.push(ba, bc, bb, bb, bc, bd);
+          } else {
+            indices.push(ba, bb, bc, bb, bd, bc);
+          }
+        }
+      }
+
+      for (let i = 0; i < nx; i++) {
+        const t0 = i, t1 = i + 1;
+        const b0 = layerVerts + i, b1 = layerVerts + i + 1;
+        indices.push(t0, t1, b0, t1, b1, b0);
+
+        const rOff = ns * cols;
+        const rt0 = rOff + i, rt1 = rOff + i + 1;
+        const rb0 = layerVerts + rt0, rb1 = layerVerts + rt1;
+        indices.push(rt0, rb0, rt1, rt1, rb0, rb1);
+      }
+
+      for (let j = 0; j < ns; j++) {
+        const lt0 = j * cols, lt1 = (j + 1) * cols;
+        const lb0 = layerVerts + lt0, lb1 = layerVerts + lt1;
+        indices.push(lt0, lb0, lt1, lt1, lb0, lb1);
+
+        const rt0 = j * cols + nx, rt1 = (j + 1) * cols + nx;
+        const rb0 = layerVerts + rt0, rb1 = layerVerts + rt1;
+        indices.push(rt0, rt1, rb0, rt1, rb1, rb0);
+      }
+
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new T.BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mesh = new T.Mesh(geo, asbesM);
+      roofs.add(mesh);
+
+      const borderPts = [];
+      const pushEdgeLine = (idxA, idxB) => {
+        borderPts.push(
+          positions[idxA * 3], positions[idxA * 3 + 1], positions[idxA * 3 + 2],
+          positions[idxB * 3], positions[idxB * 3 + 1], positions[idxB * 3 + 2]
+        );
+      };
+      for (let i = 0; i < nx; i++) {
+        pushEdgeLine(i, i + 1);
+        pushEdgeLine(ns * cols + i, ns * cols + i + 1);
+      }
+      pushEdgeLine(0, ns * cols);
+      pushEdgeLine(nx, ns * cols + nx);
+
+      const lineGeo = new T.BufferGeometry();
+      lineGeo.setAttribute('position', new T.Float32BufferAttribute(borderPts, 3));
+      roofs.add(new T.LineSegments(lineGeo, edgeM));
+    }
+
+    function addAsbesRidge(xMin, xMax, zCenter, yPeak, slopeRatio) {
+      const halfSpan = 0.23;
+      const drop = halfSpan * slopeRatio;
+      const t = 0.014;
+
+      const s = new T.Shape();
+      s.moveTo(-halfSpan, -drop);
+      s.quadraticCurveTo(0, 0.055, halfSpan, -drop);
+      s.lineTo(halfSpan, -drop - t);
+      s.quadraticCurveTo(0, 0.055 - t, -halfSpan, -drop - t);
+      s.closePath();
+
+      const geo = new T.ExtrudeGeometry(s, {
+        depth: xMax - xMin,
+        bevelEnabled: false,
+        curveSegments: 10
+      });
+      const mesh = new T.Mesh(geo, asbesRidgeM);
+      mesh.rotation.y = Math.PI / 2;
+      mesh.position.set(xMin, yPeak + 0.022, zCenter);
+      roofs.add(mesh);
+
+      const edge = new T.LineSegments(new T.EdgesGeometry(geo, 25), edgeM);
+      edge.rotation.copy(mesh.rotation);
+      edge.position.copy(mesh.position);
+      roofs.add(edge);
+    }
+
+    (function buildMainAsbesSheets() {
+      const x0 = MAIN_X0, x1 = MAIN_X1, z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT, o = MAIN_OV;
+      const zMid = MAIN_Z_MID;
+
+      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, z0 - o, UP_SHEET_EAVE_Y);
+      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, MAIN_FRONT_EAVE_Z, UP_SHEET_EAVE_Y);
+
+      addAsbesSlope(CENTER_WALL_X, x1 + o, z1Right, DN_TERAS_Z97_Y, CANOPY_Z_END, CANOPY_Y_END, {
+        waveRefX: x0 - o
+      });
+      addAsbesSlope(x0 - o, CENTER_WALL_X, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END, {
+        waveRefX: x0 - o
+      });
+
+      addAsbesRidge(x0 - o - 0.015, x1 + o + 0.015, zMid, UP_SHEET_APEX_Y, MAIN_SLOPE);
+    })();
+
+    addAsbesSlope(-0.4, 3.0 - hT, 3.4, H_LOW + 1.32, -0.4, H_LOW);
+    addAsbesSlope(9.5 + hT, 11.4, 3.4, H_LOW + 1.32, -0.4, H_LOW);
+
+    // =========================================================================
+    // 9. GARIS UKUR PRESISI DENGAN KETERANGAN LENGKAP (PANJANG, LEBAR, TINGGI)
+    // =========================================================================
+    const dims = new T.Group();
+    dims.visible = false;
+    scene.add(dims);
+
+    const dimDashM = new T.LineDashedMaterial({
+      color: 0xdc2626,
+      dashSize: 0.16,
+      gapSize: 0.1
+    });
+    const dimTickM = new T.LineBasicMaterial({ color: 0xdc2626 });
+
+    function dimLabel(txt, x, y, z, scale = 0.72) {
+      const cv = document.createElement('canvas');
+      const w = Math.max(280, txt.length * 22 + 56);
+      cv.width = w;
+      cv.height = 96;
+      const g = cv.getContext('2d');
+      g.fillStyle = 'rgba(255,255,255,0.94)';
+      g.strokeStyle = '#dc2626';
+      g.lineWidth = 5;
+      g.beginPath();
+      g.roundRect(12, 16, w - 24, 64, 14);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#b91c1c';
+      g.font = 'bold 31px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(txt, w / 2, 50);
+      const sp = new T.Sprite(new T.SpriteMaterial({
+        map: new T.CanvasTexture(cv),
+        depthTest: false
+      }));
+      sp.position.set(x, y, z);
+      sp.scale.set(scale * (w / 116), scale * 0.82, 1);
+      dims.add(sp);
+    }
+
+    function dimH(x1, z1, x2, z2, txt, tickDir = [0, 0], labelOffset = [0, 0], baseY = 0) {
+      const y = baseY + 0.04, t = 0.16;
+      const [tx, tz] = tickDir;
+
+      const mainLine = new T.Line(
+        new T.BufferGeometry().setFromPoints([
+          new T.Vector3(x1, y, z1),
+          new T.Vector3(x2, y, z2)
+        ]),
+        dimDashM
+      );
+      mainLine.computeLineDistances();
+      dims.add(mainLine);
+
+      const ticks = new T.LineSegments(
+        new T.BufferGeometry().setFromPoints([
+          new T.Vector3(x1 - tx * t, y, z1 - tz * t), new T.Vector3(x1 + tx * t, y, z1 + tz * t),
+          new T.Vector3(x2 - tx * t, y, z2 - tz * t), new T.Vector3(x2 + tx * t, y, z2 + tz * t)
+        ]),
+        dimTickM
+      );
+      dims.add(ticks);
+
+      dimLabel(txt, (x1 + x2) / 2 + labelOffset[0], baseY + 0.28, (z1 + z2) / 2 + labelOffset[1], 0.65);
+    }
+
+    function dimV(x, z, y1, y2, txt, offsetX = 0.35, offsetZ = 0) {
+      const t = 0.18;
+      const px = x + offsetX, pz = z + offsetZ;
+
+      const vLine = new T.Line(
+        new T.BufferGeometry().setFromPoints([
+          new T.Vector3(px, y1, pz),
+          new T.Vector3(px, y2, pz)
+        ]),
+        dimDashM
+      );
+      vLine.computeLineDistances();
+      dims.add(vLine);
+
+      const projLines = new T.LineSegments(
+        new T.BufferGeometry().setFromPoints([
+          new T.Vector3(x, y1, z), new T.Vector3(px + t, y1, pz),
+          new T.Vector3(x, y2, z), new T.Vector3(px + t, y2, pz)
+        ]),
+        dimDashM
+      );
+      projLines.computeLineDistances();
+      dims.add(projLines);
+
+      const labelShiftX = offsetX >= 0 ? 0.68 : -0.68;
+      dimLabel(txt, px + labelShiftX, (y1 + y2) / 2, pz, 0.72);
+    }
+
+    dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], Y_DROP);
+    dimH(8.0, -0.55, 11.0, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_DROP);
+
+    dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], Y_DROP);
+    dimH(11.55, 0.0, 11.55, 3.0, 'Lebar 3m', [1, 0], [0.55, 0], Y_DROP);
+    dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], Y_DROP);
+    dimH(9.5, 3.45, 11.0, 3.45, 'Lebar 1.5m', [0, 1], [0, 0.35], Y_DROP);
+    dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], Y_DROP);
+
+    dimH(2.45, 3.0, 2.45, 10.2, 'Panjang 7.2m', [1, 0], [-0.68, 0], 0);
+    dimH(2.45, 10.2, 2.45, 12.2, 'Panjang 2m', [1, 0], [-0.62, 0], Y_DROP);
+    dimH(10.05, 3.0, 10.05, 9.7, 'Panjang 6.7m', [1, 0], [0.68, 0], 0);
+    dimH(10.05, 9.7, 10.05, 12.2, 'Panjang 2.5m', [1, 0], [0.68, 0], Y_DROP);
+    dimH(3.0, 12.75, 9.5, 12.75, 'Lebar 6.5m', [0, 1], [0, 0.38], Y_DROP);
+
+    dimH(5.9, 3.0, 5.9, 7.2, 'Panjang 4.2m', [1, 0], [-0.62, 0], 0);
+    dimH(6.6, 6.0, 6.6, 7.2, 'Lebar 1.2m', [1, 0], [0.62, 0], 0);
+    dimH(9.15, 3.0, 9.15, 6.0, 'Panjang 3m', [1, 0], [-0.55, 0], 0);
+    dimH(9.15, 6.0, 9.15, 9.7, 'Panjang 3.7m', [1, 0], [-0.60, 0], 0);
+    dimH(3.35, 7.2, 3.35, 10.2, 'Panjang 3m', [1, 0], [0.55, 0], 0);
+    dimH(3.0, 10.55, 6.25, 10.55, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP);
+    dimH(6.25, 10.05, 9.5, 10.05, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP);
+    dimH(6.55, 9.7, 6.55, 10.2, 'Panjang 50cm', [1, 0], [0.62, 0], Y_DROP);
+
+    dimV(0.0, 0.0, Y_DROP, H_LOW, 'Tinggi 3m', -0.40, 0);
+    dimV(11.0, 3.0, Y_DROP, H_LOW, 'Tinggi 3m', 0.45, 0);
+    dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0);
+    dimV(9.5, 9.7, 0, H_RIGHT_FRONT, `Tinggi ${H_RIGHT_FRONT.toFixed(2)}m`, 0.45, 0);
+    dimV(3.0, 6.0, 0, H, 'Tinggi 3.5m', -0.45, 0);
+    dimV(9.5, MAIN_Z_MID, 0, UP_SHEET_APEX_Y, `Tinggi bubungan ${UP_SHEET_APEX_Y.toFixed(2)}m`, 1.15, 0);
+    dimV(9.5, 12.2, Y_DROP, TERAS_FRONT_Y, 'Tinggi tiang 3m', 0.45, 0);
+    dimV(3.0, 12.2, Y_DROP, 0, 'Turun lantai 10cm', -0.45, 0);
+
+    // =========================================================================
+    // 10. FITUR POV 360° TEPAT DI TENGAH TIAP RUANGAN
+    // =========================================================================
+    const povGroup = new T.Group();
+    povGroup.visible = false;
+    scene.add(povGroup);
+
+    const ROOMS = [
+      { name: 'Teras depan', x: 6.25, z: 10.95, yaw: Math.PI, floorY: Y_DROP },
+      { name: 'Ruang tamu', x: 7.875, z: 7.85, yaw: Math.PI, floorY: 0 },
+      { name: 'Kamar tidur tamu', x: 4.625, z: 8.70, yaw: 0, floorY: 0 },
+      { name: 'Kamar tidur utama', x: 7.875, z: 4.50, yaw: -Math.PI / 2, floorY: 0 },
+      { name: 'Ruang santai', x: 4.625, z: 5.10, yaw: Math.PI / 2, floorY: 0 },
+      { name: 'Dapur & Perkakas', x: 4.00, z: 1.50, yaw: 0, floorY: Y_DROP },
+      { name: 'Area belakang', x: 7.125, z: 1.75, yaw: -Math.PI / 2, floorY: Y_DROP },
+      { name: 'Kamar mandi', x: 9.50, z: 0.75, yaw: -Math.PI / 2, floorY: Y_DROP }
+    ];
+
+    const povHotspots = [];
+    const povNav = document.getElementById('povNav');
+
+    function makeHotspotTexture(label) {
+      const cv = document.createElement('canvas');
+      cv.width = 320;
+      cv.height = 140;
+      const g = cv.getContext('2d');
+      g.fillStyle = 'rgba(2, 132, 199, 0.94)';
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.arc(160, 44, 32, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 22px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('360°', 160, 45);
+      g.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      g.beginPath();
+      g.roundRect(24, 86, 272, 42, 12);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 22px system-ui, sans-serif';
+      g.fillText(label, 160, 108);
+      return new T.CanvasTexture(cv);
+    }
+
+    ROOMS.forEach((rm, idx) => {
+      const ring = new T.Mesh(
+        new T.RingGeometry(0.18, 0.34, 32),
+        new T.MeshBasicMaterial({ color: 0x0284c7, side: T.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(rm.x, rm.floorY + 0.03, rm.z);
+      ring.userData.roomIndex = idx;
+      povGroup.add(ring);
+
+      const sp = new T.Sprite(new T.SpriteMaterial({
+        map: makeHotspotTexture(rm.name),
+        depthTest: false
+      }));
+      sp.position.set(rm.x, rm.floorY + 1.35, rm.z);
+      sp.scale.set(1.9, 0.83, 1);
+      sp.userData.roomIndex = idx;
+      povGroup.add(sp);
+      povHotspots.push(ring, sp);
+
+      const btn = document.createElement('button');
+      btn.textContent = rm.name;
+      btn.onclick = () => enterRoomPOV(idx);
+      povNav.appendChild(btn);
+    });
+
+    const btnPlafon = document.getElementById('c');
+    const btnKerangkaPlafon = document.getElementById('cf');
+
+    let povMode = false;
+    let activeRoom = -1;
+    let povYaw = 0, povPitch = 0, povFov = 75;
+    let th = 0.5, ph = 0.9, d = 24;
+    const tg = new T.Vector3(5.5, 0, 6.1);
+
+    function setToggleLabel(btn, label, isOn) {
+      btn.innerHTML = `${label}: <span class="${isOn ? 'on' : 'off'}">${isOn ? 'ON' : 'OFF'}</span>`;
+    }
+
+    function enterRoomPOV(idx) {
+      const rm = ROOMS[idx];
+      activeRoom = idx;
+      povYaw = rm.yaw;
+      povPitch = 0;
+      povFov = 75;
+      cam.fov = povFov;
+      cam.updateProjectionMatrix();
+      povHotspots.forEach(obj => {
+        obj.visible = obj.userData.roomIndex !== idx;
+      });
+      upd();
+    }
+
+    function togglePOV(forceState) {
+      povMode = typeof forceState === 'boolean' ? forceState : !povMode;
+      setToggleLabel(v, 'Mode POV', povMode);
+      povGroup.visible = povMode;
+      povNav.style.display = povMode ? 'flex' : 'none';
+
+      if (povMode) {
+        activeRoom = -1;
+        povHotspots.forEach(obj => obj.visible = true);
+        if (!roofs.visible) {
+          roofs.visible = true;
+          setToggleLabel(r, 'Asbes', true);
+        }
+        if (!lisplangs.visible) {
+          lisplangs.visible = true;
+          setToggleLabel(l, 'Lisplang', true);
+        }
+        if (!ceilingGroup.visible) {
+          ceilingGroup.visible = true;
+          setToggleLabel(btnPlafon, 'Plafon', true);
+        }
+      } else {
+        activeRoom = -1;
+        cam.fov = 50;
+        cam.updateProjectionMatrix();
+        th = 0.5; ph = 0.9; d = 24;
+        upd();
+      }
+    }
+
+    function upd() {
+      if (povMode && activeRoom >= 0) {
+        const rm = ROOMS[activeRoom];
+        const eyeY = rm.floorY + 1.65;
+        cam.position.set(rm.x, eyeY, rm.z);
+        const lookX = rm.x + Math.sin(povYaw) * Math.cos(povPitch);
+        const lookY = eyeY + Math.sin(povPitch);
+        const lookZ = rm.z + Math.cos(povYaw) * Math.cos(povPitch);
+        cam.lookAt(lookX, lookY, lookZ);
+        return;
+      }
+      cam.position.set(
+        tg.x + d * Math.sin(th) * Math.cos(ph),
+        d * Math.sin(ph),
+        tg.z + d * Math.cos(th) * Math.cos(ph)
+      );
+      cam.lookAt(tg);
+    }
+    upd();
+
+    const el = ren.domElement, pts = new Map();
+    const raycaster = new T.Raycaster();
+    const pointerNDC = new T.Vector2();
+    let pd = 0, downPos = [0, 0], moved = false;
+
+    function handleHotspotClick(clientX, clientY) {
+      if (!povMode) return;
+      const rect = el.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, cam);
+      const visibleTargets = povHotspots.filter(o => o.visible);
+      const hits = raycaster.intersectObjects(visibleTargets, false);
+      if (hits.length > 0) {
+        enterRoomPOV(hits[0].object.userData.roomIndex);
+      }
+    }
+
+    el.addEventListener('pointerdown', e => {
+      el.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      downPos = [e.clientX, e.clientY];
+      moved = false;
+    });
+    el.addEventListener('pointerup', e => {
+      pts.delete(e.pointerId);
+      pd = 0;
+      if (!moved && Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) < 8) {
+        handleHotspotClick(e.clientX, e.clientY);
+      }
+    });
+    el.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      const o = pts.get(e.pointerId);
+      const dx = e.clientX - o[0];
+      const dy = e.clientY - o[1];
+      if (Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]) > 6) moved = true;
+
+      if (pts.size === 1) {
+        if (povMode && activeRoom >= 0) {
+          povYaw += dx * 0.0055;
+          povPitch = Math.max(-1.45, Math.min(1.45, povPitch + dy * 0.0055));
+        } else {
+          th -= dx * 0.007;
+          ph = Math.max(0.1, Math.min(1.55, ph + dy * 0.007));
+        }
+      }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pd) {
+          if (povMode && activeRoom >= 0) {
+            povFov = Math.max(40, Math.min(100, povFov * pd / n));
+            cam.fov = povFov;
+            cam.updateProjectionMatrix();
+          } else {
+            d = Math.max(5, Math.min(50, d * pd / n));
+          }
+        }
+        pd = n;
+      }
+      upd();
+    });
+    el.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (povMode && activeRoom >= 0) {
+        povFov = Math.max(40, Math.min(100, povFov + e.deltaY * 0.03));
+        cam.fov = povFov;
+        cam.updateProjectionMatrix();
+      } else {
+        d = Math.max(5, Math.min(50, d * (1 + e.deltaY * 0.001)));
+      }
+      upd();
+    }, { passive: false });
+
+    p.onclick = () => {
+      if (povMode) togglePOV(false);
+      th = 0.5; ph = 0.9; d = 24; upd();
+    };
+    r.onclick = () => { roofs.visible = !roofs.visible; setToggleLabel(r, 'Asbes', roofs.visible); };
+    l.onclick = () => { lisplangs.visible = !lisplangs.visible; setToggleLabel(l, 'Lisplang', lisplangs.visible); };
+    k.onclick = () => { timberFrame.visible = !timberFrame.visible; setToggleLabel(k, 'Rangka Atap', timberFrame.visible); };
+    btnPlafon.onclick = () => { ceilingGroup.visible = !ceilingGroup.visible; setToggleLabel(btnPlafon, 'Plafon', ceilingGroup.visible); };
+    btnKerangkaPlafon.onclick = () => { ceilingFrameGroup.visible = !ceilingFrameGroup.visible; setToggleLabel(btnKerangkaPlafon, 'Kerangka Plafon', ceilingFrameGroup.visible); };
+    m.onclick = () => { dims.visible = !dims.visible; setToggleLabel(m, 'Garis Ukur', dims.visible); };
+    v.onclick = () => togglePOV();
+
+    addEventListener('resize', () => {
+      cam.aspect = innerWidth / innerHeight;
+      cam.updateProjectionMatrix();
+      ren.setSize(innerWidth, innerHeight);
+    });
+
+    (function loop() {
+      requestAnimationFrame(loop);
+      ren.render(scene, cam);
+    })();
+  </script>
+</body>
+
+</html>
