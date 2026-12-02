@@ -130,7 +130,7 @@
       rg.fillStyle = '#e5e5e5';
       rg.fillRect(0, 0, size, size);
 
-      const grout = 3;
+      const grout = 4;
       const half = size / 2;
       const tileConfigs = [
         { tx: 0, ty: 0, base: '#c2c6ca', shift: 0 },
@@ -473,7 +473,8 @@
       const uv = geo.attributes.uv;
       const cx = (x0 + x1) / 2;
       const cz = (z0 + z1) / 2;
-      const TILE_MODULE = 1.60;
+      // 1 modul tekstur berisi 2x2 keramik -> 2 x 40cm = 80cm (0.80m)
+      const TILE_MODULE = 0.80;
 
       for (let i = 0; i < pos.count; i++) {
         const wx = cx + pos.getX(i);
