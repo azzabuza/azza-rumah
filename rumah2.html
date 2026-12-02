@@ -198,7 +198,6 @@
             vy += Math.sin(curAngle) * segLen;
             g.lineTo(vx, vy);
 
-            // Cabang urat tipis
             if (rand() > 0.72) {
               g.save();
               g.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.65).toFixed(2)})`;
@@ -220,7 +219,6 @@
           g.stroke();
         }
 
-        // Urat bayangan abu-abu tua halus untuk kedalaman motif
         for (let d = 0; d < 5; d++) {
           let dx = x0 + rand() * w;
           let dy = y0 - 10;
@@ -238,7 +236,6 @@
           g.stroke();
         }
 
-        // Efek kilau permukaan glossy halus pada ubin
         const sheen = g.createLinearGradient(x0, y0, x0 + w, y0 + h);
         sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
         sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.02)');
@@ -249,7 +246,6 @@
 
         g.restore();
 
-        // Roughness rendah di area ubin agar memantulkan cahaya (glossy)
         rg.fillStyle = '#242424';
         rg.fillRect(x0, y0, w, h);
       }
@@ -265,6 +261,107 @@
       roughnessMap.anisotropy = 8;
 
       return { map, roughnessMap };
+    }
+
+    // Tekstur Keramik Anti-Licin (Matte Embossed / Tekstur Bintik & Alur Kesat) Khusus Kamar Mandi
+    function createAntiSlipTileTexture() {
+      const size = 512;
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const g = cv.getContext('2d');
+
+      const bCv = document.createElement('canvas');
+      bCv.width = size;
+      bCv.height = size;
+      const bg = bCv.getContext('2d');
+
+      // Nat abu-abu tua rapat (anti-air)
+      g.fillStyle = '#334155';
+      g.fillRect(0, 0, size, size);
+
+      bg.fillStyle = '#282828';
+      bg.fillRect(0, 0, size, size);
+
+      const grout = 5;
+      const half = size / 2;
+      const cells = [
+        { tx: 0, ty: 0, base: '#64748b' },
+        { tx: half, ty: 0, base: '#5f6f85' },
+        { tx: 0, ty: half, base: '#617187' },
+        { tx: half, ty: half, base: '#67778e' }
+      ];
+
+      let seed = 7789;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      for (const c of cells) {
+        const x0 = c.tx + grout / 2;
+        const y0 = c.ty + grout / 2;
+        const w = half - grout;
+        const h = half - grout;
+
+        // Dasar abu-abu batu slate matte
+        g.fillStyle = c.base;
+        g.fillRect(x0, y0, w, h);
+
+        bg.fillStyle = '#808080';
+        bg.fillRect(x0, y0, w, h);
+
+        // Tekstur pasir / butiran mineral kasar khas keramik anti-slip
+        for (let i = 0; i < 2400; i++) {
+          const px = x0 + rand() * w;
+          const py = y0 + rand() * h;
+          const sz = 1 + rand() * 2.2;
+          const light = rand() > 0.5;
+          g.fillStyle = light ? 'rgba(226, 232, 240, 0.14)' : 'rgba(30, 41, 59, 0.18)';
+          g.fillRect(px, py, sz, sz);
+
+          bg.fillStyle = light ? 'rgba(220, 220, 220, 0.35)' : 'rgba(50, 50, 50, 0.35)';
+          bg.fillRect(px, py, sz, sz);
+        }
+
+        // Pola emboss / titik timbul grip R11 anti-licin
+        const step = 16;
+        for (let gx = x0 + 12; gx < x0 + w - 8; gx += step) {
+          for (let gy = y0 + 12; gy < y0 + h - 8; gy += step) {
+            g.fillStyle = 'rgba(241, 245, 249, 0.16)';
+            g.beginPath();
+            g.arc(gx, gy, 2.3, 0, Math.PI * 2);
+            g.fill();
+
+            g.fillStyle = 'rgba(15, 23, 42, 0.20)';
+            g.beginPath();
+            g.arc(gx + 1, gy + 1, 2.0, 0, Math.PI * 2);
+            g.fill();
+
+            bg.fillStyle = '#e5e5e5';
+            bg.beginPath();
+            bg.arc(gx, gy, 2.5, 0, Math.PI * 2);
+            bg.fill();
+          }
+        }
+
+        // Bevel tepi kepingan keramik
+        g.strokeStyle = 'rgba(203, 213, 225, 0.25)';
+        g.lineWidth = 2;
+        g.strokeRect(x0 + 1, y0 + 1, w - 2, h - 2);
+      }
+
+      const map = new T.CanvasTexture(cv);
+      map.wrapS = T.RepeatWrapping;
+      map.wrapT = T.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new T.CanvasTexture(bCv);
+      bumpMap.wrapS = T.RepeatWrapping;
+      bumpMap.wrapT = T.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      return { map, bumpMap };
     }
 
     function createAsbesMaterials() {
@@ -397,6 +494,7 @@
     }
 
     const { map: tileTex, roughnessMap: tileRoughTex } = createTileTexture();
+    const { map: antiSlipTex, bumpMap: antiSlipBump } = createAntiSlipTileTexture();
     const woodTex = createWoodTexture();
     const { sheetMat: asbesM, ridgeMat: asbesRidgeM } = createAsbesMaterials();
 
@@ -406,6 +504,13 @@
       roughnessMap: tileRoughTex,
       roughness: 0.18,
       metalness: 0.06
+    });
+    const antiSlipM = new T.MeshStandardMaterial({
+      map: antiSlipTex,
+      bumpMap: antiSlipBump,
+      bumpScale: 0.012,
+      roughness: 0.88,
+      metalness: 0.02
     });
     const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
     const timberMainM = new T.MeshLambertMaterial({ map: woodTex, color: 0xb67b48 });
@@ -465,7 +570,7 @@
       target.add(edge);
     }
 
-    function floorSlab(x0, y0, z0, x1, y1, z1) {
+    function floorSlab(x0, y0, z0, x1, y1, z1, topMat = slabM, tileModule = 0.80) {
       const baseGeo = new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
       const geo = baseGeo.toNonIndexed();
       const pos = geo.attributes.position;
@@ -473,14 +578,12 @@
       const uv = geo.attributes.uv;
       const cx = (x0 + x1) / 2;
       const cz = (z0 + z1) / 2;
-      // 1 modul tekstur berisi 2x2 keramik -> 2 x 40cm = 80cm (0.80m)
-      const TILE_MODULE = 0.80;
 
       for (let i = 0; i < pos.count; i++) {
         const wx = cx + pos.getX(i);
         const wz = cz + pos.getZ(i);
         if (norm.getY(i) > 0.5) {
-          uv.setXY(i, wx / TILE_MODULE, wz / TILE_MODULE);
+          uv.setXY(i, wx / tileModule, wz / tileModule);
         } else {
           uv.setXY(i, 0, 0);
         }
@@ -492,7 +595,7 @@
       geo.addGroup(12, 6, 0);
       geo.addGroup(18, 18, 1);
 
-      const mesh = new T.Mesh(geo, [slabM, slabSideM]);
+      const mesh = new T.Mesh(geo, [topMat, slabSideM]);
       mesh.position.set(cx, (y0 + y1) / 2, cz);
       scene.add(mesh);
     }
@@ -856,9 +959,14 @@
     const CANOPY_RAFTER_DROP = R_TERAS_RAFTER_DROP;
 
     // =========================================================================
-    // 1. PONDASI & PELAT LANTAI
+    // 1. PONDASI & PELAT LANTAI (KERAMIK 40x40cm + KERAMIK ANTI-LICIN KAMAR MANDI)
     // =========================================================================
-    floorSlab(-hT, -0.35, -hT, 11.0 + hT, Y_DROP, 3.0 + hT);
+    // Area belakang & sayap kiri/kanan (kecuali area kamar mandi x=8.0..11.0, z=0.0..1.5)
+    floorSlab(-hT, -0.35, -hT, 8.0, Y_DROP, 3.0 + hT);
+    floorSlab(8.0, -0.35, 1.5, 11.0 + hT, Y_DROP, 3.0 + hT);
+
+    // Lantai khusus keramik anti-licin R11 di dalam kamar mandi (8.0..11.0, 0.0..1.5)
+    floorSlab(8.0, -0.35, -hT, 11.0 + hT, Y_DROP, 1.5, antiSlipM, 0.60);
 
     floorSlab(3.0 - hT + 0.002, -0.35, 3.0, 6.25, 0, 10.2 + hT - 0.002);
     floorSlab(6.25, -0.35, 3.0, 9.5 + hT - 0.002, 0, 9.7 + hT - 0.002);
@@ -1164,6 +1272,159 @@
     D(FRONT_DOOR_X0 + JAMB_T, 9.7, DOOR_CLEAR_W, -32, 0);
 
     // =========================================================================
+    // 6B. PERLENGKAPAN KAMAR MANDI (WC JONGKOK, BAK MANDI, SHOWER, MESIN CUCI)
+    //     Area kamar mandi: x = 8.0+hT (8.075) s/d 11.0-hT (10.925), z = 0.0+hT (0.075) s/d 1.5-hT (1.425)
+    //     Pintu di dinding kiri (x = 8.0, z = 0.075..0.865) membuka ke dalam (menghadap +X/+Z)
+    // =========================================================================
+    (function buildBathroomFixtures() {
+      const bathGroup = new T.Group();
+      scene.add(bathGroup);
+
+      const ceramicWhiteM = new T.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.14, metalness: 0.04 });
+      const ceramicRimM = new T.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.05 });
+      const darkHoleM = new T.MeshBasicMaterial({ color: 0x1e293b });
+      const waterM = new T.MeshStandardMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.08,
+        metalness: 0.1
+      });
+      const chromeM = new T.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.22, metalness: 0.85 });
+      const washerBodyM = new T.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.25, metalness: 0.08 });
+      const washerPanelM = new T.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.2 });
+      const washerLidM = new T.MeshStandardMaterial({
+        color: 0x0f172a,
+        transparent: true,
+        opacity: 0.78,
+        roughness: 0.12,
+        metalness: 0.15
+      });
+
+      function addTube(p0, p1, rTop, rBot, mat = chromeM, target = bathGroup) {
+        const v0 = new T.Vector3(...p0);
+        const v1 = new T.Vector3(...p1);
+        const dir = new T.Vector3().subVectors(v1, v0);
+        const len = dir.length();
+        if (len < 0.002) return;
+        const geo = new T.CylinderGeometry(rTop, rBot, len, 14);
+        const mesh = new T.Mesh(geo, mat);
+        mesh.position.addVectors(v0, v1).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize());
+        target.add(mesh);
+      }
+
+      // 1) MESIN CUCI (Pojok kiri depan dekat sekat kamar mandi: x = 8.42, z = 1.12)
+      (function buildWashingMachine() {
+        const wm = new T.Group();
+        wm.position.set(8.42, Y_DROP, 1.12);
+        wm.rotation.y = Math.PI; // Menghadap ke arah pintu (-Z)
+        bathGroup.add(wm);
+
+        const w = 0.54, d = 0.56, h = 0.86;
+        // Kaki karet
+        [[-0.22, -0.23], [0.22, -0.23], [-0.22, 0.23], [0.22, 0.23]].forEach(([fx, fz]) => {
+          box(fx - 0.025, 0, fz - 0.025, fx + 0.025, 0.025, fz + 0.025, darkHoleM, 0, wm);
+        });
+        // Bodi utama mesin cuci top-loading
+        box(-w / 2, 0.025, -d / 2, w / 2, h, d / 2, washerBodyM, 1, wm);
+        // Garis panel kontrol atas belakang
+        box(-w / 2, h, -d / 2, w / 2, h + 0.06, -d / 2 + 0.12, washerPanelM, 1, wm);
+        // Tombol putar & display digital
+        const knob = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.02, 16), chromeM);
+        knob.rotation.x = Math.PI / 2;
+        knob.position.set(-0.14, h + 0.03, -d / 2 + 0.125);
+        wm.add(knob);
+        box(0.02, h + 0.015, -d / 2 + 0.121, 0.18, h + 0.045, -d / 2 + 0.126, waterM, 0, wm);
+
+        // Tutup kaca tempered atas
+        box(-w / 2 + 0.03, h, -d / 2 + 0.13, w / 2 - 0.03, h + 0.018, d / 2 - 0.025, washerLidM, 1, wm);
+      })();
+
+      // 2) WC JONGKOK KERAMIK (Tengah-belakang kamar mandi: x = 9.35, z = 0.48, menghadap +Z)
+      (function buildSquatToilet() {
+        const wc = new T.Group();
+        wc.position.set(9.35, Y_DROP, 0.48);
+        bathGroup.add(wc);
+
+        const w = 0.46, l = 0.58, h = 0.055;
+        // Dudukan dasar kloset jongkok
+        box(-w / 2, 0, -l / 2, w / 2, h, l / 2, ceramicWhiteM, 1, wc);
+        // Cekungan mangkuk tengah
+        box(-0.13, h - 0.015, -0.17, 0.13, h + 0.002, 0.18, ceramicRimM, 0, wc);
+        // Lubang pembuangan & hood depan (sisi -Z sebagai pelindung cipratan)
+        const hole = new T.Mesh(new T.CylinderGeometry(0.065, 0.055, 0.02, 20), darkHoleM);
+        hole.scale.set(0.95, 1, 1.35);
+        hole.position.set(0, h - 0.004, 0.06);
+        wc.add(hole);
+
+        // Pijakan kaki kiri & kanan bergerigi anti-slip
+        [-0.175, 0.175].forEach(px => {
+          box(px - 0.045, h, -0.13, px + 0.045, h + 0.012, 0.15, ceramicRimM, 1, wc);
+          for (let gz = -0.10; gz <= 0.12; gz += 0.044) {
+            box(px - 0.035, h + 0.012, gz - 0.006, px + 0.035, h + 0.016, gz + 0.006, ceramicWhiteM, 0, wc);
+          }
+        });
+
+        // Tudung depan melengkung (splash guard)
+        box(-0.12, h, -l / 2 + 0.01, 0.12, h + 0.045, -l / 2 + 0.10, ceramicWhiteM, 1, wc);
+      })();
+
+      // 3) BAK MANDI KERAMIK + KRAN AIR + GAYUNG (Pojok kanan belakang: x = 10.52, z = 0.46)
+      (function buildWaterTub() {
+        const tub = new T.Group();
+        tub.position.set(10.52, Y_DROP, 0.46);
+        bathGroup.add(tub);
+
+        const w = 0.78, d = 0.74, h = 0.68, wallT = 0.07;
+        // Dinding 4 sisi bak mandi
+        box(-w / 2, 0, -d / 2, w / 2, h, -d / 2 + wallT, ceramicWhiteM, 1, tub); // Belakang
+        box(-w / 2, 0, d / 2 - wallT, w / 2, h, d / 2, ceramicWhiteM, 1, tub);   // Depan
+        box(-w / 2, 0, -d / 2 + wallT, -w / 2 + wallT, h, d / 2 - wallT, ceramicWhiteM, 1, tub); // Kiri
+        box(w / 2 - wallT, 0, -d / 2 + wallT, w / 2, h, d / 2 - wallT, ceramicWhiteM, 1, tub);   // Kanan
+        // Bibir atas bak mandi
+        box(-w / 2 - 0.01, h, -d / 2 - 0.01, w / 2 + 0.01, h + 0.025, d / 2 + 0.01, ceramicRimM, 1, tub);
+        // Permukaan air jernih di dalam bak
+        box(-w / 2 + wallT, h - 0.14, -d / 2 + wallT, w / 2 - wallT, h - 0.10, d / 2 - wallT, waterM, 0, tub);
+
+        // Kran air dinding di atas bak mandi (menempel dinding z = 0.075)
+        const tapZ = -d / 2 - 0.015;
+        addTube([0, h + 0.22, tapZ], [0, h + 0.22, tapZ + 0.16], 0.014, 0.014, chromeM, tub);
+        addTube([0, h + 0.22, tapZ + 0.15], [0, h + 0.16, tapZ + 0.15], 0.012, 0.012, chromeM, tub);
+        box(-0.025, h + 0.24, tapZ + 0.07, 0.025, h + 0.255, tapZ + 0.11, chromeM, 0, tub);
+      })();
+
+      // 4) SHOWER SET DINDING + KERAN MIXER + FLOOR DRAIN (Area kanan depan: x = 10.45, z = 1.425)
+      (function buildShower() {
+        const sh = new T.Group();
+        sh.position.set(10.45, Y_DROP, 1.42);
+        bathGroup.add(sh);
+
+        // Keran mixer & tuas pengatur suhu
+        box(-0.09, 0.98, -0.05, 0.09, 1.04, 0, chromeM, 1, sh);
+        addTube([-0.06, 1.01, -0.05], [-0.06, 1.01, -0.10], 0.016, 0.016, chromeM, sh);
+        addTube([0.06, 1.01, -0.05], [0.06, 1.01, -0.10], 0.016, 0.016, chromeM, sh);
+
+        // Tiang pipa shower vertikal naik ke atas
+        addTube([0, 1.04, -0.035], [0, 2.08, -0.035], 0.012, 0.012, chromeM, sh);
+        // Lengan lengkung ke depan (-Z)
+        addTube([0, 2.08, -0.035], [0, 2.12, -0.28], 0.012, 0.012, chromeM, sh);
+        addTube([0, 2.12, -0.28], [0, 2.04, -0.32], 0.012, 0.012, chromeM, sh);
+
+        // Kepala Rain Shower bundar lebar
+        const head = new T.Mesh(new T.CylinderGeometry(0.11, 0.11, 0.016, 24), chromeM);
+        head.position.set(0, 2.035, -0.32);
+        sh.add(head);
+
+        // Hand shower kecil di samping tiang
+        addTube([0.07, 1.42, -0.04], [0.07, 1.56, -0.07], 0.015, 0.010, chromeM, sh);
+
+        // Saringan pembuangan air lantai (Floor Drain stainless) di bawah shower
+        box(-0.06, 0.001, -0.38, 0.06, 0.005, -0.26, chromeM, 1, sh);
+      })();
+    })();
+
+    // =========================================================================
     // 7. RANGKA ATAP KAYU UTUH & SAMA PANJANG + TERAS TERPISAH (TIANG 3M)
     // =========================================================================
     const timberFrame = new T.Group();
@@ -1377,7 +1638,6 @@
     const downlightBezelMat = new T.MeshLambertMaterial({ color: 0xe2e8f0 });
     const downlightLensMat = new T.MeshBasicMaterial({ color: 0xfffbeb });
 
-    // Material Baja Ringan Hollow Galvanis
     const steelMainMat = new T.MeshLambertMaterial({ color: 0xcbd5e1 });
     const steelFurringMat = new T.MeshLambertMaterial({ color: 0xdbeafe });
     const steelHangerMat = new T.MeshLambertMaterial({ color: 0x94a3b8 });
@@ -1426,19 +1686,16 @@
       const shadowGap = 0.015;
       const coveLip = 0.025;
 
-      // 1) Shadow Line / Tali Air modern di sekeliling dinding
       fastBox(x0, yDrop + 0.002, z0, x1, yDrop + 0.018, z0 + shadowGap, shadowLineMat, false, ceilingGroup);
       fastBox(x0, yDrop + 0.002, z1 - shadowGap, x1, yDrop + 0.018, z1, shadowLineMat, false, ceilingGroup);
       fastBox(x0, yDrop + 0.002, z0 + shadowGap, x0 + shadowGap, yDrop + 0.018, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
       fastBox(x1 - shadowGap, yDrop + 0.002, z0 + shadowGap, x1, yDrop + 0.018, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
 
-      // 2) Bidang Plafon Drop Keliling (Perimeter Border)
       fastBox(x0 + shadowGap, yDrop, z0 + shadowGap, x1 - shadowGap, yDrop + boardT, z0 + border, ceilingMat, false, ceilingGroup);
       fastBox(x0 + shadowGap, yDrop, z1 - border, x1 - shadowGap, yDrop + boardT, z1 - shadowGap, ceilingMat, false, ceilingGroup);
       fastBox(x0 + shadowGap, yDrop, z0 + border, x0 + border, yDrop + boardT, z1 - border, ceilingMat, false, ceilingGroup);
       fastBox(x1 - border, yDrop, z0 + border, x1 - shadowGap, yDrop + boardT, z1 - border, ceilingMat, false, ceilingGroup);
 
-      // 3) Dinding Naik (Up-Ceiling Riser) + Hidden LED Cove Strip
       const ix0 = x0 + border - coveLip;
       const ix1 = x1 - border + coveLip;
       const iz0 = z0 + border - coveLip;
@@ -1449,7 +1706,6 @@
       fastBox(ix0, yDrop, iz0 + boardT, ix0 + boardT, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
       fastBox(ix1 - boardT, yDrop, iz0 + boardT, ix1, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
 
-      // Cove LED Strip (Warm-white glow tersembunyi di bibir drop ceiling)
       const ledY0 = yDrop + boardT + 0.004;
       const ledY1 = ledY0 + 0.014;
       fastBox(ix0 - 0.012, ledY0, iz0 - 0.012, ix1 + 0.012, ledY1, iz0, coveLedMat, false, ceilingGroup);
@@ -1457,10 +1713,8 @@
       fastBox(ix0 - 0.012, ledY0, iz0, ix0, ledY1, iz1, coveLedMat, false, ceilingGroup);
       fastBox(ix1, ledY0, iz0, ix1 + 0.012, ledY1, iz1, coveLedMat, false, ceilingGroup);
 
-      // 4) Bidang Plafon Tengah (Up-Ceiling Panel)
       fastBox(ix0, yMain, iz0, ix1, yMain + boardT, iz1, ceilingMat, false, ceilingGroup);
 
-      // 5) Lampu Downlight LED Modern Minimalis (4 sudut border + pusat ruangan)
       const dlOff = border * 0.52;
       addDownlight(x0 + dlOff, yDrop, z0 + dlOff, 0.062);
       addDownlight(x1 - dlOff, yDrop, z0 + dlOff, 0.062);
@@ -1476,25 +1730,21 @@
         addDownlight(cx, yMain, cz, 0.075);
       }
 
-      // 6) KERANGKA PLAFON BAJA RINGAN (Hollow 4x4, Hollow 2x4, Rangka Drop & Rod Penggantung)
-      const h4 = 0.04; // Hollow 4x4 cm
-      const h2 = 0.02; // Tinggi hollow 2x4 cm
+      const h4 = 0.04;
+      const h2 = 0.02;
       const yUpperBase = yMain + boardT;
       const yLowerBase = yDrop + boardT;
 
-      // Wall angle atas (Hollow 4x4 keliling dinding di elevasi up-ceiling)
       fastBox(x0, yUpperBase, z0, x1, yUpperBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yUpperBase, z1 - h4, x1, yUpperBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yUpperBase, z0 + h4, x0 + h4, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x1 - h4, yUpperBase, z0 + h4, x1, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Wall angle bawah (Hollow 4x4 keliling dinding di elevasi drop border)
       fastBox(x0, yLowerBase, z0, x1, yLowerBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yLowerBase, z1 - h4, x1, yLowerBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yLowerBase, z0 + h4, x0 + h4, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x1 - h4, yLowerBase, z0 + h4, x1, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Rangka tepi dalam drop ceiling (Hollow 4x4)
       const dx0 = x0 + border - h4;
       const dx1 = x1 - border + h4;
       const dz0 = z0 + border - h4;
@@ -1504,7 +1754,6 @@
       fastBox(dx0, yLowerBase, dz0 + h4, dx0 + h4, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(dx1 - h4, yLowerBase, dz0 + h4, dx1, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Rangka pembagi border drop (Hollow 2x4 setiap 60cm) & tiang vertikal drop
       for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
         fastBox(x - 0.02, yLowerBase, z0 + h4, x + 0.02, yLowerBase + h2, dz0, steelFurringMat, true, ceilingFrameGroup);
         fastBox(x - 0.02, yLowerBase, dz1, x + 0.02, yLowerBase + h2, z1 - h4, steelFurringMat, true, ceilingFrameGroup);
@@ -1522,12 +1771,10 @@
         }
       }
 
-      // Cross Furring atas (Hollow 2x4 jarak 60cm sejajar sumbu X)
       for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
         fastBox(x0 + h4, yUpperBase, z - 0.02, x1 - h4, yUpperBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
       }
 
-      // Main Runner atas (Hollow 4x4 jarak ~1.20m sejajar sumbu Z) + Rod Penggantung
       const runnerTopY = yUpperBase + h2 + h4;
       const spanX = x1 - x0;
       const runnerCount = Math.max(2, Math.round(spanX / 1.15));
@@ -2172,7 +2419,7 @@
       { name: 'Ruang santai', x: 4.625, z: 5.10, yaw: Math.PI / 2, floorY: 0 },
       { name: 'Dapur & Perkakas', x: 4.00, z: 1.50, yaw: 0, floorY: Y_DROP },
       { name: 'Area belakang', x: 7.125, z: 1.75, yaw: -Math.PI / 2, floorY: Y_DROP },
-      { name: 'Kamar mandi', x: 9.50, z: 0.75, yaw: -Math.PI / 2, floorY: Y_DROP }
+      { name: 'Kamar mandi', x: 9.75, z: 0.90, yaw: -Math.PI / 2, floorY: Y_DROP }
     ];
 
     const povHotspots = [];
