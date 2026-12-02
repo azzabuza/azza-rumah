@@ -267,6 +267,148 @@
       return { map, roughnessMap };
     }
 
+    // Tekstur khusus keramik kamar mandi anti licin (matte, bintik tekstur kasar/emboss, grip grid)
+    function createAntiSlipTileTexture() {
+      const size = 1024;
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const g = cv.getContext('2d');
+
+      const bCv = document.createElement('canvas');
+      bCv.width = size;
+      bCv.height = size;
+      const bg = bCv.getContext('2d');
+
+      const rCv = document.createElement('canvas');
+      rCv.width = size;
+      rCv.height = size;
+      const rg = rCv.getContext('2d');
+
+      // Warna nat abu-abu tua lebih dalam dan lebar (anti slip grip)
+      g.fillStyle = '#3c424a';
+      g.fillRect(0, 0, size, size);
+
+      bg.fillStyle = '#181818';
+      bg.fillRect(0, 0, size, size);
+
+      rg.fillStyle = '#f5f5f5';
+      rg.fillRect(0, 0, size, size);
+
+      // Grid 3x3 ubin ukuran ~25x25cm per modul 75cm
+      const cells = 3;
+      const cellSize = size / cells;
+      const grout = 7;
+
+      let seed = 5521;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      const bases = ['#7c858e', '#757e87', '#828b94', '#79828b'];
+
+      for (let row = 0; row < cells; row++) {
+        for (let col = 0; col < cells; col++) {
+          const x0 = col * cellSize + grout / 2;
+          const y0 = row * cellSize + grout / 2;
+          const w = cellSize - grout;
+          const h = cellSize - grout;
+
+          g.save();
+          g.beginPath();
+          g.rect(x0, y0, w, h);
+          g.clip();
+
+          // Warna dasar abu-abu batu alam / slate anti licin (matte)
+          g.fillStyle = bases[(row * 3 + col) % bases.length];
+          g.fillRect(x0, y0, w, h);
+
+          // Tinggian dasar ubin pada bump map & roughness tinggi (doff / anti licin)
+          bg.fillStyle = '#888888';
+          bg.fillRect(x0, y0, w, h);
+
+          rg.fillStyle = '#e8e8e8';
+          rg.fillRect(x0, y0, w, h);
+
+          // Bercak mineral batu alam (speckled rock texture)
+          for (let s = 0; s < 1400; s++) {
+            const sx = x0 + rand() * w;
+            const sy = y0 + rand() * h;
+            const sr = 0.8 + rand() * 2.4;
+            const tone = rand();
+            if (tone > 0.65) {
+              g.fillStyle = 'rgba(226, 232, 240, 0.24)';
+              bg.fillStyle = 'rgba(215, 215, 215, 0.35)';
+            } else if (tone < 0.35) {
+              g.fillStyle = 'rgba(45, 52, 60, 0.28)';
+              bg.fillStyle = 'rgba(55, 55, 55, 0.35)';
+            } else {
+              g.fillStyle = 'rgba(100, 110, 120, 0.22)';
+              bg.fillStyle = 'rgba(135, 135, 135, 0.25)';
+            }
+            g.fillRect(sx, sy, sr, sr);
+            bg.fillRect(sx, sy, sr, sr);
+          }
+
+          // Pola bintik timbul (embossed anti-slip dots) beraturan
+          const dotStep = 14;
+          for (let dy = y0 + 10; dy < y0 + h - 8; dy += dotStep) {
+            for (let dx = x0 + 10; dx < x0 + w - 8; dx += dotStep) {
+              const jx = dx + (rand() - 0.5) * 2.2;
+              const jy = dy + (rand() - 0.5) * 2.2;
+
+              // Bayangan bawah bintik timbul
+              g.fillStyle = 'rgba(42, 48, 56, 0.30)';
+              g.beginPath();
+              g.arc(jx + 0.8, jy + 1.0, 2.0, 0, Math.PI * 2);
+              g.fill();
+
+              // Puncak bintik timbul anti licin
+              g.fillStyle = 'rgba(203, 213, 225, 0.34)';
+              g.beginPath();
+              g.arc(jx, jy, 1.8, 0, Math.PI * 2);
+              g.fill();
+
+              // Tonjolan pada bump map
+              bg.fillStyle = '#dcdcdc';
+              bg.beginPath();
+              bg.arc(jx, jy, 2.0, 0, Math.PI * 2);
+              bg.fill();
+            }
+          }
+
+          // Bevel tepi ubin (alur pembuangan air / grip)
+          g.strokeStyle = 'rgba(45, 52, 60, 0.45)';
+          g.lineWidth = 3;
+          g.strokeRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3);
+
+          bg.strokeStyle = '#505050';
+          bg.lineWidth = 4;
+          bg.strokeRect(x0 + 2, y0 + 2, w - 4, h - 4);
+
+          g.restore();
+        }
+      }
+
+      const map = new T.CanvasTexture(cv);
+      map.wrapS = T.RepeatWrapping;
+      map.wrapT = T.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const bumpMap = new T.CanvasTexture(bCv);
+      bumpMap.wrapS = T.RepeatWrapping;
+      bumpMap.wrapT = T.RepeatWrapping;
+      bumpMap.anisotropy = 8;
+
+      const roughnessMap = new T.CanvasTexture(rCv);
+      roughnessMap.wrapS = T.RepeatWrapping;
+      roughnessMap.wrapT = T.RepeatWrapping;
+      roughnessMap.anisotropy = 8;
+
+      return { map, bumpMap, roughnessMap };
+    }
+
     function createAsbesMaterials() {
       const w = 512, h = 512;
       const cv = document.createElement('canvas');
@@ -397,6 +539,7 @@
     }
 
     const { map: tileTex, roughnessMap: tileRoughTex } = createTileTexture();
+    const { map: bathTileTex, bumpMap: bathTileBumpTex, roughnessMap: bathTileRoughTex } = createAntiSlipTileTexture();
     const woodTex = createWoodTexture();
     const { sheetMat: asbesM, ridgeMat: asbesRidgeM } = createAsbesMaterials();
 
@@ -406,6 +549,15 @@
       roughnessMap: tileRoughTex,
       roughness: 0.18,
       metalness: 0.06
+    });
+    // Material keramik khusus kamar mandi: kasar (roughness tinggi), doff/matte, bertekstur anti licin
+    const bathSlabM = new T.MeshStandardMaterial({
+      map: bathTileTex,
+      bumpMap: bathTileBumpTex,
+      bumpScale: 0.008,
+      roughnessMap: bathTileRoughTex,
+      roughness: 0.92,
+      metalness: 0.01
     });
     const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
     const timberMainM = new T.MeshLambertMaterial({ map: woodTex, color: 0xb67b48 });
@@ -465,7 +617,7 @@
       target.add(edge);
     }
 
-    function floorSlab(x0, y0, z0, x1, y1, z1) {
+    function floorSlab(x0, y0, z0, x1, y1, z1, topMat = slabM, tileModule = 0.80) {
       const baseGeo = new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
       const geo = baseGeo.toNonIndexed();
       const pos = geo.attributes.position;
@@ -473,14 +625,12 @@
       const uv = geo.attributes.uv;
       const cx = (x0 + x1) / 2;
       const cz = (z0 + z1) / 2;
-      // 1 modul tekstur berisi 2x2 keramik -> 2 x 40cm = 80cm (0.80m)
-      const TILE_MODULE = 0.80;
 
       for (let i = 0; i < pos.count; i++) {
         const wx = cx + pos.getX(i);
         const wz = cz + pos.getZ(i);
         if (norm.getY(i) > 0.5) {
-          uv.setXY(i, wx / TILE_MODULE, wz / TILE_MODULE);
+          uv.setXY(i, wx / tileModule, wz / tileModule);
         } else {
           uv.setXY(i, 0, 0);
         }
@@ -492,7 +642,7 @@
       geo.addGroup(12, 6, 0);
       geo.addGroup(18, 18, 1);
 
-      const mesh = new T.Mesh(geo, [slabM, slabSideM]);
+      const mesh = new T.Mesh(geo, [topMat, slabSideM]);
       mesh.position.set(cx, (y0 + y1) / 2, cz);
       scene.add(mesh);
     }
@@ -858,7 +1008,12 @@
     // =========================================================================
     // 1. PONDASI & PELAT LANTAI
     // =========================================================================
-    floorSlab(-hT, -0.35, -hT, 11.0 + hT, Y_DROP, 3.0 + hT);
+    // Area belakang & sayap kiri (dipisah dari area kamar mandi x = 8.0..11.0, z = 0..1.5)
+    floorSlab(-hT, -0.35, -hT, 8.0, Y_DROP, 3.0 + hT);
+    floorSlab(8.0, -0.35, 1.5, 11.0 + hT, Y_DROP, 3.0 + hT);
+
+    // Lantai khusus keramik kamar mandi anti licin (x = 8.0..11.0, z = 0..1.5, modul 3x3 = 0.75m)
+    floorSlab(8.0, -0.35, -hT, 11.0 + hT, Y_DROP, 1.5, bathSlabM, 0.75);
 
     floorSlab(3.0 - hT + 0.002, -0.35, 3.0, 6.25, 0, 10.2 + hT - 0.002);
     floorSlab(6.25, -0.35, 3.0, 9.5 + hT - 0.002, 0, 9.7 + hT - 0.002);
