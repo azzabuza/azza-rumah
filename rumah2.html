@@ -112,31 +112,159 @@
     scene.add(fillLight);
 
     function createTileTexture() {
+      const size = 1024;
       const cv = document.createElement('canvas');
-      cv.width = 512;
-      cv.height = 512;
+      cv.width = size;
+      cv.height = size;
       const g = cv.getContext('2d');
 
-      g.fillStyle = '#9c958b';
-      g.fillRect(0, 0, 512, 512);
+      const rCv = document.createElement('canvas');
+      rCv.width = size;
+      rCv.height = size;
+      const rg = rCv.getContext('2d');
 
-      const grout = 4;
-      const tiles = [
-        [0, 0, '#e3ded6'],
-        [256, 0, '#dfd9d0'],
-        [0, 256, '#dfd9d0'],
-        [256, 256, '#e3ded6']
+      // Warna nat abu-abu gelap tipis (matte)
+      g.fillStyle = '#474c52';
+      g.fillRect(0, 0, size, size);
+
+      rg.fillStyle = '#e5e5e5';
+      rg.fillRect(0, 0, size, size);
+
+      const grout = 3;
+      const half = size / 2;
+      const tileConfigs = [
+        { tx: 0, ty: 0, base: '#c2c6ca', shift: 0 },
+        { tx: half, ty: 0, base: '#b7bcc1', shift: 173 },
+        { tx: 0, ty: half, base: '#b2b7bc', shift: 349 },
+        { tx: half, ty: half, base: '#bfc4c9', shift: 521 }
       ];
-      for (const [tx, ty, col] of tiles) {
-        g.fillStyle = col;
-        g.fillRect(tx + grout / 2, ty + grout / 2, 256 - grout, 256 - grout);
+
+      for (const cfg of tileConfigs) {
+        const x0 = cfg.tx + grout / 2;
+        const y0 = cfg.ty + grout / 2;
+        const w = half - grout;
+        const h = half - grout;
+
+        g.save();
+        g.beginPath();
+        g.rect(x0, y0, w, h);
+        g.clip();
+
+        // Dasar abu-abu marmer
+        g.fillStyle = cfg.base;
+        g.fillRect(x0, y0, w, h);
+
+        let seed = 9101 + cfg.shift * 37;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) % 4294967296;
+          return seed / 4294967296;
+        };
+
+        // Pola awan / gradasi halus khas batu marmer
+        for (let i = 0; i < 42; i++) {
+          const cx = x0 + rand() * w;
+          const cy = y0 + rand() * h;
+          const rad = 45 + rand() * 140;
+          const isLight = rand() > 0.45;
+          const grad = g.createRadialGradient(cx, cy, 4, cx, cy, rad);
+          grad.addColorStop(0, isLight ? 'rgba(235, 238, 242, 0.22)' : 'rgba(130, 136, 144, 0.20)');
+          grad.addColorStop(1, 'rgba(180, 185, 190, 0)');
+          g.fillStyle = grad;
+          g.beginPath();
+          g.arc(cx, cy, rad, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Urat marmer putih keperakan diagonal (veining)
+        for (let v = 0; v < 9; v++) {
+          let vx = x0 + (rand() * 1.2 - 0.1) * w;
+          let vy = y0 - 20;
+          const mainAngle = (Math.PI * 0.28) + (rand() - 0.5) * 0.35;
+          const alpha = 0.22 + rand() * 0.36;
+          const width = 1.2 + rand() * 3.8;
+
+          g.strokeStyle = `rgba(248, 250, 252, ${alpha.toFixed(2)})`;
+          g.lineWidth = width;
+          g.lineCap = 'round';
+          g.lineJoin = 'round';
+          g.beginPath();
+          g.moveTo(vx, vy);
+
+          let curAngle = mainAngle;
+          for (let step = 0; step < 26; step++) {
+            curAngle += (rand() - 0.5) * 0.34;
+            const segLen = 22 + rand() * 24;
+            vx += Math.cos(curAngle) * segLen;
+            vy += Math.sin(curAngle) * segLen;
+            g.lineTo(vx, vy);
+
+            // Cabang urat tipis
+            if (rand() > 0.72) {
+              g.save();
+              g.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.65).toFixed(2)})`;
+              g.lineWidth = Math.max(0.7, width * 0.45);
+              g.beginPath();
+              g.moveTo(vx, vy);
+              let bx = vx, by = vy;
+              let bAngle = curAngle + (rand() > 0.5 ? 0.55 : -0.55);
+              for (let b = 0; b < 6; b++) {
+                bAngle += (rand() - 0.5) * 0.4;
+                bx += Math.cos(bAngle) * 16;
+                by += Math.sin(bAngle) * 16;
+                g.lineTo(bx, by);
+              }
+              g.stroke();
+              g.restore();
+            }
+          }
+          g.stroke();
+        }
+
+        // Urat bayangan abu-abu tua halus untuk kedalaman motif
+        for (let d = 0; d < 5; d++) {
+          let dx = x0 + rand() * w;
+          let dy = y0 - 10;
+          let ang = (Math.PI * 0.30) + (rand() - 0.5) * 0.4;
+          g.strokeStyle = 'rgba(105, 112, 120, 0.16)';
+          g.lineWidth = 2 + rand() * 4;
+          g.beginPath();
+          g.moveTo(dx, dy);
+          for (let s = 0; s < 18; s++) {
+            ang += (rand() - 0.5) * 0.35;
+            dx += Math.cos(ang) * 28;
+            dy += Math.sin(ang) * 28;
+            g.lineTo(dx, dy);
+          }
+          g.stroke();
+        }
+
+        // Efek kilau permukaan glossy halus pada ubin
+        const sheen = g.createLinearGradient(x0, y0, x0 + w, y0 + h);
+        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+        sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.02)');
+        sheen.addColorStop(0.65, 'rgba(255, 255, 255, 0.10)');
+        sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+        g.fillStyle = sheen;
+        g.fillRect(x0, y0, w, h);
+
+        g.restore();
+
+        // Roughness rendah di area ubin agar memantulkan cahaya (glossy)
+        rg.fillStyle = '#242424';
+        rg.fillRect(x0, y0, w, h);
       }
 
-      const tex = new T.CanvasTexture(cv);
-      tex.wrapS = T.RepeatWrapping;
-      tex.wrapT = T.RepeatWrapping;
-      tex.anisotropy = 8;
-      return tex;
+      const map = new T.CanvasTexture(cv);
+      map.wrapS = T.RepeatWrapping;
+      map.wrapT = T.RepeatWrapping;
+      map.anisotropy = 8;
+
+      const roughnessMap = new T.CanvasTexture(rCv);
+      roughnessMap.wrapS = T.RepeatWrapping;
+      roughnessMap.wrapT = T.RepeatWrapping;
+      roughnessMap.anisotropy = 8;
+
+      return { map, roughnessMap };
     }
 
     function createAsbesMaterials() {
@@ -268,12 +396,17 @@
       return tex;
     }
 
-    const tileTex = createTileTexture();
+    const { map: tileTex, roughnessMap: tileRoughTex } = createTileTexture();
     const woodTex = createWoodTexture();
     const { sheetMat: asbesM, ridgeMat: asbesRidgeM } = createAsbesMaterials();
 
     const wallM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
-    const slabM = new T.MeshLambertMaterial({ map: tileTex });
+    const slabM = new T.MeshStandardMaterial({
+      map: tileTex,
+      roughnessMap: tileRoughTex,
+      roughness: 0.18,
+      metalness: 0.06
+    });
     const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
     const timberMainM = new T.MeshLambertMaterial({ map: woodTex, color: 0xb67b48 });
     const timberPurlinM = new T.MeshLambertMaterial({ map: woodTex, color: 0x9c6234 });
@@ -340,7 +473,7 @@
       const uv = geo.attributes.uv;
       const cx = (x0 + x1) / 2;
       const cz = (z0 + z1) / 2;
-      const TILE_MODULE = 1.20;
+      const TILE_MODULE = 1.60;
 
       for (let i = 0; i < pos.count; i++) {
         const wx = cx + pos.getX(i);
@@ -1415,7 +1548,7 @@
         x0, x1, z0, z1,
         yMain = 3.05,
         hangTopY = () => H,
-        shadowEdges = [true, true, true, true], // [back z0, front z1, left x0, right x1]
+        shadowEdges = [true, true, true, true],
         dlCols = 2,
         dlRows = 2
       } = cfg;
@@ -1427,16 +1560,13 @@
       const gz0 = shadowEdges[0] ? z0 + gap : z0;
       const gz1 = shadowEdges[1] ? z1 - gap : z1;
 
-      // Shadow line di tepi dinding
       if (shadowEdges[0]) fastBox(x0, yMain + 0.002, z0, x1, yMain + 0.016, z0 + gap, shadowLineMat, false, ceilingGroup);
       if (shadowEdges[1]) fastBox(x0, yMain + 0.002, z1 - gap, x1, yMain + 0.016, z1, shadowLineMat, false, ceilingGroup);
       if (shadowEdges[2]) fastBox(x0, yMain + 0.002, gz0, x0 + gap, yMain + 0.016, gz1, shadowLineMat, false, ceilingGroup);
       if (shadowEdges[3]) fastBox(x1 - gap, yMain + 0.002, gz0, x1, yMain + 0.016, gz1, shadowLineMat, false, ceilingGroup);
 
-      // Panel gypsum plafon datar
       fastBox(gx0, yMain, gz0, gx1, yMain + boardT, gz1, ceilingMat, false, ceilingGroup);
 
-      // Downlight LED modern
       const spanX = x1 - x0;
       const spanZ = z1 - z0;
       for (let ix = 0; ix < dlCols; ix++) {
@@ -1447,18 +1577,15 @@
         }
       }
 
-      // Kerangka Plafon Baja Ringan
       const h4 = 0.04;
       const h2 = 0.02;
       const yBase = yMain + boardT;
 
-      // Wall angle keliling (Hollow 4x4)
       fastBox(x0, yBase, z0, x1, yBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yBase, z1 - h4, x1, yBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
       fastBox(x0, yBase, z0 + h4, x0 + h4, yBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
       fastBox(x1 - h4, yBase, z0 + h4, x1, yBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Cross Furring (Hollow 2x4 setiap 60cm)
       if (spanX >= spanZ) {
         for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
           fastBox(x - 0.02, yBase, z0 + h4, x + 0.02, yBase + h2, z1 - h4, steelFurringMat, true, ceilingFrameGroup);
@@ -1547,16 +1674,13 @@
         }
       }
 
-      // 1) Shadow line miring di sekeliling pertemuan dinding/balok cor
       if (shadowEdges[0]) slopedBox(x0, x1, z0, z0 + gap, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
       if (shadowEdges[1]) slopedBox(x0, x1, z1 - gap, z1, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
       if (shadowEdges[2]) slopedBox(x0, x0 + gap, gz0, gz1, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
       if (shadowEdges[3]) slopedBox(x1 - gap, x1, gz0, gz1, 0.002, 0.016, shadowLineMat, false, ceilingGroup);
 
-      // 2) Panel gypsum plafon miring
       slopedBox(gx0, gx1, gz0, gz1, 0, boardT, ceilingMat, false, ceilingGroup);
 
-      // 3) Downlight LED miring sejajar permukaan plafon
       const spanX = x1 - x0;
       const spanZ = z1 - z0;
       for (let ix = 0; ix < dlCols; ix++) {
@@ -1580,23 +1704,19 @@
         }
       }
 
-      // 4) Kerangka Plafon Baja Ringan Miring
       const h4 = 0.04;
       const h2 = 0.02;
       const offBase = boardT;
 
-      // Wall angle keliling (Hollow 4x4 miring)
       slopedBox(x0, x1, z0, z0 + h4, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
       slopedBox(x0, x1, z1 - h4, z1, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
       slopedBox(x0, x0 + h4, z0 + h4, z1 - h4, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
       slopedBox(x1 - h4, x1, z0 + h4, z1 - h4, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
 
-      // Cross Furring miring sejajar kemiringan (Hollow 2x4 setiap 60cm sepanjang X)
       for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
         slopedBox(x - 0.02, x + 0.02, z0 + h4, z1 - h4, offBase, offBase + h2, steelFurringMat, true, ceilingFrameGroup);
       }
 
-      // Main Runner melintang X (Hollow 4x4) + Rod Penggantung vertikal ke usuk atap
       const runnerTopOff = offBase + h2 + h4;
       const rCount = Math.max(2, Math.round(spanZ / 1.10));
       for (let i = 1; i < rCount; i++) {
@@ -1618,7 +1738,6 @@
       const hangWing = (x, z) => (H_LOW + 1.32 * ((z + 0.4) / 3.8)) - WING_RAFTER_DROP - WING_RAFTER_HALF_V;
       const hangTeras = (x, z) => (DN_TERAS_Z97_Y - (z - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE) - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
 
-      // 1. Ruang Santai (Drop Ceiling Modern Minimalis + Cove LED)
       addDropCeilingZone({
         x0: 3.0 + hT, x1: 6.25 - hT,
         z0: 3.0 + hT, z1: 7.2 - hT,
@@ -1626,7 +1745,6 @@
         hangTopY: hangMain
       });
 
-      // 2. Kamar Tidur Tamu (Drop Ceiling Modern Minimalis + Cove LED)
       addDropCeilingZone({
         x0: 3.0 + hT, x1: 6.25 - hT,
         z0: 7.2 + hT, z1: 10.2 - hT,
@@ -1634,7 +1752,6 @@
         hangTopY: hangMain
       });
 
-      // 3. Kamar Tidur Utama (Drop Ceiling Modern Minimalis + Cove LED)
       addDropCeilingZone({
         x0: 6.25 + hT, x1: 9.5 - hT,
         z0: 3.0 + hT, z1: 6.0 - hT,
@@ -1642,7 +1759,6 @@
         hangTopY: hangMain
       });
 
-      // 4. Ruang Tamu (Drop Ceiling Modern Minimalis + Cove LED)
       addDropCeilingZone({
         x0: 6.25 + hT, x1: 9.5 - hT,
         z0: 6.0 + hT, z1: 9.7 - hT,
@@ -1650,7 +1766,6 @@
         hangTopY: hangMain
       });
 
-      // 5. Dapur & Perkakas (Plafon Datar Minimalis di bawah balok 3.15m)
       addFlatCeilingZone({
         x0: 3.0 + hT, x1: 6.25 - hT,
         z0: 0.0 + hT, z1: 3.0 - hT,
@@ -1659,7 +1774,6 @@
         dlCols: 2, dlRows: 2
       });
 
-      // 6A. Area Belakang - Bagian Barat (L-Shape seamless di x = 8.0 - hT)
       addFlatCeilingZone({
         x0: 6.25 + hT, x1: 8.0 - hT,
         z0: 0.0 + hT, z1: 3.0 - hT,
@@ -1669,7 +1783,6 @@
         dlCols: 1, dlRows: 2
       });
 
-      // 6B. Area Belakang - Bagian Depan Kamar Mandi (L-Shape seamless di x = 8.0 - hT)
       addFlatCeilingZone({
         x0: 8.0 - hT, x1: 9.5 - hT,
         z0: 1.5 + hT, z1: 3.0 - hT,
@@ -1679,7 +1792,6 @@
         dlCols: 1, dlRows: 1
       });
 
-      // 7. Kamar Mandi
       addFlatCeilingZone({
         x0: 8.0 + hT, x1: 9.5 - hT,
         z0: 0.0 + hT, z1: 1.5 - hT,
@@ -1688,7 +1800,6 @@
         dlCols: 1, dlRows: 1
       });
 
-      // 8. Sayap Kiri
       addFlatCeilingZone({
         x0: 0.0 + hT, x1: 3.0 - hT,
         z0: 0.0 + hT, z1: 3.0 - hT,
@@ -1697,7 +1808,6 @@
         dlCols: 2, dlRows: 2
       });
 
-      // 9A & 9B. Sayap Kanan (Belakang & Depan sekat z = 1.5)
       addFlatCeilingZone({
         x0: 9.5 + hT, x1: 11.0 - hT,
         z0: 0.0 + hT, z1: 1.5 - hT,
@@ -1713,7 +1823,6 @@
         dlCols: 1, dlRows: 1
       });
 
-      // 10A & 10B. Teras Depan Kiri & Kanan (miring mengikuti bagian bawah balok cor)
       const terasCeilingAtZ = (z) => (TERAS_FRONT_Y - TERAS_BEAM_H) + (12.2 - z) * RIGHT_TERAS_SLOPE;
 
       addSlopedCeilingZone({
