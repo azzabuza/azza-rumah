@@ -827,7 +827,7 @@
     ].forEach(([cx, cz, botY, topY]) => cornerLine(cx, cz, botY, topY));
 
     // =========================================================================
-    // 5. TIANG TERAS 3.0M & BALOK COR TERAS DEPAN (KIRI, TENGAH, KANAN SIMETRIS)
+    // 5. TIANG TERAS 3.0M & BALOK COR TERAS LURUS DATAR (DEPAN & SAMPING RATA)
     // =========================================================================
     [3.0 - hT, 6.125, 9.5 + hT - 0.25].forEach((x) => {
       box(x, Y_DROP, 11.95, x + 0.25, TERAS_FRONT_Y, 12.2, wallM, 0);
@@ -852,38 +852,27 @@
       segLine(bx0, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z1, bx1, TERAS_FRONT_Y - TERAS_BEAM_H, TERAS_BEAM_Z1);
     });
 
-    function addSlopedTerasBeam(xStart, z0, z1 = 12.2, slope = RIGHT_TERAS_SLOPE, w = TH, h = TERAS_BEAM_H) {
-      const yTop0 = TERAS_FRONT_Y + (z1 - z0) * slope;
-      const yTop1 = TERAS_FRONT_Y;
-      const yBot0 = yTop0 - h;
-      const yBot1 = yTop1 - h;
+    // Balok cor samping teras (kiri, tengah, kanan) lurus datar sejajar atas tiang (TERAS_FRONT_Y)
+    function addStraightTerasBeam(xStart, z0, z1 = TERAS_BEAM_Z0, w = TH, h = TERAS_BEAM_H) {
+      const yTop = TERAS_FRONT_Y;
+      const yBot = yTop - h;
 
-      const s = new T.Shape();
-      s.moveTo(-z0, yBot0);
-      s.lineTo(-z1, yBot1);
-      s.lineTo(-z1, yTop1);
-      s.lineTo(-z0, yTop0);
-      s.closePath();
-
-      const geo = new T.ExtrudeGeometry(s, {
-        depth: w - 0.0006,
-        bevelEnabled: false
-      });
-      const mesh = new T.Mesh(geo, wallM);
-      mesh.rotation.y = Math.PI / 2;
-      mesh.position.set(xStart + 0.0003, 0, 0);
-      scene.add(mesh);
+      box(
+        xStart + 0.0003, yBot + 0.0002, z0 + 0.0002,
+        xStart + w - 0.0003, yTop - 0.0002, z1 - 0.0002,
+        wallM, 0
+      );
 
       const x0 = xStart, x1 = xStart + w;
-      segLine(x0, yTop0, z0, x0, yTop1, z1);
-      segLine(x1, yTop0, z0, x1, yTop1, z1);
-      segLine(x0, yBot0, z0, x0, yBot1, z1);
-      segLine(x1, yBot0, z0, x1, yBot1, z1);
+      segLine(x0, yTop, z0, x0, yTop, z1);
+      segLine(x1, yTop, z0, x1, yTop, z1);
+      segLine(x0, yBot, z0, x0, yBot, z1);
+      segLine(x1, yBot, z0, x1, yBot, z1);
     }
 
-    addSlopedTerasBeam(3.0 - hT, 10.2, 12.2, CANOPY_SLOPE);
-    addSlopedTerasBeam(6.25 - hT, 9.7, 12.2, RIGHT_TERAS_SLOPE);
-    addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
+    addStraightTerasBeam(3.0 - hT, 10.2 + hT);
+    addStraightTerasBeam(6.25 - hT, 9.7 + hT);
+    addStraightTerasBeam(9.5 + hT - TH, 9.7 + hT);
 
     // =========================================================================
     // 5B. DINDING GUNUNGAN / GEWEL KIRI & KANAN SEJAJAR RATA
@@ -1030,7 +1019,7 @@
     D(FRONT_DOOR_X0 + JAMB_T, 9.7, DOOR_CLEAR_W, -32, 0);
 
     // =========================================================================
-    // 7. RANGKA ATAP KAYU UTUH & SAMA PANJANG + TERAS TERPISAH (TIANG 3M)
+    // 7. RANGKA ATAP KAYU UTUH & SAMA PANJANG + TERAS MIRING DI ATAS COR LURUS
     // =========================================================================
     const timberFrame = new T.Group();
     scene.add(timberFrame);
@@ -1113,6 +1102,26 @@
 
       const terasX0 = x0 - ov;
       const terasX1 = x1 + ov;
+
+      // Dudukan / penyangga kayu miring di atas ring balok teras yang lurus datar
+      [3.00, CENTER_WALL_X, 9.50].forEach((bx) => {
+        const zStartBrace = bx < CENTER_WALL_X ? 10.50 : 10.00;
+        const zEndBrace = 12.08;
+        const yRafterStart = DN_TERAS_Z97_Y - (zStartBrace - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
+        const yRafterEnd = DN_TERAS_Z97_Y - (zEndBrace - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
+
+        // Balok tidur (wall plate) di atas cor lurus + balok penopang miring di bawah kaso
+        woodBeam([bx, TERAS_FRONT_Y + 0.03, zStartBrace - 0.15], [bx, TERAS_FRONT_Y + 0.03, zEndBrace + 0.12], 0.08, 0.06, timberMainM);
+        woodBeam([bx, yRafterStart - 0.035, zStartBrace], [bx, yRafterEnd - 0.035, zEndBrace], 0.07, 0.07, timberMainM);
+
+        // Tiang pendek kayu (ander) penyangga kemiringan di atas ring balok lurus
+        [zStartBrace + 0.05, (zStartBrace + zEndBrace) * 0.5, zEndBrace - 0.05].forEach((pz) => {
+          const yTopAnder = DN_TERAS_Z97_Y - (pz - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V - 0.06;
+          if (yTopAnder > TERAS_FRONT_Y + 0.065) {
+            woodBeam([bx, TERAS_FRONT_Y + 0.06, pz], [bx, yTopAnder, pz], 0.07, 0.07, timberMainM, timberFrame, [0, 0, 1]);
+          }
+        });
+      });
 
       const leftCanopyXs = [3.00, 3.65, 4.30, 4.95, 5.60];
       for (const rx of leftCanopyXs) {
@@ -1594,7 +1603,7 @@
         dlCols: 1, dlRows: 1
       });
 
-      // 10A & 10B. Teras Depan Kiri & Kanan (rata bawah balok cor depan 2.68m)
+      // 10A & 10B. Teras Depan Kiri & Kanan (rata bawah balok cor lurus 2.68m)
       const terasCeilingY = TERAS_FRONT_Y - TERAS_BEAM_H; // 2.68m
       addFlatCeilingZone({
         x0: 3.0 + hT, x1: 6.25 - hT,
