@@ -10,29 +10,53 @@
       --bg: #f5f5f5;
       --fg: #1a1a1a;
       --btn: #fff;
+    }
+
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px)
     }
 
     html,
     body {
       height: 100%;
+      height: 100dvh;
       margin: 0;
+      padding: 0;
       background: var(--bg);
       color: var(--fg);
       font-family: system-ui, sans-serif;
-      overflow: hidden
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
     #ui {
-      position: fixed;
-      left: 10px;
-      top: calc(10px + env(safe-area-inset-top, 0px));
-      z-index: 5;
+      flex-shrink: 0;
+      width: 100%;
       display: flex;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: nowrap;
       gap: 6px;
-      flex-wrap: wrap
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px;
+      background: var(--bg);
+      border-bottom: 1px solid #8883;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      z-index: 5;
+    }
+
+    #ui::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    #ui::-webkit-scrollbar-thumb {
+      background: #8885;
+      border-radius: 999px;
     }
 
     button {
@@ -42,17 +66,30 @@
       border-radius: 8px;
       padding: 8px 12px;
       font-size: 14px;
-      cursor: pointer
+      cursor: pointer;
+    }
+
+    #ui button {
+      flex: 0 0 auto;
+      white-space: nowrap;
     }
 
     .on {
       color: #16a34a;
-      font-weight: bold
+      font-weight: bold;
     }
 
     .off {
       color: #dc2626;
-      font-weight: bold
+      font-weight: bold;
+    }
+
+    #viewer {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
     }
 
     #povNav {
@@ -63,17 +100,17 @@
       display: none;
       gap: 6px;
       flex-wrap: wrap;
-      max-width: calc(100vw - 20px)
+      max-width: calc(100vw - 20px);
     }
 
     #povNav button {
       font-size: 12px;
-      padding: 6px 10px
+      padding: 6px 10px;
     }
 
     canvas {
       display: block;
-      touch-action: none
+      touch-action: none;
     }
   </style>
 </head>
@@ -87,6 +124,7 @@
     <button id="m">Garis Ukur: <span class="off">OFF</span></button>
     <button id="v">Mode POV: <span class="off">OFF</span></button>
   </div>
+  <div id="viewer"></div>
   <div id="povNav"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
@@ -96,14 +134,24 @@
     const RW_Z0 = 0.0;
     const RW_Z1 = 4.0;  // Panjang bagian belakang kanan 4 meter (z = 0.0 -> 4.0)
 
+    const viewer = document.getElementById('viewer');
+    const uiBar = document.getElementById('ui');
+
+    uiBar.addEventListener('wheel', e => {
+      if (e.deltaY !== 0) {
+        e.preventDefault();
+        uiBar.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
     const scene = new T.Scene();
     scene.background = new T.Color(0xf4f4f4);
 
-    const cam = new T.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+    const cam = new T.PerspectiveCamera(50, viewer.clientWidth / viewer.clientHeight, 0.1, 200);
     const ren = new T.WebGLRenderer({ antialias: true });
-    ren.setSize(innerWidth, innerHeight);
+    ren.setSize(viewer.clientWidth, viewer.clientHeight);
     ren.setPixelRatio(Math.min(devicePixelRatio, 2));
-    document.body.appendChild(ren.domElement);
+    viewer.appendChild(ren.domElement);
 
     scene.add(new T.HemisphereLight(0xffffff, 0x787878, 0.72));
     const sun = new T.DirectionalLight(0xffffff, 0.55);
@@ -672,7 +720,7 @@
     const UP_SHEET_EAVE_Y = UP_SHEET_APEX_Y - MAIN_HALF_ROOF_Z * MAIN_SLOPE;
 
     // -------------------------------------------------------------------------
-    // 1) ATAP KANAN DEPAN / RUANG TAMU
+    // 1) ATAP KANAN DEPAN / RUANG TAMU (DINDING z = 9.7, TERITISAN z = 10.10)
     // -------------------------------------------------------------------------
     const DN_SLOPE = MAIN_SLOPE;
     const DN_RAFTER_HALF_V = MAIN_RAFTER_HALF_V;
@@ -683,9 +731,10 @@
 
     const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y;
 
-    const MAIN_FRONT_EAVE_Z = MAIN_Z1_LEFT + MAIN_OV; // 10.60m
-    const DN_RAFTER_OV_Z = MAIN_FRONT_EAVE_Z;
-    const DN_RAFTER_OV_Y = UP_RAFTER_OV_Y;
+    const MAIN_FRONT_EAVE_Z = MAIN_Z1_LEFT + MAIN_OV; // 10.60m (bagian kiri)
+    const DN_RAFTER_OV_Z = MAIN_Z1_RIGHT + MAIN_OV;   // 10.10m (bagian kanan mengikuti dinding teras depan)
+    const DN_RAFTER_OV_Y = DN_RAFTER_Z97_CENTER_Y - MAIN_OV * DN_SLOPE;
+    const DN_SHEET_EAVE_Y = UP_SHEET_APEX_Y - (DN_RAFTER_OV_Z - MAIN_Z_MID) * MAIN_SLOPE;
 
     // -------------------------------------------------------------------------
     // 2) ATAP PELANA BAGIAN BELAKANG KANAN (x = 9.5 -> 11.0, z = 0.0 -> 4.0)
@@ -1130,17 +1179,20 @@
         woodBeam([x0 - ov, py, pz], [pxEnd, py, pz], 0.06, MAIN_PURLIN_H, timberPurlinM);
       }
 
-      // Gording Depan Utama
+      // Gording Depan Utama (bagian kanan berhenti di z <= 10.10, bagian kiri lanjut sampai z = 10.55)
       const frontFullPurlinOffsets = [0.85, 1.90, 2.95, 4.00, 4.95, 5.45];
       for (const dzOff of frontFullPurlinOffsets) {
+        const pz = zMid + dzOff;
         const py = UP_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
-        woodBeam([x0 - ov, py, zMid + dzOff], [x1 + ov, py, zMid + dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+        const pxEnd = pz <= DN_RAFTER_OV_Z ? (x1 + ov) : CENTER_WALL_X;
+        woodBeam([x0 - ov, py, pz], [pxEnd, py, pz], 0.06, MAIN_PURLIN_H, timberPurlinM);
       }
 
       // Usuk / Kasau Atap Utama
       const upUsukOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V + MAIN_USUK_V * 0.5;
       const upUsukPeakY = UP_RAFTER_PEAK_Y + upUsukOffset;
       const upUsukOvY = UP_RAFTER_OV_Y + upUsukOffset;
+      const dnUsukOvY = DN_RAFTER_OV_Y + upUsukOffset;
 
       const usukCount = 12;
       for (let i = 0; i < usukCount; i++) {
@@ -1148,7 +1200,11 @@
         if (ux <= x1) {
           woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, z0 - ov], 0.045, MAIN_USUK_H, timberMainM);
         }
-        woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, MAIN_FRONT_EAVE_Z], 0.045, MAIN_USUK_H, timberMainM);
+        if (ux <= CENTER_WALL_X) {
+          woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, MAIN_FRONT_EAVE_Z], 0.045, MAIN_USUK_H, timberMainM);
+        } else {
+          woodBeam([ux, upUsukPeakY, zMid], [ux, dnUsukOvY, DN_RAFTER_OV_Z], 0.045, MAIN_USUK_H, timberMainM);
+        }
       }
 
       // ---------------------------------------------------------------------
@@ -1297,17 +1353,20 @@
       const rwXMax = RW_X_EAVE; // 11.40
       const boardT = 0.026;
 
-      // 1. Lisplang horizontal depan atap utama & belakang menyatu rata dari x = 2.60 s/d x = 11.40
+      // 1. Lisplang horizontal depan atap utama (kiri z=10.60, kanan mundur ke z=10.10) & belakang menyatu rata
       const mainEaveTopY = UP_SHEET_EAVE_Y - 0.006;
-      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      const dnEaveTopY = DN_SHEET_EAVE_Y - 0.006;
+      addHorizontalLisplang(mainXMin - boardT, CENTER_WALL_X + boardT, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addHorizontalLisplang(CENTER_WALL_X, mainXMax + boardT, DN_RAFTER_OV_Z + boardT, dnEaveTopY, 0.23, boardT, 1);
       addHorizontalLisplang(mainXMin - boardT, rwXMax + boardT, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
 
-      // 2. Lisplang miring sisi kiri (x = 2.60) & kanan (x = 9.90) atap utama
+      // 2. Lisplang miring sisi kiri (x = 2.60), potongan tengah (x = 6.25), & kanan (x = 9.90) atap utama
       const mainPeakTopY = UP_SHEET_APEX_Y - 0.004;
       const rwPeakTopY = RW_SHEET_APEX_Y - 0.004;
       addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, -1);
       addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
-      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(CENTER_WALL_X, DN_RAFTER_OV_Z, dnEaveTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, DN_RAFTER_OV_Z + boardT, dnEaveTopY, 0.23, boardT, 1);
       addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, RW_Z_MID, rwPeakTopY, 0.23, boardT, 1);
 
       // 2B. Lisplang atap pelana bagian belakang kanan (x = 9.50 -> 11.40, z = -0.40 -> 4.40)
@@ -1522,8 +1581,11 @@
         drawEndEdge: false
       });
 
-      // 2. Bidang depan induk rumah utuh kiri-kanan (x = 2.60 -> 9.90, z = 5.10 -> 10.60)
-      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, MAIN_FRONT_EAVE_Z, UP_SHEET_EAVE_Y, {
+      // 2. Bidang depan induk rumah (kiri x = 2.60 -> 6.25 sampai z = 10.60, kanan x = 6.25 -> 9.90 dipotong di z = 10.10 sesuai dinding teras depan)
+      addAsbesSlope(x0 - o, CENTER_WALL_X, zMid, UP_SHEET_APEX_Y, MAIN_FRONT_EAVE_Z, UP_SHEET_EAVE_Y, {
+        waveRefX: refX
+      });
+      addAsbesSlope(CENTER_WALL_X, x1 + o, zMid, UP_SHEET_APEX_Y, DN_RAFTER_OV_Z, DN_SHEET_EAVE_Y, {
         waveRefX: refX
       });
 
@@ -1918,11 +1980,18 @@
     m.onclick = () => { dims.visible = !dims.visible; setToggleLabel(m, 'Garis Ukur', dims.visible); };
     v.onclick = () => togglePOV();
 
-    addEventListener('resize', () => {
-      cam.aspect = innerWidth / innerHeight;
+    function resizeViewer() {
+      const w = viewer.clientWidth || innerWidth;
+      const h = viewer.clientHeight || innerHeight;
+      cam.aspect = w / h;
       cam.updateProjectionMatrix();
-      ren.setSize(innerWidth, innerHeight);
-    });
+      ren.setSize(w, h);
+    }
+
+    addEventListener('resize', resizeViewer);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeViewer).observe(viewer);
+    }
 
     (function loop() {
       requestAnimationFrame(loop);
