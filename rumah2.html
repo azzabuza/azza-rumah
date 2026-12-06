@@ -84,16 +84,18 @@
     <button id="r">Asbes: <span class="on">ON</span></button>
     <button id="l">Lisplang: <span class="on">ON</span></button>
     <button id="k">Rangka Atap: <span class="on">ON</span></button>
-    <button id="c">Plafon: <span class="on">ON</span></button>
-    <button id="cf">Kerangka Plafon: <span class="on">ON</span></button>
     <button id="m">Garis Ukur: <span class="off">OFF</span></button>
     <button id="v">Mode POV: <span class="off">OFF</span></button>
   </div>
   <div id="povNav"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    // H_LOW = 2.9 agar dari lantai Y_DROP (-0.10) tinggi bersih dindingnya tepat 3.0m
+    // H_LOW = 2.9 agar dari lantai Y_DROP (-0.10) tinggi bersih dinding sayap kiri tepat 3.0m
     const T = THREE, H = 3.5, H_LOW = 2.9, H_TERAS = 3.0, Y_DROP = -0.10, TH = 0.15, hT = TH / 2;
+    const RW_X1 = 11.0; // Lebar bagian belakang kanan ukuran asli (x = 9.5 -> 11.0 = 1.5m)
+    const RW_Z0 = 0.0;
+    const RW_Z1 = 4.0;  // Panjang bagian belakang kanan 4 meter (z = 0.0 -> 4.0)
+
     const scene = new T.Scene();
     scene.background = new T.Color(0xf4f4f4);
 
@@ -112,282 +114,31 @@
     scene.add(fillLight);
 
     function createTileTexture() {
-      const size = 1024;
       const cv = document.createElement('canvas');
-      cv.width = size;
-      cv.height = size;
+      cv.width = 512;
+      cv.height = 512;
       const g = cv.getContext('2d');
 
-      const rCv = document.createElement('canvas');
-      rCv.width = size;
-      rCv.height = size;
-      const rg = rCv.getContext('2d');
-
-      g.fillStyle = '#474c52';
-      g.fillRect(0, 0, size, size);
-
-      rg.fillStyle = '#e5e5e5';
-      rg.fillRect(0, 0, size, size);
+      g.fillStyle = '#9c958b';
+      g.fillRect(0, 0, 512, 512);
 
       const grout = 4;
-      const half = size / 2;
-      const tileConfigs = [
-        { tx: 0, ty: 0, base: '#c2c6ca', shift: 0 },
-        { tx: half, ty: 0, base: '#b7bcc1', shift: 173 },
-        { tx: 0, ty: half, base: '#b2b7bc', shift: 349 },
-        { tx: half, ty: half, base: '#bfc4c9', shift: 521 }
+      const tiles = [
+        [0, 0, '#e3ded6'],
+        [256, 0, '#dfd9d0'],
+        [0, 256, '#dfd9d0'],
+        [256, 256, '#e3ded6']
       ];
-
-      for (const cfg of tileConfigs) {
-        const x0 = cfg.tx + grout / 2;
-        const y0 = cfg.ty + grout / 2;
-        const w = half - grout;
-        const h = half - grout;
-
-        g.save();
-        g.beginPath();
-        g.rect(x0, y0, w, h);
-        g.clip();
-
-        g.fillStyle = cfg.base;
-        g.fillRect(x0, y0, w, h);
-
-        let seed = 9101 + cfg.shift * 37;
-        const rand = () => {
-          seed = (seed * 1664525 + 1013904223) % 4294967296;
-          return seed / 4294967296;
-        };
-
-        for (let i = 0; i < 42; i++) {
-          const cx = x0 + rand() * w;
-          const cy = y0 + rand() * h;
-          const rad = 45 + rand() * 140;
-          const isLight = rand() > 0.45;
-          const grad = g.createRadialGradient(cx, cy, 4, cx, cy, rad);
-          grad.addColorStop(0, isLight ? 'rgba(235, 238, 242, 0.22)' : 'rgba(130, 136, 144, 0.20)');
-          grad.addColorStop(1, 'rgba(180, 185, 190, 0)');
-          g.fillStyle = grad;
-          g.beginPath();
-          g.arc(cx, cy, rad, 0, Math.PI * 2);
-          g.fill();
-        }
-
-        for (let v = 0; v < 9; v++) {
-          let vx = x0 + (rand() * 1.2 - 0.1) * w;
-          let vy = y0 - 20;
-          const mainAngle = (Math.PI * 0.28) + (rand() - 0.5) * 0.35;
-          const alpha = 0.22 + rand() * 0.36;
-          const width = 1.2 + rand() * 3.8;
-
-          g.strokeStyle = `rgba(248, 250, 252, ${alpha.toFixed(2)})`;
-          g.lineWidth = width;
-          g.lineCap = 'round';
-          g.lineJoin = 'round';
-          g.beginPath();
-          g.moveTo(vx, vy);
-
-          let curAngle = mainAngle;
-          for (let step = 0; step < 26; step++) {
-            curAngle += (rand() - 0.5) * 0.34;
-            const segLen = 22 + rand() * 24;
-            vx += Math.cos(curAngle) * segLen;
-            vy += Math.sin(curAngle) * segLen;
-            g.lineTo(vx, vy);
-
-            if (rand() > 0.72) {
-              g.save();
-              g.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.65).toFixed(2)})`;
-              g.lineWidth = Math.max(0.7, width * 0.45);
-              g.beginPath();
-              g.moveTo(vx, vy);
-              let bx = vx, by = vy;
-              let bAngle = curAngle + (rand() > 0.5 ? 0.55 : -0.55);
-              for (let b = 0; b < 6; b++) {
-                bAngle += (rand() - 0.5) * 0.4;
-                bx += Math.cos(bAngle) * 16;
-                by += Math.sin(bAngle) * 16;
-                g.lineTo(bx, by);
-              }
-              g.stroke();
-              g.restore();
-            }
-          }
-          g.stroke();
-        }
-
-        for (let d = 0; d < 5; d++) {
-          let dx = x0 + rand() * w;
-          let dy = y0 - 10;
-          let ang = (Math.PI * 0.30) + (rand() - 0.5) * 0.4;
-          g.strokeStyle = 'rgba(105, 112, 120, 0.16)';
-          g.lineWidth = 2 + rand() * 4;
-          g.beginPath();
-          g.moveTo(dx, dy);
-          for (let s = 0; s < 18; s++) {
-            ang += (rand() - 0.5) * 0.35;
-            dx += Math.cos(ang) * 28;
-            dy += Math.sin(ang) * 28;
-            g.lineTo(dx, dy);
-          }
-          g.stroke();
-        }
-
-        const sheen = g.createLinearGradient(x0, y0, x0 + w, y0 + h);
-        sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-        sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.02)');
-        sheen.addColorStop(0.65, 'rgba(255, 255, 255, 0.10)');
-        sheen.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
-        g.fillStyle = sheen;
-        g.fillRect(x0, y0, w, h);
-
-        g.restore();
-
-        rg.fillStyle = '#242424';
-        rg.fillRect(x0, y0, w, h);
+      for (const [tx, ty, col] of tiles) {
+        g.fillStyle = col;
+        g.fillRect(tx + grout / 2, ty + grout / 2, 256 - grout, 256 - grout);
       }
 
-      const map = new T.CanvasTexture(cv);
-      map.wrapS = T.RepeatWrapping;
-      map.wrapT = T.RepeatWrapping;
-      map.anisotropy = 8;
-
-      const roughnessMap = new T.CanvasTexture(rCv);
-      roughnessMap.wrapS = T.RepeatWrapping;
-      roughnessMap.wrapT = T.RepeatWrapping;
-      roughnessMap.anisotropy = 8;
-
-      return { map, roughnessMap };
-    }
-
-    function createAntiSlipTileTexture() {
-      const size = 1024;
-      const cv = document.createElement('canvas');
-      cv.width = size;
-      cv.height = size;
-      const g = cv.getContext('2d');
-
-      const bCv = document.createElement('canvas');
-      bCv.width = size;
-      bCv.height = size;
-      const bg = bCv.getContext('2d');
-
-      const rCv = document.createElement('canvas');
-      rCv.width = size;
-      rCv.height = size;
-      const rg = rCv.getContext('2d');
-
-      g.fillStyle = '#3c424a';
-      g.fillRect(0, 0, size, size);
-
-      bg.fillStyle = '#181818';
-      bg.fillRect(0, 0, size, size);
-
-      rg.fillStyle = '#f5f5f5';
-      rg.fillRect(0, 0, size, size);
-
-      const cells = 3;
-      const cellSize = size / cells;
-      const grout = 7;
-
-      let seed = 5521;
-      const rand = () => {
-        seed = (seed * 1664525 + 1013904223) % 4294967296;
-        return seed / 4294967296;
-      };
-
-      const bases = ['#7c858e', '#757e87', '#828b94', '#79828b'];
-
-      for (let row = 0; row < cells; row++) {
-        for (let col = 0; col < cells; col++) {
-          const x0 = col * cellSize + grout / 2;
-          const y0 = row * cellSize + grout / 2;
-          const w = cellSize - grout;
-          const h = cellSize - grout;
-
-          g.save();
-          g.beginPath();
-          g.rect(x0, y0, w, h);
-          g.clip();
-
-          g.fillStyle = bases[(row * 3 + col) % bases.length];
-          g.fillRect(x0, y0, w, h);
-
-          bg.fillStyle = '#888888';
-          bg.fillRect(x0, y0, w, h);
-
-          rg.fillStyle = '#e8e8e8';
-          rg.fillRect(x0, y0, w, h);
-
-          for (let s = 0; s < 1400; s++) {
-            const sx = x0 + rand() * w;
-            const sy = y0 + rand() * h;
-            const sr = 0.8 + rand() * 2.4;
-            const tone = rand();
-            if (tone > 0.65) {
-              g.fillStyle = 'rgba(226, 232, 240, 0.24)';
-              bg.fillStyle = 'rgba(215, 215, 215, 0.35)';
-            } else if (tone < 0.35) {
-              g.fillStyle = 'rgba(45, 52, 60, 0.28)';
-              bg.fillStyle = 'rgba(55, 55, 55, 0.35)';
-            } else {
-              g.fillStyle = 'rgba(100, 110, 120, 0.22)';
-              bg.fillStyle = 'rgba(135, 135, 135, 0.25)';
-            }
-            g.fillRect(sx, sy, sr, sr);
-            bg.fillRect(sx, sy, sr, sr);
-          }
-
-          const dotStep = 14;
-          for (let dy = y0 + 10; dy < y0 + h - 8; dy += dotStep) {
-            for (let dx = x0 + 10; dx < x0 + w - 8; dx += dotStep) {
-              const jx = dx + (rand() - 0.5) * 2.2;
-              const jy = dy + (rand() - 0.5) * 2.2;
-
-              g.fillStyle = 'rgba(42, 48, 56, 0.30)';
-              g.beginPath();
-              g.arc(jx + 0.8, jy + 1.0, 2.0, 0, Math.PI * 2);
-              g.fill();
-
-              g.fillStyle = 'rgba(203, 213, 225, 0.34)';
-              g.beginPath();
-              g.arc(jx, jy, 1.8, 0, Math.PI * 2);
-              g.fill();
-
-              bg.fillStyle = '#dcdcdc';
-              bg.beginPath();
-              bg.arc(jx, jy, 2.0, 0, Math.PI * 2);
-              bg.fill();
-            }
-          }
-
-          g.strokeStyle = 'rgba(45, 52, 60, 0.45)';
-          g.lineWidth = 3;
-          g.strokeRect(x0 + 1.5, y0 + 1.5, w - 3, h - 3);
-
-          bg.strokeStyle = '#505050';
-          bg.lineWidth = 4;
-          bg.strokeRect(x0 + 2, y0 + 2, w - 4, h - 4);
-
-          g.restore();
-        }
-      }
-
-      const map = new T.CanvasTexture(cv);
-      map.wrapS = T.RepeatWrapping;
-      map.wrapT = T.RepeatWrapping;
-      map.anisotropy = 8;
-
-      const bumpMap = new T.CanvasTexture(bCv);
-      bumpMap.wrapS = T.RepeatWrapping;
-      bumpMap.wrapT = T.RepeatWrapping;
-      bumpMap.anisotropy = 8;
-
-      const roughnessMap = new T.CanvasTexture(rCv);
-      roughnessMap.wrapS = T.RepeatWrapping;
-      roughnessMap.wrapT = T.RepeatWrapping;
-      roughnessMap.anisotropy = 8;
-
-      return { map, bumpMap, roughnessMap };
+      const tex = new T.CanvasTexture(cv);
+      tex.wrapS = T.RepeatWrapping;
+      tex.wrapT = T.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
     }
 
     function createAsbesMaterials() {
@@ -402,7 +153,7 @@
       bcv.height = h;
       const bg = bcv.getContext('2d');
 
-      g.fillStyle = '#7e848c';
+      g.fillStyle = '#80868e';
       g.fillRect(0, 0, w, h);
 
       bg.fillStyle = '#808080';
@@ -414,53 +165,51 @@
         return seed / 4294967296;
       };
 
-      for (let i = 0; i < 6500; i++) {
+      // Tekstur serat semen halus dan merata
+      for (let i = 0; i < 6000; i++) {
         const x = rand() * w;
         const y = rand() * h;
-        const r = 0.6 + rand() * 1.8;
+        const r = 0.6 + rand() * 1.5;
         const light = rand() > 0.48;
-        g.fillStyle = light ? 'rgba(175, 182, 190, 0.14)' : 'rgba(55, 62, 70, 0.16)';
-        g.fillRect(x, y, r, r * (1 + rand() * 2.2));
+        g.fillStyle = light ? 'rgba(178, 185, 193, 0.12)' : 'rgba(58, 65, 73, 0.13)';
+        g.fillRect(x, y, r, r * (1 + rand() * 1.8));
 
-        bg.fillStyle = light ? 'rgba(195, 195, 195, 0.18)' : 'rgba(65, 65, 65, 0.18)';
-        bg.fillRect(x, y, r, r * 1.5);
+        bg.fillStyle = light ? 'rgba(192, 192, 192, 0.15)' : 'rgba(68, 68, 68, 0.15)';
+        bg.fillRect(x, y, r, r * 1.4);
       }
 
-      for (let i = 0; i < 220; i++) {
-        const x = rand() * w;
-        const y = rand() * h;
-        const len = 18 + rand() * 55;
-        g.fillStyle = rand() > 0.5 ? 'rgba(68, 75, 84, 0.10)' : 'rgba(165, 172, 180, 0.08)';
-        g.fillRect(x, y, 1.5, len);
-      }
-
-      const lapGrad = g.createLinearGradient(0, 0, 0, 14);
-      lapGrad.addColorStop(0, 'rgba(30, 35, 42, 0.52)');
-      lapGrad.addColorStop(0.35, 'rgba(55, 62, 70, 0.22)');
-      lapGrad.addColorStop(1, 'rgba(126, 132, 140, 0)');
+      // Garis sambungan tumpangan melintang (overlap antar lembar panjang 1.80m)
+      const lapGrad = g.createLinearGradient(0, 0, 0, 12);
+      lapGrad.addColorStop(0, 'rgba(34, 40, 48, 0.44)');
+      lapGrad.addColorStop(0.4, 'rgba(58, 65, 73, 0.18)');
+      lapGrad.addColorStop(1, 'rgba(128, 134, 142, 0)');
       g.fillStyle = lapGrad;
-      g.fillRect(0, 0, w, 14);
+      g.fillRect(0, 0, w, 12);
 
-      g.fillStyle = 'rgba(185, 192, 200, 0.28)';
-      g.fillRect(0, h - 3, w, 3);
+      g.fillStyle = 'rgba(188, 195, 203, 0.25)';
+      g.fillRect(0, h - 2, w, 2);
 
-      bg.fillStyle = '#303030';
-      bg.fillRect(0, 0, w, 5);
-      bg.fillStyle = '#c8c8c8';
-      bg.fillRect(0, h - 4, w, 4);
+      bg.fillStyle = '#363636';
+      bg.fillRect(0, 0, w, 4);
+      bg.fillStyle = '#c4c4c4';
+      bg.fillRect(0, h - 3, w, 3);
 
-      g.fillStyle = 'rgba(42, 48, 56, 0.36)';
-      g.fillRect(0, 0, 4, h);
-      g.fillStyle = 'rgba(180, 187, 195, 0.24)';
-      g.fillRect(w - 3, 0, 3, h);
+      // Garis sambungan samping antar lembar (lebar efektif 1.05m = 7 gelombang x 0.15m)
+      g.fillStyle = 'rgba(42, 48, 56, 0.34)';
+      g.fillRect(0, 0, 3, h);
+      g.fillStyle = 'rgba(184, 191, 199, 0.22)';
+      g.fillRect(w - 2, 0, 2, h);
 
-      bg.fillStyle = '#3c3c3c';
-      bg.fillRect(0, 0, 4, h);
+      bg.fillStyle = '#404040';
+      bg.fillRect(0, 0, 3, h);
 
-      g.fillStyle = 'rgba(50, 56, 64, 0.55)';
-      for (let px = 32; px < w; px += 96) {
+      // Titik paku asbes sejajar di puncak gelombang (7 gelombang per lebar 512px)
+      g.fillStyle = 'rgba(48, 54, 62, 0.52)';
+      const waveStepPx = w / 7;
+      for (let k = 0; k < 7; k++) {
+        const px = (k + 0.25) * waveStepPx;
         g.beginPath();
-        g.arc(px, 16, 2.6, 0, Math.PI * 2);
+        g.arc(px, 15, 2.3, 0, Math.PI * 2);
         g.fill();
       }
 
@@ -477,14 +226,14 @@
       const sheetMat = new T.MeshLambertMaterial({
         map,
         bumpMap,
-        bumpScale: 0.008,
+        bumpScale: 0.007,
         side: T.DoubleSide
       });
 
       const ridgeMat = new T.MeshLambertMaterial({
-        color: 0x737981,
+        color: 0x767c84,
         bumpMap,
-        bumpScale: 0.006,
+        bumpScale: 0.005,
         side: T.DoubleSide
       });
 
@@ -519,26 +268,12 @@
       return tex;
     }
 
-    const { map: tileTex, roughnessMap: tileRoughTex } = createTileTexture();
-    const { map: bathTileTex, bumpMap: bathTileBumpTex, roughnessMap: bathTileRoughTex } = createAntiSlipTileTexture();
+    const tileTex = createTileTexture();
     const woodTex = createWoodTexture();
     const { sheetMat: asbesM, ridgeMat: asbesRidgeM } = createAsbesMaterials();
 
     const wallM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
-    const slabM = new T.MeshStandardMaterial({
-      map: tileTex,
-      roughnessMap: tileRoughTex,
-      roughness: 0.18,
-      metalness: 0.06
-    });
-    const bathSlabM = new T.MeshStandardMaterial({
-      map: bathTileTex,
-      bumpMap: bathTileBumpTex,
-      bumpScale: 0.008,
-      roughnessMap: bathTileRoughTex,
-      roughness: 0.92,
-      metalness: 0.01
-    });
+    const slabM = new T.MeshLambertMaterial({ map: tileTex });
     const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
     const timberMainM = new T.MeshLambertMaterial({ map: woodTex, color: 0xb67b48 });
     const timberPurlinM = new T.MeshLambertMaterial({ map: woodTex, color: 0x9c6234 });
@@ -597,7 +332,7 @@
       target.add(edge);
     }
 
-    function floorSlab(x0, y0, z0, x1, y1, z1, topMat = slabM, tileModule = 0.80) {
+    function floorSlab(x0, y0, z0, x1, y1, z1) {
       const baseGeo = new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
       const geo = baseGeo.toNonIndexed();
       const pos = geo.attributes.position;
@@ -605,12 +340,13 @@
       const uv = geo.attributes.uv;
       const cx = (x0 + x1) / 2;
       const cz = (z0 + z1) / 2;
+      const TILE_MODULE = 1.20;
 
       for (let i = 0; i < pos.count; i++) {
         const wx = cx + pos.getX(i);
         const wz = cz + pos.getZ(i);
         if (norm.getY(i) > 0.5) {
-          uv.setXY(i, wx / tileModule, wz / tileModule);
+          uv.setXY(i, wx / TILE_MODULE, wz / TILE_MODULE);
         } else {
           uv.setXY(i, 0, 0);
         }
@@ -622,7 +358,7 @@
       geo.addGroup(12, 6, 0);
       geo.addGroup(18, 18, 1);
 
-      const mesh = new T.Mesh(geo, [topMat, slabSideM]);
+      const mesh = new T.Mesh(geo, [slabM, slabSideM]);
       mesh.position.set(cx, (y0 + y1) / 2, cz);
       scene.add(mesh);
     }
@@ -828,6 +564,10 @@
     const FRONT_DOOR_X0 = 6.25 + hT;
     const FRONT_DOOR_X1 = FRONT_DOOR_X0 + DOOR_OPEN_SPAN;
 
+    // Pintu bagian belakang kanan tepat di tengah dinding x = 9.5 -> 11.0 (tengah = 10.25m)
+    const RW_DOOR_X0 = 10.25 - DOOR_OPEN_SPAN / 2; // 9.79m
+    const RW_DOOR_X1 = 10.25 + DOOR_OPEN_SPAN / 2; // 10.71m
+
     function addDoorFrame(x1, z1, x2, z2, baseY = 0, opts = {}) {
       const hz = Math.abs(z1 - z2) < 1e-6;
       const clearH = opts.clearH || DOOR_CLEAR_H;
@@ -897,7 +637,7 @@
     }
 
     // =========================================================================
-    // KONSTANTA GEOMETRI ATAP UTAMA RATA & SAMA PANJANG (z = -0.4 -> 10.6) + TERAS TIANG 3M
+    // KONSTANTA GEOMETRI ATAP UTAMA, ATAP PELANA BELAKANG KANAN (4M) & TERAS
     // =========================================================================
     const MAIN_X0 = 3.0, MAIN_X1 = 9.5, MAIN_Z0 = 0.0, MAIN_Z1_LEFT = 10.2, MAIN_Z1_RIGHT = 9.7, MAIN_OV = 0.4;
     const CENTER_WALL_X = 6.25;
@@ -905,11 +645,11 @@
     const STEP_DROP = 0.0;
     const CANOPY_Z_END = 12.6;
 
-    const MAIN_Z_MID = (MAIN_Z0 + MAIN_Z1_LEFT) / 2;
-    const MAIN_HALF_SPAN = MAIN_Z1_LEFT - MAIN_Z_MID;
-    const MAIN_HALF_ROOF_Z = MAIN_HALF_SPAN + MAIN_OV;
+    const MAIN_Z_MID = (MAIN_Z0 + MAIN_Z1_LEFT) / 2; // 5.10m
+    const MAIN_HALF_SPAN = MAIN_Z1_LEFT - MAIN_Z_MID; // 5.10m
+    const MAIN_HALF_ROOF_Z = MAIN_HALF_SPAN + MAIN_OV; // 5.50m
     const MAIN_RH = 1.9;
-    const MAIN_SLOPE = MAIN_RH / MAIN_HALF_ROOF_Z;
+    const MAIN_SLOPE = MAIN_RH / MAIN_HALF_ROOF_Z; // 1.9 / 5.5 = 0.3454545...
     const COS_MAIN = 1 / Math.hypot(1, MAIN_SLOPE);
 
     const MAIN_TIE_H = 0.10;
@@ -922,6 +662,7 @@
     const MAIN_USUK_V = MAIN_USUK_H / COS_MAIN;
     const MAIN_SHEET_CLEAR = 0.028 / COS_MAIN;
 
+    // Kaki kuda-kuda utama menumpang bersih di atas ring balk H = 3.50m pada z = 0.0 dan z = 10.2
     const UP_RAFTER_WALL_Y = H + MAIN_RAFTER_HALF_V;
     const UP_RAFTER_PEAK_Y = UP_RAFTER_WALL_Y + MAIN_HALF_SPAN * MAIN_SLOPE;
     const UP_RAFTER_OV_Y = UP_RAFTER_WALL_Y - MAIN_OV * MAIN_SLOPE;
@@ -930,27 +671,41 @@
     const UP_SHEET_APEX_Y = UP_RAFTER_PEAK_Y + STACK_V;
     const UP_SHEET_EAVE_Y = UP_SHEET_APEX_Y - MAIN_HALF_ROOF_Z * MAIN_SLOPE;
 
+    // -------------------------------------------------------------------------
+    // 1) ATAP KANAN DEPAN / RUANG TAMU
+    // -------------------------------------------------------------------------
     const DN_SLOPE = MAIN_SLOPE;
-    const COS_DN = COS_MAIN;
     const DN_RAFTER_HALF_V = MAIN_RAFTER_HALF_V;
-    const DN_PURLIN_V = MAIN_PURLIN_V;
-    const DN_USUK_V = MAIN_USUK_V;
-    const DN_SHEET_CLEAR = MAIN_SHEET_CLEAR;
-    const DN_STACK_V = STACK_V;
 
     const DN_RAFTER_Z6_CENTER_Y = (UP_RAFTER_PEAK_Y - (BED_WALL_Z - MAIN_Z_MID) * MAIN_SLOPE) - STEP_DROP;
-    const DN_RAFTER_Z6_BOT_Y = DN_RAFTER_Z6_CENTER_Y - DN_RAFTER_HALF_V;
     const DN_RAFTER_Z97_CENTER_Y = DN_RAFTER_Z6_CENTER_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE;
     const DN_RAFTER_Z97_BOT_Y = DN_RAFTER_Z97_CENTER_Y - DN_RAFTER_HALF_V;
 
     const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y;
 
-    const MAIN_FRONT_EAVE_Z = MAIN_Z1_LEFT + MAIN_OV;
-    const DN_RIGHT_EAVE_Z = MAIN_FRONT_EAVE_Z;
-    const DN_RIGHT_EAVE_Y = UP_SHEET_EAVE_Y;
+    const MAIN_FRONT_EAVE_Z = MAIN_Z1_LEFT + MAIN_OV; // 10.60m
     const DN_RAFTER_OV_Z = MAIN_FRONT_EAVE_Z;
     const DN_RAFTER_OV_Y = UP_RAFTER_OV_Y;
 
+    // -------------------------------------------------------------------------
+    // 2) ATAP PELANA BAGIAN BELAKANG KANAN (x = 9.5 -> 11.0, z = 0.0 -> 4.0)
+    // Tinggi dinding H = 3.5m & sudut kemiringan sama dengan induk rumah (MAIN_SLOPE)
+    // -------------------------------------------------------------------------
+    const RW_Z_MID = (RW_Z0 + RW_Z1) / 2; // 2.00m
+    const RW_HALF_SPAN = RW_Z1 - RW_Z_MID; // 2.00m
+    const RW_EAVE_BACK_Z = RW_Z0 - MAIN_OV; // -0.40m
+    const RW_EAVE_FRONT_Z = RW_Z1 + MAIN_OV; // 4.40m
+    const RW_X_EAVE = RW_X1 + MAIN_OV; // 11.40m
+
+    const RW_RAFTER_WALL_Y = H + MAIN_RAFTER_HALF_V;
+    const RW_RAFTER_PEAK_Y = RW_RAFTER_WALL_Y + RW_HALF_SPAN * MAIN_SLOPE;
+    const RW_RAFTER_OV_Y = RW_RAFTER_WALL_Y - MAIN_OV * MAIN_SLOPE;
+    const RW_SHEET_APEX_Y = RW_RAFTER_PEAK_Y + STACK_V;
+    const RW_SHEET_EAVE_Y = RW_RAFTER_OV_Y + STACK_V;
+
+    // -------------------------------------------------------------------------
+    // 3) ATAP TERAS DEPAN DENGAN TIANG TEPAT 3.0M DARI LANTAI TERAS (Y_DROP = -0.10)
+    // -------------------------------------------------------------------------
     const TERAS_FRONT_Y = Y_DROP + H_TERAS;
     const RIGHT_TERAS_SLOPE = 0.14;
     const COS_R_TERAS = 1 / Math.hypot(1, RIGHT_TERAS_SLOPE);
@@ -965,6 +720,7 @@
     const DN_TERAS_Z97_Y = TERAS_SHEET_Z122_Y + (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE;
     const CANOPY_Y_END = TERAS_SHEET_Z122_Y - (CANOPY_Z_END - 12.2) * RIGHT_TERAS_SLOPE;
 
+    // 4) Atap Sayap Kiri (Dapur & Perkakas)
     const WING_SLOPE = 1.32 / 3.8;
     const COS_WING = 1 / Math.hypot(1, WING_SLOPE);
     const WING_SHEET_CLEAR = 0.028 / COS_WING;
@@ -975,11 +731,10 @@
     const H_WING_FRONT = (H_LOW + 1.32 - WING_RAFTER_DROP) - 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
     const H_WING_BACK = (H_LOW - WING_RAFTER_DROP) + 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
 
-    const CANOPY_Z_START = MAIN_Z1_LEFT;
+    // 5) Kanopi Teras Kiri (z = 10.2 -> 12.6)
+    const CANOPY_Z_START = MAIN_Z1_LEFT; // 10.2
     const CANOPY_SLOPE = RIGHT_TERAS_SLOPE;
     const CANOPY_Y_START = DN_TERAS_Z97_Y - (CANOPY_Z_START - MAIN_Z1_RIGHT) * CANOPY_SLOPE;
-    const COS_CANOPY = COS_R_TERAS;
-    const CANOPY_SHEET_CLEAR = R_TERAS_SHEET_CLEAR;
     const CANOPY_PURLIN_H = R_TERAS_PURLIN_H;
     const CANOPY_PURLIN_DROP = R_TERAS_PURLIN_DROP;
     const CANOPY_RAFTER_H = R_TERAS_RAFTER_H;
@@ -988,11 +743,8 @@
     // =========================================================================
     // 1. PONDASI & PELAT LANTAI
     // =========================================================================
-    floorSlab(-hT, -0.35, -hT, 8.0, Y_DROP, 3.0 + hT);
-    floorSlab(8.0, -0.35, 1.5, 11.0 + hT, Y_DROP, 3.0 + hT);
-
-    // Lantai khusus keramik kamar mandi anti licin
-    floorSlab(8.0, -0.35, -hT, 11.0 + hT, Y_DROP, 1.5, bathSlabM, 0.75);
+    floorSlab(-hT, -0.35, -hT, 9.5, Y_DROP, 3.0 + hT);
+    floorSlab(9.5, -0.35, -hT, RW_X1 + hT, Y_DROP, RW_Z1 + hT);
 
     floorSlab(3.0 - hT + 0.002, -0.35, 3.0, 6.25, 0, 10.2 + hT - 0.002);
     floorSlab(6.25, -0.35, 3.0, 9.5 + hT - 0.002, 0, 9.7 + hT - 0.002);
@@ -1004,23 +756,27 @@
     floorSlab(6.25, -0.35, 9.7 + hT, 9.5 + hT, Y_DROP, 12.2);
 
     // =========================================================================
-    // 2. DINDING DAPUR, PERKAKAS & KAMAR MANDI
+    // 2. DINDING DAPUR, PERKAKAS, KAMAR MANDI & RUANG BELAKANG KANAN (4M)
     // =========================================================================
+    // Sayap kiri (Dapur & Perkakas)
     W(0, 0, 3.0, 0, [], H_WING_BACK, Y_DROP);
     W(0, 0, 0, 3.0, [], H_WING_BACK, Y_DROP);
     W(0, 3.0, 1.84 - hT, 3.0, [], H_WING_FRONT, Y_DROP);
     W(2.76 + hT, 3.0, 3.0, 3.0, [], H_WING_FRONT, Y_DROP);
 
+    // Dinding pembatas area belakang dengan bangunan utama
     W(3.0, 0, 9.5, 0, [], H, Y_DROP);
     W(3.0, 3.0, 9.5, 3.0, [], H, Y_DROP);
 
-    W(9.5, 0, 11.0, 0, [], H_WING_BACK, Y_DROP);
-    W(11.0, 0, 11.0, 3.0, [], H_WING_BACK, Y_DROP);
-    W(9.5, 3.0, 9.74 - hT, 3.0, [], H_WING_FRONT, Y_DROP);
-    W(10.66 + hT, 3.0, 11.0, 3.0, [], H_WING_FRONT, Y_DROP);
+    // Bagian belakang sebelah kanan (lebar asli x = 9.5 -> 11.0, panjang z = 0.0 -> 4.0, pintu tepat di tengah)
+    W(9.5, 0, RW_X1, 0, [], H, Y_DROP);
+    W(RW_X1, 0, RW_X1, RW_Z1, [], H, Y_DROP);
+    W(9.5, RW_Z1, RW_DOOR_X0 - hT, RW_Z1, [], H, Y_DROP);
+    W(RW_DOOR_X1 + hT, RW_Z1, RW_X1, RW_Z1, [], H, Y_DROP);
 
+    // Dinding sekat kamar mandi (z = 1.5)
     W(8.0, 1.5, 9.5, 1.5, [], H, Y_DROP);
-    W(9.5, 1.5, 11.0, 1.5, [], H_LOW, Y_DROP);
+    W(9.5, 1.5, RW_X1, 1.5, [], H, Y_DROP);
 
     const BATH_DOOR_Z0 = hT;
     const BATH_DOOR_Z1 = BATH_DOOR_Z0 + BATH_OPEN_SPAN;
@@ -1030,7 +786,8 @@
     // 3. DINDING BANGUNAN UTAMA & JENDELA
     // =========================================================================
     W(3.0, RELAX_DOOR_Z1 + hT, 3.0, 10.2, [[4.95, 5.45, 0.88, 2.08], [5.65, 6.15, 0.88, 2.08]], H, Y_DROP, false, -1);
-    W(9.5, 3.0, 9.5, 6.0, [[3.90, 4.40, 0.88, 2.08], [4.60, 5.10, 0.88, 2.08]], H, Y_DROP, false, 1);
+    // Dinding kamar tidur utama (x = 9.5, z = 3.0 -> 6.0): 2 jendela kamar di luar batas extension 4m
+    W(9.5, 3.0, 9.5, 6.0, [[4.55, 5.05, 0.88, 2.08], [5.25, 5.75, 0.88, 2.08]], H, Y_DROP, false, 1);
     W(9.5, 6.0, 9.5, 9.7, [], H_RIGHT_FRONT, Y_DROP, false, 1);
 
     const MAIN_BED_DOOR_Z1 = 6.0 - hT;
@@ -1059,8 +816,8 @@
     W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
     W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], H_WING_FRONT, Y_DROP + DOOR_VENT_Y1, true);
 
-    W(9.74 + hT, 3.0, 10.66 - hT, 3.0, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
-    W(9.74 + hT, 3.0, 10.66 - hT, 3.0, [], H_WING_FRONT, Y_DROP + DOOR_VENT_Y1, true);
+    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
+    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], H, Y_DROP + DOOR_VENT_Y1, true);
 
     W(8.0, BATH_DOOR_Z0 + hT, 8.0, BATH_DOOR_Z1 - hT, [], H, Y_DROP + BATH_DOOR_CLEAR_H + BATH_JAMB_T, true);
 
@@ -1084,13 +841,15 @@
 
     [
       [0 + hT, 0 + hT, Y_DROP, H_WING_BACK], [0 + hT, 3.0 - hT, Y_DROP, H_WING_FRONT],
-      [8.0 - hT, 0 + hT, Y_DROP, H], [8.0 - hT, 1.5 + hT, Y_DROP, H], [11.0 - hT, 3.0 - hT, Y_DROP, H_WING_FRONT], [11.0 - hT, 1.5 + hT, Y_DROP, H_LOW],
-      [8.0 + hT, 0 + hT, Y_DROP, H], [11.0 - hT, 0 + hT, Y_DROP, H_WING_BACK], [8.0 + hT, 1.5 - hT, Y_DROP, H], [11.0 - hT, 1.5 - hT, Y_DROP, H_LOW],
+      [8.0 - hT, 0 + hT, Y_DROP, H], [8.0 - hT, 1.5 + hT, Y_DROP, H],
+      [8.0 + hT, 0 + hT, Y_DROP, H], [RW_X1 - hT, 0 + hT, Y_DROP, H], [8.0 + hT, 1.5 - hT, Y_DROP, H], [RW_X1 - hT, 1.5 - hT, Y_DROP, H],
+      [9.5 + hT, 1.5 + hT, Y_DROP, H], [RW_X1 - hT, 1.5 + hT, Y_DROP, H], [9.5 + hT, RW_Z1 - hT, Y_DROP, H], [RW_X1 - hT, RW_Z1 - hT, Y_DROP, H],
       [3.0 + hT, 3.0 + hT, 0, H], [6.25 - hT, 3.0 + hT, 0, H], [3.0 + hT, 7.2 - hT, 0, H], [6.25 - hT, 7.2 - hT, 0, H],
       [6.25 + hT, 3.0 + hT, 0, H], [9.5 - hT, 3.0 + hT, 0, H], [6.25 + hT, 6.0 - hT, 0, H], [9.5 - hT, 6.0 - hT, 0, H],
       [3.0 + hT, 7.2 + hT, 0, H], [6.25 - hT, 7.2 + hT, 0, H], [3.0 + hT, 10.2 - hT, 0, H], [6.25 - hT, 10.2 - hT, 0, H],
       [6.25 + hT, 6.0 + hT, 0, H], [9.5 - hT, 6.0 + hT, 0, H], [6.25 + hT, 9.7 - hT, 0, H_RIGHT_FRONT], [9.5 - hT, 9.7 - hT, 0, H_RIGHT_FRONT],
-      [-hT, -hT, Y_DROP, H_WING_BACK], [-hT, 3.0 + hT, Y_DROP, H_WING_FRONT], [11.0 + hT, -hT, Y_DROP, H_WING_BACK], [11.0 + hT, 3.0 + hT, Y_DROP, H_WING_FRONT],
+      [-hT, -hT, Y_DROP, H_WING_BACK], [-hT, 3.0 + hT, Y_DROP, H_WING_FRONT], [RW_X1 + hT, -hT, Y_DROP, H], [RW_X1 + hT, RW_Z1 + hT, Y_DROP, H],
+      [9.5 + hT, RW_Z1 + hT, Y_DROP, H],
       [3.0 - hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT], [9.5 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT]
     ].forEach(([cx, cz, botY, topY]) => cornerLine(cx, cz, botY, topY));
 
@@ -1154,7 +913,7 @@
     addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
 
     // =========================================================================
-    // 5B. DINDING GUNUNGAN / GEWEL KIRI & KANAN SEJAJAR RATA
+    // 5B. DINDING GUNUNGAN / GEWEL INDUK RUMAH & BAGIAN BELAKANG KANAN (4M)
     // =========================================================================
     (function buildWallGables() {
       const z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT;
@@ -1164,6 +923,7 @@
       const yLeftEdgeOffset = Math.max(0.01, (UP_RAFTER_WALL_Y - MAIN_RAFTER_HALF_V) - H);
       const yLeftPeakOffset = (UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
 
+      // 1. Gunungan dinding kiri luar induk rumah (x = 3.0)
       const leftGableShape = new T.Shape();
       leftGableShape.moveTo(-halfWallZ, 0);
       leftGableShape.lineTo(halfWallZ, 0);
@@ -1186,6 +946,7 @@
         segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yLeftEdgeOffset, z1Left);
       });
 
+      // 2. Gunungan dinding kanan luar induk rumah (x = 9.5)
       const yRightFrontOffset = Math.max(0.01, H_RIGHT_FRONT - H);
 
       const rightGableShape = new T.Shape();
@@ -1210,6 +971,31 @@
         segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H_RIGHT_FRONT, z1Right);
       });
 
+      // 3. Gunungan pelana sisi luar kanan bagian belakang (x = 11.0, z = 0.0 -> 4.0)
+      const rwPeakOffset = (RW_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
+      const rwGableShape = new T.Shape();
+      rwGableShape.moveTo(-RW_Z0, 0);
+      rwGableShape.lineTo(-RW_Z1, 0);
+      rwGableShape.lineTo(-RW_Z1, yLeftEdgeOffset);
+      rwGableShape.lineTo(-RW_Z_MID, rwPeakOffset);
+      rwGableShape.lineTo(-RW_Z0, yLeftEdgeOffset);
+      rwGableShape.closePath();
+
+      const rwGableGeo = new T.ExtrudeGeometry(rwGableShape, {
+        depth: TH - 0.0004,
+        bevelEnabled: false
+      });
+      const rwGableMesh = new T.Mesh(rwGableGeo, wallM);
+      rwGableMesh.rotation.y = Math.PI / 2;
+      rwGableMesh.position.set(RW_X1 - hT + 0.0002, H - 0.001, 0);
+      scene.add(rwGableMesh);
+
+      [RW_X1 - hT, RW_X1 + hT].forEach(xEdge => {
+        segLine(xEdge, H + yLeftEdgeOffset, RW_Z0, xEdge, H + rwPeakOffset, RW_Z_MID);
+        segLine(xEdge, H + rwPeakOffset, RW_Z_MID, xEdge, H + yLeftEdgeOffset, RW_Z1);
+      });
+
+      // 4. Gunungan sayap kiri (x = 0.0) & pengisi atas di x = 3.0
       const yFrontOffset = H_WING_FRONT - H_WING_BACK;
 
       const wShape = new T.Shape();
@@ -1223,19 +1009,17 @@
         bevelEnabled: false
       });
 
-      [0.0, 11.0].forEach(wx => {
-        const wMesh = new T.Mesh(wGeo, wallM);
-        wMesh.rotation.y = Math.PI / 2;
-        wMesh.position.set(wx - hT + 0.0002, H_WING_BACK - 0.001, 0);
-        scene.add(wMesh);
+      const wMesh = new T.Mesh(wGeo, wallM);
+      wMesh.rotation.y = Math.PI / 2;
+      wMesh.position.set(0.0 - hT + 0.0002, H_WING_BACK - 0.001, 0);
+      scene.add(wMesh);
 
-        const xL = wx - hT, xR = wx + hT;
-        const yB = H_WING_BACK;
-        const yF = H_WING_BACK + Math.max(0.01, yFrontOffset);
-        [xL, xR].forEach(xEdge => {
-          segLine(xEdge, H_WING_BACK, 3.0, xEdge, yF, 3.0);
-          segLine(xEdge, yB, 0, xEdge, yF, 3.0);
-        });
+      const xL = 0.0 - hT, xR = 0.0 + hT;
+      const yB = H_WING_BACK;
+      const yF = H_WING_BACK + Math.max(0.01, yFrontOffset);
+      [xL, xR].forEach(xEdge => {
+        segLine(xEdge, H_WING_BACK, 3.0, xEdge, yF, 3.0);
+        segLine(xEdge, yB, 0, xEdge, yF, 3.0);
       });
 
       const zMeet = 3.0 - (H_WING_FRONT - H) / WING_SLOPE;
@@ -1250,17 +1034,14 @@
         bevelEnabled: false
       });
 
-      [3.0, 9.5].forEach(wx => {
-        const fMesh = new T.Mesh(topFillerGeo, wallM);
-        fMesh.rotation.y = Math.PI / 2;
-        fMesh.position.set(wx - hT + 0.0002, H - 0.001, 0);
-        scene.add(fMesh);
+      const fMesh = new T.Mesh(topFillerGeo, wallM);
+      fMesh.rotation.y = Math.PI / 2;
+      fMesh.position.set(3.0 - hT + 0.0002, H - 0.001, 0);
+      scene.add(fMesh);
 
-        const xL = wx - hT, xR = wx + hT;
-        [xL, xR].forEach(xEdge => {
-          segLine(xEdge, H, zMeet, xEdge, H_WING_FRONT, 3.0);
-          segLine(xEdge, H, 3.0, xEdge, H_WING_FRONT, 3.0);
-        });
+      [3.0 - hT, 3.0 + hT].forEach(xEdge => {
+        segLine(xEdge, H, zMeet, xEdge, H_WING_FRONT, 3.0);
+        segLine(xEdge, H, 3.0, xEdge, H_WING_FRONT, 3.0);
       });
     })();
 
@@ -1270,8 +1051,8 @@
     addDoorFrame(1.84, 3.0, 2.76, 3.0, Y_DROP);
     D(2.70, 3.0, DOOR_CLEAR_W, -150, Y_DROP);
 
-    addDoorFrame(9.74, 3.0, 10.66, 3.0, Y_DROP);
-    D(10.60, 3.0, DOOR_CLEAR_W, -150, Y_DROP);
+    addDoorFrame(RW_DOOR_X0, RW_Z1, RW_DOOR_X1, RW_Z1, Y_DROP);
+    D(RW_DOOR_X1 - JAMB_T, RW_Z1, DOOR_CLEAR_W, -150, Y_DROP);
 
     addDoorFrame(8.0, BATH_DOOR_Z0, 8.0, BATH_DOOR_Z1, Y_DROP, {
       clearH: BATH_DOOR_CLEAR_H,
@@ -1298,7 +1079,7 @@
     D(FRONT_DOOR_X0 + JAMB_T, 9.7, DOOR_CLEAR_W, -32, 0);
 
     // =========================================================================
-    // 7. RANGKA ATAP KAYU UTUH & SAMA PANJANG + TERAS TERPISAH (TIANG 3M)
+    // 7. RANGKA ATAP KAYU UTUH & RANGKA PELANA BELAKANG KANAN (4M)
     // =========================================================================
     const timberFrame = new T.Group();
     scene.add(timberFrame);
@@ -1307,6 +1088,9 @@
       const x0 = MAIN_X0, x1 = MAIN_X1, z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT, ov = MAIN_OV;
       const zMid = MAIN_Z_MID;
 
+      // ---------------------------------------------------------------------
+      // 7.1A KUDA-KUDA & RANGKA ATAP UTAMA
+      // ---------------------------------------------------------------------
       const fullTrussXs = [4.625, 6.25];
       for (const tx of fullTrussXs) {
         woodBeam([tx, MAIN_TIE_Y, z0 - hT], [tx, MAIN_TIE_Y, z1Left + hT], 0.08, MAIN_TIE_H, timberMainM);
@@ -1332,22 +1116,28 @@
       woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid - 0.05], [txRight, strutTopYRight, zMid - strutZRight], 0.07, 0.09, timberMainM);
       woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid + 0.05], [txRight, strutTopYRight, zMid + strutZRight], 0.07, 0.09, timberMainM);
 
+      // Balok Nok Utama (x = 2.6 s/d 9.9, di puncak z = 5.10)
       const ridgeCenterY = UP_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + 0.04;
       woodBeam([x0 - ov, ridgeCenterY, zMid], [x1 + ov, ridgeCenterY, zMid], 0.07, 0.12, timberPurlinM);
 
+      // Gording Belakang Utama
       const upPurlinOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V * 0.5;
       const backPurlinOffsets = [1.05, 2.10, 3.15, 4.20, 5.05];
       for (const dzOff of backPurlinOffsets) {
+        const pz = zMid - dzOff;
         const py = UP_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
-        woodBeam([x0 - ov, py, zMid - dzOff], [x1 + ov, py, zMid - dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+        const pxEnd = pz >= RW_Z_MID ? (x1 + ov) : x1;
+        woodBeam([x0 - ov, py, pz], [pxEnd, py, pz], 0.06, MAIN_PURLIN_H, timberPurlinM);
       }
 
+      // Gording Depan Utama
       const frontFullPurlinOffsets = [0.85, 1.90, 2.95, 4.00, 4.95, 5.45];
       for (const dzOff of frontFullPurlinOffsets) {
         const py = UP_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
         woodBeam([x0 - ov, py, zMid + dzOff], [x1 + ov, py, zMid + dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
       }
 
+      // Usuk / Kasau Atap Utama
       const upUsukOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V + MAIN_USUK_V * 0.5;
       const upUsukPeakY = UP_RAFTER_PEAK_Y + upUsukOffset;
       const upUsukOvY = UP_RAFTER_OV_Y + upUsukOffset;
@@ -1355,10 +1145,51 @@
       const usukCount = 12;
       for (let i = 0; i < usukCount; i++) {
         const ux = (x0 - 0.25) + i * ((x1 - x0 + 0.50) / (usukCount - 1));
-        woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, z0 - ov], 0.045, MAIN_USUK_H, timberMainM);
+        if (ux <= x1) {
+          woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, z0 - ov], 0.045, MAIN_USUK_H, timberMainM);
+        }
         woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, MAIN_FRONT_EAVE_Z], 0.045, MAIN_USUK_H, timberMainM);
       }
 
+      // ---------------------------------------------------------------------
+      // 7.1B KUDA-KUDA & RANGKA ATAP PELANA BAGIAN BELAKANG KANAN (4M: z = 0.0 -> 4.0)
+      // ---------------------------------------------------------------------
+      const txRw = (x1 + RW_X1) / 2; // 10.25
+      woodBeam([txRw, MAIN_TIE_Y, RW_Z0 - hT], [txRw, MAIN_TIE_Y, RW_Z1 + hT], 0.08, MAIN_TIE_H, timberMainM);
+      woodBeam([txRw, MAIN_TIE_Y + MAIN_TIE_H * 0.5, RW_Z_MID], [txRw, RW_RAFTER_PEAK_Y - 0.03, RW_Z_MID], 0.10, 0.10, timberMainM, timberFrame, [0, 0, 1]);
+      woodBeam([txRw, RW_RAFTER_PEAK_Y, RW_Z_MID], [txRw, RW_RAFTER_OV_Y, RW_EAVE_BACK_Z], 0.08, MAIN_RAFTER_H, timberMainM);
+      woodBeam([txRw, RW_RAFTER_PEAK_Y, RW_Z_MID], [txRw, RW_RAFTER_OV_Y, RW_EAVE_FRONT_Z], 0.08, MAIN_RAFTER_H, timberMainM);
+
+      const rwStrutZ = 1.00;
+      const rwStrutTopY = RW_RAFTER_PEAK_Y - rwStrutZ * MAIN_SLOPE - 0.02;
+      woodBeam([txRw, MAIN_TIE_Y + MAIN_TIE_H * 0.5, RW_Z_MID - 0.05], [txRw, rwStrutTopY, RW_Z_MID - rwStrutZ], 0.07, 0.09, timberMainM);
+      woodBeam([txRw, MAIN_TIE_Y + MAIN_TIE_H * 0.5, RW_Z_MID + 0.05], [txRw, rwStrutTopY, RW_Z_MID + rwStrutZ], 0.07, 0.09, timberMainM);
+
+      // Balok Nok Pelana Belakang Kanan (z = 2.00, x = 9.50 -> 11.40)
+      const rwRidgeCenterY = RW_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + 0.04;
+      woodBeam([x1, rwRidgeCenterY, RW_Z_MID], [RW_X_EAVE, rwRidgeCenterY, RW_Z_MID], 0.07, 0.12, timberPurlinM);
+
+      // Gording Pelana Belakang Kanan (x = 9.50 -> 11.40)
+      const rwPurlinOffsets = [0.78, 1.55, 2.32];
+      for (const dzOff of rwPurlinOffsets) {
+        const py = RW_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
+        woodBeam([x1, py, RW_Z_MID - dzOff], [RW_X_EAVE, py, RW_Z_MID - dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+        woodBeam([x1, py, RW_Z_MID + dzOff], [RW_X_EAVE, py, RW_Z_MID + dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+      }
+
+      // Usuk / Kasau Pelana Belakang Kanan (z = 2.00 -> -0.40 dan z = 2.00 -> 4.40)
+      const rwUsukPeakY = RW_RAFTER_PEAK_Y + upUsukOffset;
+      const rwUsukOvY = RW_RAFTER_OV_Y + upUsukOffset;
+      const rwUsukCount = 4;
+      for (let i = 0; i < rwUsukCount; i++) {
+        const ux = (x1 + 0.25) + i * ((RW_X1 + 0.25 - (x1 + 0.25)) / (rwUsukCount - 1));
+        woodBeam([ux, rwUsukPeakY, RW_Z_MID], [ux, rwUsukOvY, RW_EAVE_BACK_Z], 0.045, MAIN_USUK_H, timberMainM);
+        woodBeam([ux, rwUsukPeakY, RW_Z_MID], [ux, rwUsukOvY, RW_EAVE_FRONT_Z], 0.045, MAIN_USUK_H, timberMainM);
+      }
+
+      // ---------------------------------------------------------------------
+      // 7.2 Rangka Atap Sayap Kiri (Dapur & Perkakas)
+      // ---------------------------------------------------------------------
       const wingPurlinDrop = WING_SHEET_CLEAR + (WING_PURLIN_H * 0.5) / COS_WING;
       const wingRafterDrop = WING_RAFTER_DROP;
 
@@ -1377,8 +1208,10 @@
         }
       }
       buildWingTimber(-0.4, 3.0 - hT, H_LOW, [0.35, 0.95, 1.55, 2.15, 2.75]);
-      buildWingTimber(9.5 + hT, 11.4, H_LOW, [9.75, 10.30, 10.85]);
 
+      // ---------------------------------------------------------------------
+      // 7.3 Rangka Teras Kiri (z = 10.2 -> 12.6) & Teras Kanan (z = 9.7 -> 12.6)
+      // ---------------------------------------------------------------------
       const terasX0 = x0 - ov;
       const terasX1 = x1 + ov;
 
@@ -1457,28 +1290,38 @@
     }
 
     (function buildAllLisplangs() {
-      const mainXMin = MAIN_X0 - MAIN_OV;
-      const mainXMax = MAIN_X1 + MAIN_OV;
-      const mainZBack = MAIN_Z0 - MAIN_OV;
-      const mainZFront = MAIN_FRONT_EAVE_Z;
+      const mainXMin = MAIN_X0 - MAIN_OV; // 2.60
+      const mainXMax = MAIN_X1 + MAIN_OV; // 9.90
+      const mainZBack = MAIN_Z0 - MAIN_OV; // -0.40
+      const mainZFront = MAIN_FRONT_EAVE_Z; // 10.60
+      const rwXMax = RW_X_EAVE; // 11.40
       const boardT = 0.026;
 
+      // 1. Lisplang horizontal depan atap utama & belakang menyatu rata dari x = 2.60 s/d x = 11.40
       const mainEaveTopY = UP_SHEET_EAVE_Y - 0.006;
       addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
-      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
+      addHorizontalLisplang(mainXMin - boardT, rwXMax + boardT, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
 
+      // 2. Lisplang miring sisi kiri (x = 2.60) & kanan (x = 9.90) atap utama
       const mainPeakTopY = UP_SHEET_APEX_Y - 0.004;
+      const rwPeakTopY = RW_SHEET_APEX_Y - 0.004;
       addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, -1);
       addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
       addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
-      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, RW_Z_MID, rwPeakTopY, 0.23, boardT, 1);
 
+      // 2B. Lisplang atap pelana bagian belakang kanan (x = 9.50 -> 11.40, z = -0.40 -> 4.40)
+      addHorizontalLisplang(MAIN_X1, rwXMax + boardT, RW_EAVE_FRONT_Z + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(rwXMax, RW_Z_MID, rwPeakTopY, RW_EAVE_FRONT_Z + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(rwXMax, RW_Z_MID, rwPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, 1);
+
+      // 3. Lisplang atap teras depan (z = 12.60) & sisi miring kiri-kanan teras
       const terasFrontTopY = CANOPY_Y_END - 0.006;
       addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
-
       addSlopedSideLisplang(mainXMin, CANOPY_Z_START, CANOPY_Y_START - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, -1);
       addSlopedSideLisplang(mainXMax, MAIN_Z1_RIGHT, DN_TERAS_Z97_Y - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
 
+      // 4. Lisplang atap sayap kiri (dapur/perkakas)
       const wingFrontTopY = H_LOW + 1.32 - 0.006;
       const wingBackTopY = H_LOW - 0.006;
 
@@ -1487,658 +1330,28 @@
       addHorizontalLisplang(lwX0 - boardT, lwX1, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
       addHorizontalLisplang(lwX0 - boardT, lwX1, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
       addSlopedSideLisplang(lwX0, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
-
-      const rwX0 = 9.5 + hT;
-      const rwX1 = 11.40;
-      addHorizontalLisplang(rwX0, rwX1 + boardT, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
-      addHorizontalLisplang(rwX0, rwX1 + boardT, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
-      addSlopedSideLisplang(rwX1, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, 1);
     })();
 
     // =========================================================================
-    // 7C. PLAFON MODERN MINIMALIS TERTUTUP RAPAT + KERANGKA BAJA RINGAN
-    // =========================================================================
-    const ceilingGroup = new T.Group();
-    scene.add(ceilingGroup);
-
-    const ceilingFrameGroup = new T.Group();
-    scene.add(ceilingFrameGroup);
-
-    const ceilingMat = new T.MeshLambertMaterial({ color: 0xfafaf9, side: T.DoubleSide });
-    const ceilingTrimMat = new T.MeshLambertMaterial({ color: 0xf1f1ef, side: T.DoubleSide });
-    const shadowLineMat = new T.MeshBasicMaterial({ color: 0x334155 });
-    const coveLedMat = new T.MeshBasicMaterial({ color: 0xfff3d1 });
-    const downlightBezelMat = new T.MeshLambertMaterial({ color: 0xe2e8f0 });
-    const downlightLensMat = new T.MeshBasicMaterial({ color: 0xfffbeb });
-
-    const steelMainMat = new T.MeshLambertMaterial({ color: 0xcbd5e1 });
-    const steelFurringMat = new T.MeshLambertMaterial({ color: 0xdbeafe });
-    const steelHangerMat = new T.MeshLambertMaterial({ color: 0x94a3b8 });
-    const steelEdgeMat = new T.LineBasicMaterial({ color: 0x64748b });
-
-    const unitBoxGeo = new T.BoxGeometry(1, 1, 1);
-    const unitEdgesGeo = new T.EdgesGeometry(unitBoxGeo);
-
-    function fastBox(x0, y0, z0, x1, y1, z1, mat, withEdge = false, target = ceilingGroup, eMat = steelEdgeMat) {
-      const w = x1 - x0, h = y1 - y0, d = z1 - z0;
-      if (w <= 0.0005 || h <= 0.0005 || d <= 0.0005) return;
-      const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
-      const mesh = new T.Mesh(unitBoxGeo, mat);
-      mesh.scale.set(w, h, d);
-      mesh.position.set(cx, cy, cz);
-      target.add(mesh);
-
-      if (withEdge) {
-        const line = new T.LineSegments(unitEdgesGeo, eMat);
-        line.scale.set(w, h, d);
-        line.position.set(cx, cy, cz);
-        target.add(line);
-      }
-    }
-
-    function addDownlight(x, yBot, z, radius = 0.068) {
-      const bezel = new T.Mesh(new T.CylinderGeometry(radius, radius * 1.06, 0.007, 20), downlightBezelMat);
-      bezel.position.set(x, yBot - 0.002, z);
-      ceilingGroup.add(bezel);
-
-      const lens = new T.Mesh(new T.CylinderGeometry(radius * 0.72, radius * 0.72, 0.008, 20), downlightLensMat);
-      lens.position.set(x, yBot - 0.003, z);
-      ceilingGroup.add(lens);
-    }
-
-    // Penutup vertikal/bulkhead saat dua ruangan berdampingan memiliki tinggi plafon berbeda
-    function addCeilingBulkheadX(xPlane, z0, z1, yLow, yHigh, thick = 0.03) {
-      fastBox(xPlane - thick * 0.5, yLow, z0, xPlane + thick * 0.5, yHigh + 0.015, z1, ceilingTrimMat, false, ceilingGroup);
-      // Rangka hollow penutup vertikal
-      fastBox(xPlane - 0.015, yLow + 0.012, z0, xPlane + 0.015, yHigh, z0 + 0.03, steelMainMat, true, ceilingFrameGroup);
-      fastBox(xPlane - 0.015, yLow + 0.012, z1 - 0.03, xPlane + 0.015, yHigh, z1, steelMainMat, true, ceilingFrameGroup);
-    }
-
-    function addCeilingBulkheadZ(zPlane, x0, x1, yLow, yHigh, thick = 0.03) {
-      fastBox(x0, yLow, zPlane - thick * 0.5, x1, yHigh + 0.015, zPlane + thick * 0.5, ceilingTrimMat, false, ceilingGroup);
-      fastBox(x0, yLow + 0.012, zPlane - 0.015, x0 + 0.03, yHigh, zPlane + 0.015, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x1 - 0.03, yLow + 0.012, zPlane - 0.015, x1, yHigh, zPlane + 0.015, steelMainMat, true, ceilingFrameGroup);
-    }
-
-    function addDropCeilingZone(cfg) {
-      const {
-        x0, x1, z0, z1,
-        yDrop = 3.22,
-        yMain = 3.34,
-        border = 0.44,
-        hangTopY = () => H
-      } = cfg;
-
-      const boardT = 0.012;
-      const shadowGap = 0.015;
-      const coveLip = 0.025;
-
-      // Pelat tutup penuh di atas shadow gap (backing board) agar tidak tembus pandang ke atas
-      fastBox(x0, yDrop + 0.015, z0, x1, yDrop + 0.025, z0 + shadowGap + 0.02, ceilingTrimMat, false, ceilingGroup);
-      fastBox(x0, yDrop + 0.015, z1 - shadowGap - 0.02, x1, yDrop + 0.025, z1, ceilingTrimMat, false, ceilingGroup);
-      fastBox(x0, yDrop + 0.015, z0, x0 + shadowGap + 0.02, yDrop + 0.025, z1, ceilingTrimMat, false, ceilingGroup);
-      fastBox(x1 - shadowGap - 0.02, yDrop + 0.015, z0, x1, yDrop + 0.025, z1, ceilingTrimMat, false, ceilingGroup);
-
-      // 1) Shadow Line / Tali Air modern di sekeliling dinding
-      fastBox(x0, yDrop + 0.002, z0, x1, yDrop + 0.016, z0 + shadowGap, shadowLineMat, false, ceilingGroup);
-      fastBox(x0, yDrop + 0.002, z1 - shadowGap, x1, yDrop + 0.016, z1, shadowLineMat, false, ceilingGroup);
-      fastBox(x0, yDrop + 0.002, z0 + shadowGap, x0 + shadowGap, yDrop + 0.016, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
-      fastBox(x1 - shadowGap, yDrop + 0.002, z0 + shadowGap, x1, yDrop + 0.016, z1 - shadowGap, shadowLineMat, false, ceilingGroup);
-
-      // 2) Bidang Plafon Drop Keliling (Perimeter Border)
-      fastBox(x0 + shadowGap, yDrop, z0 + shadowGap, x1 - shadowGap, yDrop + boardT, z0 + border, ceilingMat, false, ceilingGroup);
-      fastBox(x0 + shadowGap, yDrop, z1 - border, x1 - shadowGap, yDrop + boardT, z1 - shadowGap, ceilingMat, false, ceilingGroup);
-      fastBox(x0 + shadowGap, yDrop, z0 + border, x0 + border, yDrop + boardT, z1 - border, ceilingMat, false, ceilingGroup);
-      fastBox(x1 - border, yDrop, z0 + border, x1 - shadowGap, yDrop + boardT, z1 - border, ceilingMat, false, ceilingGroup);
-
-      // 3) Dinding Naik (Up-Ceiling Riser) + Hidden LED Cove Strip
-      const ix0 = x0 + border - coveLip;
-      const ix1 = x1 - border + coveLip;
-      const iz0 = z0 + border - coveLip;
-      const iz1 = z1 - border + coveLip;
-
-      fastBox(ix0, yDrop, iz0, ix1, yMain + boardT, iz0 + boardT, ceilingTrimMat, false, ceilingGroup);
-      fastBox(ix0, yDrop, iz1 - boardT, ix1, yMain + boardT, iz1, ceilingTrimMat, false, ceilingGroup);
-      fastBox(ix0, yDrop, iz0 + boardT, ix0 + boardT, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
-      fastBox(ix1 - boardT, yDrop, iz0 + boardT, ix1, yMain + boardT, iz1 - boardT, ceilingTrimMat, false, ceilingGroup);
-
-      const ledY0 = yDrop + boardT + 0.004;
-      const ledY1 = ledY0 + 0.014;
-      fastBox(ix0 - 0.012, ledY0, iz0 - 0.012, ix1 + 0.012, ledY1, iz0, coveLedMat, false, ceilingGroup);
-      fastBox(ix0 - 0.012, ledY0, iz1, ix1 + 0.012, ledY1, iz1 + 0.012, coveLedMat, false, ceilingGroup);
-      fastBox(ix0 - 0.012, ledY0, iz0, ix0, ledY1, iz1, coveLedMat, false, ceilingGroup);
-      fastBox(ix1, ledY0, iz0, ix1 + 0.012, ledY1, iz1, coveLedMat, false, ceilingGroup);
-
-      // 4) Bidang Plafon Tengah (Up-Ceiling Panel)
-      fastBox(ix0, yMain, iz0, ix1, yMain + boardT, iz1, ceilingMat, false, ceilingGroup);
-
-      // 5) Lampu Downlight LED Modern Minimalis
-      const dlOff = border * 0.52;
-      addDownlight(x0 + dlOff, yDrop, z0 + dlOff, 0.062);
-      addDownlight(x1 - dlOff, yDrop, z0 + dlOff, 0.062);
-      addDownlight(x0 + dlOff, yDrop, z1 - dlOff, 0.062);
-      addDownlight(x1 - dlOff, yDrop, z1 - dlOff, 0.062);
-
-      const cx = (x0 + x1) * 0.5;
-      const cz = (z0 + z1) * 0.5;
-      if (z1 - z0 > 3.3) {
-        addDownlight(cx, yMain, cz - 0.65, 0.072);
-        addDownlight(cx, yMain, cz + 0.65, 0.072);
-      } else {
-        addDownlight(cx, yMain, cz, 0.075);
-      }
-
-      // 6) KERANGKA PLAFON BAJA RINGAN
-      const h4 = 0.04;
-      const h2 = 0.02;
-      const yUpperBase = yMain + boardT;
-      const yLowerBase = yDrop + boardT;
-
-      fastBox(x0, yUpperBase, z0, x1, yUpperBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x0, yUpperBase, z1 - h4, x1, yUpperBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x0, yUpperBase, z0 + h4, x0 + h4, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x1 - h4, yUpperBase, z0 + h4, x1, yUpperBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-
-      fastBox(x0, yLowerBase, z0, x1, yLowerBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x0, yLowerBase, z1 - h4, x1, yLowerBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x0, yLowerBase, z0 + h4, x0 + h4, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x1 - h4, yLowerBase, z0 + h4, x1, yLowerBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-
-      const dx0 = x0 + border - h4;
-      const dx1 = x1 - border + h4;
-      const dz0 = z0 + border - h4;
-      const dz1 = z1 - border + h4;
-      fastBox(dx0, yLowerBase, dz0, dx1, yLowerBase + h4, dz0 + h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(dx0, yLowerBase, dz1 - h4, dx1, yLowerBase + h4, dz1, steelMainMat, true, ceilingFrameGroup);
-      fastBox(dx0, yLowerBase, dz0 + h4, dx0 + h4, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(dx1 - h4, yLowerBase, dz0 + h4, dx1, yLowerBase + h4, dz1 - h4, steelMainMat, true, ceilingFrameGroup);
-
-      for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
-        fastBox(x - 0.02, yLowerBase, z0 + h4, x + 0.02, yLowerBase + h2, dz0, steelFurringMat, true, ceilingFrameGroup);
-        fastBox(x - 0.02, yLowerBase, dz1, x + 0.02, yLowerBase + h2, z1 - h4, steelFurringMat, true, ceilingFrameGroup);
-        if (x > dx0 + 0.05 && x < dx1 - 0.05) {
-          fastBox(x - 0.015, yLowerBase + h4, dz0, x + 0.015, yUpperBase + h2, dz0 + 0.03, steelFurringMat, true, ceilingFrameGroup);
-          fastBox(x - 0.015, yLowerBase + h4, dz1 - 0.03, x + 0.015, yUpperBase + h2, dz1, steelFurringMat, true, ceilingFrameGroup);
-        }
-      }
-      for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
-        fastBox(x0 + h4, yLowerBase, z - 0.02, dx0, yLowerBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
-        fastBox(dx1, yLowerBase, z - 0.02, x1 - h4, yLowerBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
-        if (z > dz0 + 0.05 && z < dz1 - 0.05) {
-          fastBox(dx0, yLowerBase + h4, z - 0.015, dx0 + 0.03, yUpperBase + h2, z + 0.015, steelFurringMat, true, ceilingFrameGroup);
-          fastBox(dx1 - 0.03, yLowerBase + h4, z - 0.015, dx1, yUpperBase + h2, z + 0.015, steelFurringMat, true, ceilingFrameGroup);
-        }
-      }
-
-      for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
-        fastBox(x0 + h4, yUpperBase, z - 0.02, x1 - h4, yUpperBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
-      }
-
-      const runnerTopY = yUpperBase + h2 + h4;
-      const spanX = x1 - x0;
-      const runnerCount = Math.max(2, Math.round(spanX / 1.15));
-      for (let i = 1; i < runnerCount; i++) {
-        const rx = x0 + (spanX * i) / runnerCount;
-        fastBox(rx - 0.02, yUpperBase + h2, z0 + h4, rx + 0.02, runnerTopY, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-
-        for (let hz = z0 + 0.65; hz < z1 - 0.25; hz += 1.15) {
-          const topY = hangTopY(rx, hz);
-          if (topY > runnerTopY + 0.01) {
-            fastBox(rx - 0.009, runnerTopY, hz - 0.009, rx + 0.009, topY, hz + 0.009, steelHangerMat, true, ceilingFrameGroup);
-          }
-        }
-      }
-    }
-
-    function addFlatCeilingZone(cfg) {
-      const {
-        x0, x1, z0, z1,
-        yMain = 3.05,
-        hangTopY = () => H,
-        shadowEdges = [true, true, true, true],
-        dlCols = 2,
-        dlRows = 2,
-        isExterior = false
-      } = cfg;
-
-      const boardT = 0.012;
-      const gap = 0.015;
-      const gx0 = shadowEdges[2] ? x0 + gap : x0;
-      const gx1 = shadowEdges[3] ? x1 - gap : x1;
-      const gz0 = shadowEdges[0] ? z0 + gap : z0;
-      const gz1 = shadowEdges[1] ? z1 - gap : z1;
-
-      // Backing tutup atas shadow line agar celah tali air tertutup rapat
-      if (shadowEdges[0]) {
-        fastBox(x0, yMain + 0.014, z0, x1, yMain + 0.024, z0 + gap + 0.02, ceilingTrimMat, false, ceilingGroup);
-        fastBox(x0, yMain + 0.002, z0, x1, yMain + 0.015, z0 + gap, shadowLineMat, false, ceilingGroup);
-      }
-      if (shadowEdges[1]) {
-        fastBox(x0, yMain + 0.014, z1 - gap - 0.02, x1, yMain + 0.024, z1, ceilingTrimMat, false, ceilingGroup);
-        fastBox(x0, yMain + 0.002, z1 - gap, x1, yMain + 0.015, z1, shadowLineMat, false, ceilingGroup);
-      }
-      if (shadowEdges[2]) {
-        fastBox(x0, yMain + 0.014, z0, x0 + gap + 0.02, yMain + 0.024, z1, ceilingTrimMat, false, ceilingGroup);
-        fastBox(x0, yMain + 0.002, gz0, x0 + gap, yMain + 0.015, gz1, shadowLineMat, false, ceilingGroup);
-      }
-      if (shadowEdges[3]) {
-        fastBox(x1 - gap - 0.02, yMain + 0.014, z0, x1, yMain + 0.024, z1, ceilingTrimMat, false, ceilingGroup);
-        fastBox(x1 - gap, yMain + 0.002, gz0, x1, yMain + 0.015, gz1, shadowLineMat, false, ceilingGroup);
-      }
-
-      fastBox(gx0, yMain, gz0, gx1, yMain + boardT, gz1, isExterior ? ceilingTrimMat : ceilingMat, false, ceilingGroup);
-
-      const spanX = x1 - x0;
-      const spanZ = z1 - z0;
-      if (dlCols > 0 && dlRows > 0) {
-        for (let ix = 0; ix < dlCols; ix++) {
-          const dx = dlCols === 1 ? (x0 + x1) * 0.5 : x0 + spanX * ((ix + 0.5) / dlCols);
-          for (let iz = 0; iz < dlRows; iz++) {
-            const dz = dlRows === 1 ? (z0 + z1) * 0.5 : z0 + spanZ * ((iz + 0.5) / dlRows);
-            addDownlight(dx, yMain, dz, 0.065);
-          }
-        }
-      }
-
-      const h4 = 0.04;
-      const h2 = 0.02;
-      const yBase = yMain + boardT;
-
-      fastBox(x0, yBase, z0, x1, yBase + h4, z0 + h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x0, yBase, z1 - h4, x1, yBase + h4, z1, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x0, yBase, z0 + h4, x0 + h4, yBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-      fastBox(x1 - h4, yBase, z0 + h4, x1, yBase + h4, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-
-      if (spanX >= spanZ) {
-        for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
-          fastBox(x - 0.02, yBase, z0 + h4, x + 0.02, yBase + h2, z1 - h4, steelFurringMat, true, ceilingFrameGroup);
-        }
-        const runnerTopY = yBase + h2 + h4;
-        const rCount = Math.max(2, Math.round(spanZ / 1.10));
-        for (let i = 1; i < rCount; i++) {
-          const rz = z0 + (spanZ * i) / rCount;
-          fastBox(x0 + h4, yBase + h2, rz - 0.02, x1 - h4, runnerTopY, rz + 0.02, steelMainMat, true, ceilingFrameGroup);
-          for (let hx = x0 + 0.55; hx < x1 - 0.20; hx += 1.15) {
-            const topY = hangTopY(hx, rz);
-            if (topY > runnerTopY + 0.01) {
-              fastBox(hx - 0.009, runnerTopY, rz - 0.009, hx + 0.009, topY, rz + 0.009, steelHangerMat, true, ceilingFrameGroup);
-            }
-          }
-        }
-      } else {
-        for (let z = z0 + 0.60; z < z1 - 0.15; z += 0.60) {
-          fastBox(x0 + h4, yBase, z - 0.02, x1 - h4, yBase + h2, z + 0.02, steelFurringMat, true, ceilingFrameGroup);
-        }
-        const runnerTopY = yBase + h2 + h4;
-        const rCount = Math.max(2, Math.round(spanX / 1.10));
-        for (let i = 1; i < rCount; i++) {
-          const rx = x0 + (spanX * i) / rCount;
-          fastBox(rx - 0.02, yBase + h2, z0 + h4, rx + 0.02, runnerTopY, z1 - h4, steelMainMat, true, ceilingFrameGroup);
-          for (let hz = z0 + 0.55; hz < z1 - 0.20; hz += 1.15) {
-            const topY = hangTopY(rx, hz);
-            if (topY > runnerTopY + 0.01) {
-              fastBox(rx - 0.009, runnerTopY, hz - 0.009, rx + 0.009, topY, hz + 0.009, steelHangerMat, true, ceilingFrameGroup);
-            }
-          }
-        }
-      }
-    }
-
-    function addSlopedCeilingZone(cfg) {
-      const {
-        x0, x1, z0, z1,
-        yAtZ,
-        hangTopY = () => H,
-        shadowEdges = [true, true, true, true],
-        dlCols = 3,
-        dlRows = 1,
-        isExterior = false
-      } = cfg;
-
-      const boardT = 0.012;
-      const gap = 0.015;
-      const gx0 = shadowEdges[2] ? x0 + gap : x0;
-      const gx1 = shadowEdges[3] ? x1 - gap : x1;
-      const gz0 = shadowEdges[0] ? z0 + gap : z0;
-      const gz1 = shadowEdges[1] ? z1 - gap : z1;
-
-      const dz = z1 - z0;
-      const dy = yAtZ(z1) - yAtZ(z0);
-      const slopeAngle = Math.atan2(dy, dz);
-      const cosA = Math.cos(slopeAngle);
-      const sinA = Math.sin(slopeAngle);
-
-      function slopedBox(bx0, bx1, bz0, bz1, offBot, offTop, mat, withEdge = false, target = ceilingGroup) {
-        const w = bx1 - bx0;
-        const subDz = bz1 - bz0;
-        const subLen = subDz / cosA;
-        const h = offTop - offBot;
-        if (w <= 0.0005 || h <= 0.0005 || subLen <= 0.0005) return;
-
-        const zMid = (bz0 + bz1) * 0.5;
-        const yMidBase = yAtZ(zMid);
-        const offMid = (offBot + offTop) * 0.5;
-
-        const cx = (bx0 + bx1) * 0.5;
-        const cy = yMidBase + offMid * cosA;
-        const cz = zMid - offMid * sinA;
-
-        const mesh = new T.Mesh(unitBoxGeo, mat);
-        mesh.scale.set(w, h, subLen);
-        mesh.position.set(cx, cy, cz);
-        mesh.rotation.x = -slopeAngle;
-        target.add(mesh);
-
-        if (withEdge) {
-          const line = new T.LineSegments(unitEdgesGeo, steelEdgeMat);
-          line.scale.set(w, h, subLen);
-          line.position.set(cx, cy, cz);
-          line.rotation.x = -slopeAngle;
-          target.add(line);
-        }
-      }
-
-      if (shadowEdges[0]) {
-        slopedBox(x0, x1, z0, z0 + gap + 0.02, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
-        slopedBox(x0, x1, z0, z0 + gap, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
-      }
-      if (shadowEdges[1]) {
-        slopedBox(x0, x1, z1 - gap - 0.02, z1, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
-        slopedBox(x0, x1, z1 - gap, z1, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
-      }
-      if (shadowEdges[2]) {
-        slopedBox(x0, x0 + gap + 0.02, z0, z1, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
-        slopedBox(x0, x0 + gap, gz0, gz1, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
-      }
-      if (shadowEdges[3]) {
-        slopedBox(x1 - gap - 0.02, x1, z0, z1, 0.014, 0.024, ceilingTrimMat, false, ceilingGroup);
-        slopedBox(x1 - gap, x1, gz0, gz1, 0.002, 0.015, shadowLineMat, false, ceilingGroup);
-      }
-
-      slopedBox(gx0, gx1, gz0, gz1, 0, boardT, isExterior ? ceilingTrimMat : ceilingMat, false, ceilingGroup);
-
-      const spanX = x1 - x0;
-      const spanZ = z1 - z0;
-      if (dlCols > 0 && dlRows > 0) {
-        for (let ix = 0; ix < dlCols; ix++) {
-          const dx = dlCols === 1 ? (x0 + x1) * 0.5 : x0 + spanX * ((ix + 0.5) / dlCols);
-          for (let iz = 0; iz < dlRows; iz++) {
-            const dzPos = dlRows === 1 ? (z0 + z1) * 0.5 : z0 + spanZ * ((iz + 0.5) / dlRows);
-            const yBot = yAtZ(dzPos);
-
-            const dlGrp = new T.Group();
-            dlGrp.position.set(dx, yBot, dzPos);
-            dlGrp.rotation.x = -slopeAngle;
-            ceilingGroup.add(dlGrp);
-
-            const bezel = new T.Mesh(new T.CylinderGeometry(0.065, 0.065 * 1.06, 0.007, 20), downlightBezelMat);
-            bezel.position.set(0, -0.002, 0);
-            dlGrp.add(bezel);
-
-            const lens = new T.Mesh(new T.CylinderGeometry(0.065 * 0.72, 0.065 * 0.72, 0.008, 20), downlightLensMat);
-            lens.position.set(0, -0.003, 0);
-            dlGrp.add(lens);
-          }
-        }
-      }
-
-      const h4 = 0.04;
-      const h2 = 0.02;
-      const offBase = boardT;
-
-      slopedBox(x0, x1, z0, z0 + h4, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
-      slopedBox(x0, x1, z1 - h4, z1, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
-      slopedBox(x0, x0 + h4, z0 + h4, z1 - h4, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
-      slopedBox(x1 - h4, x1, z0 + h4, z1 - h4, offBase, offBase + h4, steelMainMat, true, ceilingFrameGroup);
-
-      for (let x = x0 + 0.60; x < x1 - 0.15; x += 0.60) {
-        slopedBox(x - 0.02, x + 0.02, z0 + h4, z1 - h4, offBase, offBase + h2, steelFurringMat, true, ceilingFrameGroup);
-      }
-
-      const runnerTopOff = offBase + h2 + h4;
-      const rCount = Math.max(2, Math.round(spanZ / 1.10));
-      for (let i = 1; i < rCount; i++) {
-        const rz = z0 + (spanZ * i) / rCount;
-        slopedBox(x0 + h4, x1 - h4, rz - 0.02, rz + 0.02, offBase + h2, runnerTopOff, steelMainMat, true, ceilingFrameGroup);
-
-        for (let hx = x0 + 0.55; hx < x1 - 0.20; hx += 1.15) {
-          const botY = yAtZ(rz) + runnerTopOff / cosA;
-          const topY = hangTopY(hx, rz);
-          if (topY > botY + 0.01) {
-            fastBox(hx - 0.009, botY, rz - 0.009, hx + 0.009, topY, rz + 0.009, steelHangerMat, true, ceilingFrameGroup);
-          }
-        }
-      }
-    }
-
-    (function buildCeilingsAndLightSteelFrames() {
-      const hangMain = () => H;
-      const hangWing = (x, z) => (H_LOW + 1.32 * ((z + 0.4) / 3.8)) - WING_RAFTER_DROP - WING_RAFTER_HALF_V;
-      const hangTeras = (x, z) => (DN_TERAS_Z97_Y - (z - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE) - R_TERAS_RAFTER_DROP - R_TERAS_RAFTER_HALF_V;
-
-      // 1. DROP CEILING RUANG UTAMA (Ruang Santai, Kamar Tidur Tamu, Kamar Tidur Utama, Ruang Tamu)
-      addDropCeilingZone({
-        x0: 3.0 + hT, x1: 6.25 - hT,
-        z0: 3.0 + hT, z1: 7.2 - hT,
-        yDrop: 3.22, yMain: 3.34, border: 0.44,
-        hangTopY: hangMain
-      });
-
-      addDropCeilingZone({
-        x0: 3.0 + hT, x1: 6.25 - hT,
-        z0: 7.2 + hT, z1: 10.2 - hT,
-        yDrop: 3.22, yMain: 3.34, border: 0.42,
-        hangTopY: hangMain
-      });
-
-      addDropCeilingZone({
-        x0: 6.25 + hT, x1: 9.5 - hT,
-        z0: 3.0 + hT, z1: 6.0 - hT,
-        yDrop: 3.22, yMain: 3.34, border: 0.42,
-        hangTopY: hangMain
-      });
-
-      addDropCeilingZone({
-        x0: 6.25 + hT, x1: 9.5 - hT,
-        z0: 6.0 + hT, z1: 9.7 - hT,
-        yDrop: 3.22, yMain: 3.34, border: 0.45,
-        hangTopY: hangMain
-      });
-
-      // 2. PLAFON AREA BELAKANG (Terhubung mulus melewati bawah balok gantung x=3.0, 6.25, 9.5 di y=3.05m)
-      addFlatCeilingZone({
-        x0: 3.0 - hT, x1: 6.25 + hT,
-        z0: 0.0 + hT, z1: 3.0 - hT,
-        yMain: 3.05,
-        hangTopY: hangMain,
-        shadowEdges: [true, true, false, false],
-        dlCols: 2, dlRows: 2
-      });
-
-      addFlatCeilingZone({
-        x0: 6.25 + hT, x1: 8.0 - hT,
-        z0: 0.0 + hT, z1: 3.0 - hT,
-        yMain: 3.05,
-        hangTopY: hangMain,
-        shadowEdges: [true, true, false, false],
-        dlCols: 1, dlRows: 2
-      });
-
-      addFlatCeilingZone({
-        x0: 8.0 - hT, x1: 9.5 + hT,
-        z0: 1.5 + hT, z1: 3.0 - hT,
-        yMain: 3.05,
-        hangTopY: hangMain,
-        shadowEdges: [true, true, false, false],
-        dlCols: 1, dlRows: 1
-      });
-
-      // 3. PLAFON KAMAR MANDI (y = 2.85m) + PENUTUP BEDA ELEVASI (2.85m -> 3.05m) DI PINTU KAMAR MANDI
-      addFlatCeilingZone({
-        x0: 8.0 + hT, x1: 9.5 - hT,
-        z0: 0.0 + hT, z1: 1.5 - hT,
-        yMain: 2.85,
-        hangTopY: hangMain,
-        dlCols: 1, dlRows: 1
-      });
-      // Tutup celah vertikal di atas kusen/dinding x=8.0 dari y=2.85m sampai y=3.05m
-      addCeilingBulkheadX(8.0, 0.0 + hT, 1.5 - hT, 2.85, 3.05);
-
-      // 4. PLAFON DAPUR & PERKAKAS SAYAP KIRI (y = 2.70m) + PENUTUP BEDA ELEVASI (2.70m -> 3.05m) DI X = 3.0
-      addFlatCeilingZone({
-        x0: 0.0 + hT, x1: 3.0 - hT,
-        z0: 0.0 + hT, z1: 3.0 - hT,
-        yMain: 2.70,
-        hangTopY: hangWing,
-        shadowEdges: [true, true, true, false],
-        dlCols: 2, dlRows: 2
-      });
-      // Tutup rapat celah vertikal antara plafon dapur (2.70m) dan area belakang (3.05m) di x = 3.0
-      addCeilingBulkheadX(3.0 - hT, 0.0 + hT, 3.0 - hT, 2.70, 3.05);
-
-      // 5. PLAFON SAYAP KANAN (y = 2.70m) + PENUTUP BEDA ELEVASI (2.70m -> 3.05m) DI X = 9.5
-      addFlatCeilingZone({
-        x0: 9.5 + hT, x1: 11.0 - hT,
-        z0: 0.0 + hT, z1: 1.5 - hT,
-        yMain: 2.70,
-        hangTopY: hangWing,
-        shadowEdges: [true, true, false, true],
-        dlCols: 1, dlRows: 1
-      });
-      addFlatCeilingZone({
-        x0: 9.5 + hT, x1: 11.0 - hT,
-        z0: 1.5 + hT, z1: 3.0 - hT,
-        yMain: 2.70,
-        hangTopY: hangWing,
-        shadowEdges: [true, true, false, true],
-        dlCols: 1, dlRows: 1
-      });
-      // Tutup rapat celah vertikal antara sayap kanan (2.70m) dan area belakang (3.05m) di x = 9.5
-      addCeilingBulkheadX(9.5 + hT, 0.0 + hT, 3.0 - hT, 2.70, 3.05);
-
-      // 6. PLAFON MIRING TERAS DEPAN + PENUTUP RAPAT KE DINDING DEPAN & BALOK TERAS
-      const terasCeilingAtZ = (z) => (TERAS_FRONT_Y - TERAS_BEAM_H) + (12.2 - z) * RIGHT_TERAS_SLOPE;
-
-      // Teras Kiri (z = 10.2+hT sampai z = 12.2 - TH)
-      addSlopedCeilingZone({
-        x0: 3.0 + hT, x1: 6.25 - hT,
-        z0: 10.2 + hT, z1: 12.2 - TH,
-        yAtZ: terasCeilingAtZ,
-        hangTopY: hangTeras,
-        shadowEdges: [false, false, false, false],
-        dlCols: 3, dlRows: 1
-      });
-      // Tutup celah pertemuan atap miring teras kiri dengan dinding depan z = 10.2+hT (hingga ketinggian H = 3.5m)
-      addCeilingBulkheadZ(10.2 + hT, 3.0 - hT, 6.25 + hT, terasCeilingAtZ(10.2 + hT), H);
-
-      // Teras Kanan (z = 9.7+hT sampai z = 12.2 - TH)
-      addSlopedCeilingZone({
-        x0: 6.25 + hT, x1: 9.5 - hT,
-        z0: 9.7 + hT, z1: 12.2 - TH,
-        yAtZ: terasCeilingAtZ,
-        hangTopY: hangTeras,
-        shadowEdges: [false, false, false, false],
-        dlCols: 3, dlRows: 1
-      });
-      // Tutup celah pertemuan atap miring teras kanan dengan dinding depan z = 9.7+hT
-      addCeilingBulkheadZ(9.7 + hT, 6.25 - hT, 9.5 + hT, terasCeilingAtZ(9.7 + hT), H_RIGHT_FRONT + 0.05);
-
-      // Tutup bawah balok cor teras depan & overstek depan teras (z = 12.2 - TH sampai CANOPY_Z_END)
-      addSlopedCeilingZone({
-        x0: MAIN_X0 - MAIN_OV, x1: MAIN_X1 + MAIN_OV,
-        z0: 12.2, z1: CANOPY_Z_END,
-        yAtZ: terasCeilingAtZ,
-        hangTopY: hangTeras,
-        shadowEdges: [false, false, false, false],
-        dlCols: 0, dlRows: 0,
-        isExterior: true
-      });
-      // Tutup celah samping kiri & kanan teras miring dengan balok miring teras
-      addCeilingBulkheadX(3.0 - hT, 10.2, 12.2, TERAS_FRONT_Y - TERAS_BEAM_H, terasCeilingAtZ(10.2) + 0.04, 0.04);
-      addCeilingBulkheadX(9.5 + hT, 9.7, 12.2, TERAS_FRONT_Y - TERAS_BEAM_H, terasCeilingAtZ(9.7) + 0.04, 0.04);
-
-      // 7. PLAFON LUAR / SOFIT TRITISAN (OVERSTEK) AGAR TIDAK BOLONG DARI LUAR
-      const mainXMin = MAIN_X0 - MAIN_OV;
-      const mainXMax = MAIN_X1 + MAIN_OV;
-      const mainZBack = MAIN_Z0 - MAIN_OV;
-      const mainZFront = MAIN_FRONT_EAVE_Z;
-      const mainSoffitY = UP_SHEET_EAVE_Y - 0.22;
-
-      // Sofit tritisan depan & belakang atap utama
-      addFlatCeilingZone({
-        x0: mainXMin, x1: mainXMax,
-        z0: mainZBack, z1: MAIN_Z0 - hT,
-        yMain: mainSoffitY,
-        hangTopY: () => UP_SHEET_EAVE_Y - 0.02,
-        shadowEdges: [false, false, false, false],
-        dlCols: 0, dlRows: 0,
-        isExterior: true
-      });
-      addFlatCeilingZone({
-        x0: mainXMin, x1: mainXMax,
-        z0: MAIN_Z1_LEFT + hT, z1: mainZFront,
-        yMain: mainSoffitY,
-        hangTopY: () => UP_SHEET_EAVE_Y - 0.02,
-        shadowEdges: [false, false, false, false],
-        dlCols: 0, dlRows: 0,
-        isExterior: true
-      });
-
-      // Sofit tritisan depan & belakang sayap kiri & kanan
-      const wingFrontSoffitY = (H_LOW + 1.32) - 0.19;
-      const wingBackSoffitY = H_LOW - 0.19;
-
-      addFlatCeilingZone({
-        x0: -0.40, x1: 3.0 - hT,
-        z0: 3.0 + hT, z1: 3.40,
-        yMain: wingFrontSoffitY,
-        hangTopY: () => H_LOW + 1.30,
-        shadowEdges: [false, false, false, false],
-        dlCols: 0, dlRows: 0,
-        isExterior: true
-      });
-      addFlatCeilingZone({
-        x0: -0.40, x1: 3.0 - hT,
-        z0: -0.40, z1: -hT,
-        yMain: wingBackSoffitY,
-        hangTopY: () => H_LOW - 0.02,
-        shadowEdges: [false, false, false, false],
-        dlCols: 0, dlRows: 0,
-        isExterior: true
-      });
-
-      addFlatCeilingZone({
-        x0: 9.5 + hT, x1: 11.40,
-        z0: 3.0 + hT, z1: 3.40,
-        yMain: wingFrontSoffitY,
-        hangTopY: () => H_LOW + 1.30,
-        shadowEdges: [false, false, false, false],
-        dlCols: 0, dlRows: 0,
-        isExterior: true
-      });
-      addFlatCeilingZone({
-        x0: 9.5 + hT, x1: 11.40,
-        z0: -0.40, z1: -hT,
-        yMain: wingBackSoffitY,
-        hangTopY: () => H_LOW - 0.02,
-        shadowEdges: [false, false, false, false],
-        dlCols: 0, dlRows: 0,
-        isExterior: true
-      });
-    })();
-
-    // =========================================================================
-    // 8. ATAP GELOMBANG ALA ASBES UTAMA SAMA PANJANG & ATAP TERAS TERPISAH
+    // 8. ATAP GELOMBANG ALA ASBES UTAMA, PELANA BELAKANG KANAN (4M) & TERAS
     // =========================================================================
     const roofs = new T.Group();
     scene.add(roofs);
 
+    // Modul standar lembaran asbes: pitch gelombang 0.15m (7 gelombang = lebar efektif 1.05m)
+    const ASBES_PITCH = 0.15;
+    const ASBES_SHEET_W = 1.05;
+    const ASBES_SHEET_L = 1.80;
+    const ASBES_GRID_X = 0.025; // Tepat 6 segmen per gelombang (0.15m) & 42 segmen per lembar (1.05m)
+
     function addAsbesSlope(xMin, xMax, zStart, yStart, zEnd, yEnd, opts = {}) {
-      const pitch = opts.pitch || 0.14;
+      const pitch = opts.pitch || ASBES_PITCH;
       const amp = opts.amp || 0.019;
       const thick = opts.thick || 0.012;
-      const ns = opts.segs || 4;
       const waveRefX = opts.waveRefX !== undefined ? opts.waveRefX : xMin;
+      const vStartDist = opts.vStartDist || 0;
+      const drawStartEdge = opts.drawStartEdge !== undefined ? opts.drawStartEdge : true;
+      const drawEndEdge = opts.drawEndEdge !== undefined ? opts.drawEndEdge : true;
 
       const widthX = xMax - xMin;
       const dz = zEnd - zStart;
@@ -2148,7 +1361,8 @@
       const ny = Math.abs(dz) / slopeLen;
       const nz = dz >= 0 ? -dy / slopeLen : dy / slopeLen;
 
-      const nx = Math.max(12, Math.round(widthX / (pitch / 6)));
+      const nx = Math.max(6, Math.round(widthX / ASBES_GRID_X));
+      const ns = opts.segs || Math.max(4, Math.round(slopeLen / 0.45));
       const cols = nx + 1;
       const rows = ns + 1;
       const layerVerts = cols * rows;
@@ -2160,7 +1374,7 @@
         const vFrac = j / ns;
         const zBase = zStart + dz * vFrac;
         const yBase = yStart + dy * vFrac;
-        const sDist = slopeLen * vFrac;
+        const sDist = vStartDist + slopeLen * vFrac;
 
         for (let i = 0; i < cols; i++) {
           const uFrac = i / nx;
@@ -2181,8 +1395,8 @@
           positions[idxBot * 3 + 1] = yBase + offBot * ny;
           positions[idxBot * 3 + 2] = zBase + offBot * nz;
 
-          const u = (x - waveRefX) / 1.05;
-          const v = sDist / 1.80;
+          const u = (x - waveRefX) / ASBES_SHEET_W;
+          const v = sDist / ASBES_SHEET_L;
           uvs[idxTop * 2] = u;
           uvs[idxTop * 2 + 1] = v;
           uvs[idxBot * 2] = u;
@@ -2255,8 +1469,8 @@
         );
       };
       for (let i = 0; i < nx; i++) {
-        pushEdgeLine(i, i + 1);
-        pushEdgeLine(ns * cols + i, ns * cols + i + 1);
+        if (drawStartEdge) pushEdgeLine(i, i + 1);
+        if (drawEndEdge) pushEdgeLine(ns * cols + i, ns * cols + i + 1);
       }
       pushEdgeLine(0, ns * cols);
       pushEdgeLine(nx, ns * cols + nx);
@@ -2297,22 +1511,52 @@
     (function buildMainAsbesSheets() {
       const x0 = MAIN_X0, x1 = MAIN_X1, z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT, o = MAIN_OV;
       const zMid = MAIN_Z_MID;
+      const refX = x0 - o; // Referensi gelombang tunggal (x = 2.60m) untuk seluruh atap
 
-      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, z0 - o, UP_SHEET_EAVE_Y);
-      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, MAIN_FRONT_EAVE_Z, UP_SHEET_EAVE_Y);
-
-      addAsbesSlope(CENTER_WALL_X, x1 + o, z1Right, DN_TERAS_Z97_Y, CANOPY_Z_END, CANOPY_Y_END, {
-        waveRefX: x0 - o
+      // 1. Bidang belakang induk rumah (x = 2.60 -> 9.50, z = 5.10 -> -0.40) & overstek kanan atas (x = 9.50 -> 9.90, z = 5.10 -> 2.00)
+      addAsbesSlope(x0 - o, x1, zMid, UP_SHEET_APEX_Y, z0 - o, UP_SHEET_EAVE_Y, {
+        waveRefX: refX
       });
-      addAsbesSlope(x0 - o, CENTER_WALL_X, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END, {
-        waveRefX: x0 - o
+      addAsbesSlope(x1, x1 + o, zMid, UP_SHEET_APEX_Y, RW_Z_MID, RW_SHEET_APEX_Y, {
+        waveRefX: refX,
+        drawEndEdge: false
       });
 
+      // 2. Bidang depan induk rumah utuh kiri-kanan (x = 2.60 -> 9.90, z = 5.10 -> 10.60)
+      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, MAIN_FRONT_EAVE_Z, UP_SHEET_EAVE_Y, {
+        waveRefX: refX
+      });
+
+      // 3. Bidang atap pelana bagian belakang kanan (x = 9.50 -> 11.40, z = 2.00 -> -0.40 & z = 2.00 -> 4.40)
+      addAsbesSlope(x1, RW_X_EAVE, RW_Z_MID, RW_SHEET_APEX_Y, RW_EAVE_BACK_Z, RW_SHEET_EAVE_Y, {
+        waveRefX: refX,
+        vStartDist: Math.hypot(zMid - RW_Z_MID, UP_SHEET_APEX_Y - RW_SHEET_APEX_Y)
+      });
+      addAsbesSlope(x1, RW_X_EAVE, RW_Z_MID, RW_SHEET_APEX_Y, RW_EAVE_FRONT_Z, RW_SHEET_EAVE_Y, {
+        waveRefX: refX
+      });
+
+      // 4. Bidang atap teras depan tersusun rapi tanpa belahan di tengah
+      const terasRightTopLen = Math.hypot(CANOPY_Z_START - z1Right, DN_TERAS_Z97_Y - CANOPY_Y_START);
+      addAsbesSlope(CENTER_WALL_X, x1 + o, z1Right, DN_TERAS_Z97_Y, CANOPY_Z_START, CANOPY_Y_START, {
+        waveRefX: refX,
+        drawEndEdge: false
+      });
+      addAsbesSlope(x0 - o, x1 + o, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END, {
+        waveRefX: refX,
+        vStartDist: terasRightTopLen,
+        drawStartEdge: false
+      });
+
+      // Nok bubungan atap induk rumah (z = 5.10) & nok pelana belakang kanan (mulai tepat di luar overstek x = 9.90)
       addAsbesRidge(x0 - o - 0.015, x1 + o + 0.015, zMid, UP_SHEET_APEX_Y, MAIN_SLOPE);
+      addAsbesRidge(x1 + o, RW_X_EAVE + 0.015, RW_Z_MID, RW_SHEET_APEX_Y, MAIN_SLOPE);
     })();
 
-    addAsbesSlope(-0.4, 3.0 - hT, 3.4, H_LOW + 1.32, -0.4, H_LOW);
-    addAsbesSlope(9.5 + hT, 11.4, 3.4, H_LOW + 1.32, -0.4, H_LOW);
+    // Atap sayap kiri (Dapur & Perkakas) sejajar modul gelombang
+    addAsbesSlope(-0.4, 3.0 - hT, 3.4, H_LOW + 1.32, -0.4, H_LOW, {
+      waveRefX: -0.4
+    });
 
     // =========================================================================
     // 9. GARIS UKUR PRESISI DENGAN KETERANGAN LENGKAP (PANJANG, LEBAR, TINGGI)
@@ -2409,18 +1653,19 @@
       dimLabel(txt, px + labelShiftX, (y1 + y2) / 2, pz, 0.72);
     }
 
+    // Garis ukur horizontal (Panjang & Lebar ruangan / bangunan)
     dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], Y_DROP);
-    dimH(8.0, -0.55, 11.0, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_DROP);
+    dimH(8.0, -0.55, RW_X1, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_DROP);
 
     dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], Y_DROP);
-    dimH(11.55, 0.0, 11.55, 3.0, 'Lebar 3m', [1, 0], [0.55, 0], Y_DROP);
+    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, RW_Z1, 'Panjang 4m', [1, 0], [0.62, 0], Y_DROP);
     dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], Y_DROP);
-    dimH(9.5, 3.45, 11.0, 3.45, 'Lebar 1.5m', [0, 1], [0, 0.35], Y_DROP);
+    dimH(9.5, RW_Z1 + 0.45, RW_X1, RW_Z1 + 0.45, 'Lebar 1.5m', [0, 1], [0.35, 0.35], Y_DROP);
     dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], Y_DROP);
 
     dimH(2.45, 3.0, 2.45, 10.2, 'Panjang 7.2m', [1, 0], [-0.68, 0], 0);
     dimH(2.45, 10.2, 2.45, 12.2, 'Panjang 2m', [1, 0], [-0.62, 0], Y_DROP);
-    dimH(10.05, 3.0, 10.05, 9.7, 'Panjang 6.7m', [1, 0], [0.68, 0], 0);
+    dimH(10.05, RW_Z1, 10.05, 9.7, 'Panjang 5.7m', [1, 0], [0.68, 0], 0);
     dimH(10.05, 9.7, 10.05, 12.2, 'Panjang 2.5m', [1, 0], [0.68, 0], Y_DROP);
     dimH(3.0, 12.75, 9.5, 12.75, 'Lebar 6.5m', [0, 1], [0, 0.38], Y_DROP);
 
@@ -2433,8 +1678,9 @@
     dimH(6.25, 10.05, 9.5, 10.05, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP);
     dimH(6.55, 9.7, 6.55, 10.2, 'Panjang 50cm', [1, 0], [0.62, 0], Y_DROP);
 
+    // Garis ukur vertikal
     dimV(0.0, 0.0, Y_DROP, H_LOW, 'Tinggi 3m', -0.40, 0);
-    dimV(11.0, 3.0, Y_DROP, H_LOW, 'Tinggi 3m', 0.45, 0);
+    dimV(RW_X1, RW_Z1, 0, H, 'Tinggi 3.5m', 0.45, 0);
     dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0);
     dimV(9.5, 9.7, 0, H_RIGHT_FRONT, `Tinggi ${H_RIGHT_FRONT.toFixed(2)}m`, 0.45, 0);
     dimV(3.0, 6.0, 0, H, 'Tinggi 3.5m', -0.45, 0);
@@ -2457,6 +1703,7 @@
       { name: 'Ruang santai', x: 4.625, z: 5.10, yaw: Math.PI / 2, floorY: 0 },
       { name: 'Dapur & Perkakas', x: 4.00, z: 1.50, yaw: 0, floorY: Y_DROP },
       { name: 'Area belakang', x: 7.125, z: 1.75, yaw: -Math.PI / 2, floorY: Y_DROP },
+      { name: 'Belakang kanan', x: 10.25, z: 2.75, yaw: -Math.PI / 2, floorY: Y_DROP },
       { name: 'Kamar mandi', x: 9.50, z: 0.75, yaw: -Math.PI / 2, floorY: Y_DROP }
     ];
 
@@ -2516,9 +1763,6 @@
       povNav.appendChild(btn);
     });
 
-    const btnPlafon = document.getElementById('c');
-    const btnKerangkaPlafon = document.getElementById('cf');
-
     let povMode = false;
     let activeRoom = -1;
     let povYaw = 0, povPitch = 0, povFov = 75;
@@ -2559,10 +1803,6 @@
         if (!lisplangs.visible) {
           lisplangs.visible = true;
           setToggleLabel(l, 'Lisplang', true);
-        }
-        if (!ceilingGroup.visible) {
-          ceilingGroup.visible = true;
-          setToggleLabel(btnPlafon, 'Plafon', true);
         }
       } else {
         activeRoom = -1;
@@ -2675,8 +1915,6 @@
     r.onclick = () => { roofs.visible = !roofs.visible; setToggleLabel(r, 'Asbes', roofs.visible); };
     l.onclick = () => { lisplangs.visible = !lisplangs.visible; setToggleLabel(l, 'Lisplang', lisplangs.visible); };
     k.onclick = () => { timberFrame.visible = !timberFrame.visible; setToggleLabel(k, 'Rangka Atap', timberFrame.visible); };
-    btnPlafon.onclick = () => { ceilingGroup.visible = !ceilingGroup.visible; setToggleLabel(btnPlafon, 'Plafon', ceilingGroup.visible); };
-    btnKerangkaPlafon.onclick = () => { ceilingFrameGroup.visible = !ceilingFrameGroup.visible; setToggleLabel(btnKerangkaPlafon, 'Kerangka Plafon', ceilingFrameGroup.visible); };
     m.onclick = () => { dims.visible = !dims.visible; setToggleLabel(m, 'Garis Ukur', dims.visible); };
     v.onclick = () => togglePOV();
 
