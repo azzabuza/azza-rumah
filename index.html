@@ -90,8 +90,12 @@
   <div id="povNav"></div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    // H_LOW = 2.9 agar dari lantai Y_DROP (-0.10) tinggi bersih dindingnya tepat 3.0m
+    // H_LOW = 2.9 agar dari lantai Y_DROP (-0.10) tinggi bersih dinding sayap kiri tepat 3.0m
     const T = THREE, H = 3.5, H_LOW = 2.9, H_TERAS = 3.0, Y_DROP = -0.10, TH = 0.15, hT = TH / 2;
+    const RW_X1 = 11.0; // Lebar bagian belakang kanan ukuran asli (x = 9.5 -> 11.0 = 1.5m)
+    const RW_Z0 = 0.0;
+    const RW_Z1 = 4.0;  // Panjang bagian belakang kanan 4 meter (z = 0.0 -> 4.0)
+
     const scene = new T.Scene();
     scene.background = new T.Color(0xf4f4f4);
 
@@ -149,7 +153,7 @@
       bcv.height = h;
       const bg = bcv.getContext('2d');
 
-      g.fillStyle = '#7e848c';
+      g.fillStyle = '#80868e';
       g.fillRect(0, 0, w, h);
 
       bg.fillStyle = '#808080';
@@ -161,53 +165,51 @@
         return seed / 4294967296;
       };
 
-      for (let i = 0; i < 6500; i++) {
+      // Tekstur serat semen halus dan merata
+      for (let i = 0; i < 6000; i++) {
         const x = rand() * w;
         const y = rand() * h;
-        const r = 0.6 + rand() * 1.8;
+        const r = 0.6 + rand() * 1.5;
         const light = rand() > 0.48;
-        g.fillStyle = light ? 'rgba(175, 182, 190, 0.14)' : 'rgba(55, 62, 70, 0.16)';
-        g.fillRect(x, y, r, r * (1 + rand() * 2.2));
+        g.fillStyle = light ? 'rgba(178, 185, 193, 0.12)' : 'rgba(58, 65, 73, 0.13)';
+        g.fillRect(x, y, r, r * (1 + rand() * 1.8));
 
-        bg.fillStyle = light ? 'rgba(195, 195, 195, 0.18)' : 'rgba(65, 65, 65, 0.18)';
-        bg.fillRect(x, y, r, r * 1.5);
+        bg.fillStyle = light ? 'rgba(192, 192, 192, 0.15)' : 'rgba(68, 68, 68, 0.15)';
+        bg.fillRect(x, y, r, r * 1.4);
       }
 
-      for (let i = 0; i < 220; i++) {
-        const x = rand() * w;
-        const y = rand() * h;
-        const len = 18 + rand() * 55;
-        g.fillStyle = rand() > 0.5 ? 'rgba(68, 75, 84, 0.10)' : 'rgba(165, 172, 180, 0.08)';
-        g.fillRect(x, y, 1.5, len);
-      }
-
-      const lapGrad = g.createLinearGradient(0, 0, 0, 14);
-      lapGrad.addColorStop(0, 'rgba(30, 35, 42, 0.52)');
-      lapGrad.addColorStop(0.35, 'rgba(55, 62, 70, 0.22)');
-      lapGrad.addColorStop(1, 'rgba(126, 132, 140, 0)');
+      // Garis sambungan tumpangan melintang (overlap antar lembar panjang 1.80m)
+      const lapGrad = g.createLinearGradient(0, 0, 0, 12);
+      lapGrad.addColorStop(0, 'rgba(34, 40, 48, 0.44)');
+      lapGrad.addColorStop(0.4, 'rgba(58, 65, 73, 0.18)');
+      lapGrad.addColorStop(1, 'rgba(128, 134, 142, 0)');
       g.fillStyle = lapGrad;
-      g.fillRect(0, 0, w, 14);
+      g.fillRect(0, 0, w, 12);
 
-      g.fillStyle = 'rgba(185, 192, 200, 0.28)';
-      g.fillRect(0, h - 3, w, 3);
+      g.fillStyle = 'rgba(188, 195, 203, 0.25)';
+      g.fillRect(0, h - 2, w, 2);
 
-      bg.fillStyle = '#303030';
-      bg.fillRect(0, 0, w, 5);
-      bg.fillStyle = '#c8c8c8';
-      bg.fillRect(0, h - 4, w, 4);
+      bg.fillStyle = '#363636';
+      bg.fillRect(0, 0, w, 4);
+      bg.fillStyle = '#c4c4c4';
+      bg.fillRect(0, h - 3, w, 3);
 
-      g.fillStyle = 'rgba(42, 48, 56, 0.36)';
-      g.fillRect(0, 0, 4, h);
-      g.fillStyle = 'rgba(180, 187, 195, 0.24)';
-      g.fillRect(w - 3, 0, 3, h);
+      // Garis sambungan samping antar lembar (lebar efektif 1.05m = 7 gelombang x 0.15m)
+      g.fillStyle = 'rgba(42, 48, 56, 0.34)';
+      g.fillRect(0, 0, 3, h);
+      g.fillStyle = 'rgba(184, 191, 199, 0.22)';
+      g.fillRect(w - 2, 0, 2, h);
 
-      bg.fillStyle = '#3c3c3c';
-      bg.fillRect(0, 0, 4, h);
+      bg.fillStyle = '#404040';
+      bg.fillRect(0, 0, 3, h);
 
-      g.fillStyle = 'rgba(50, 56, 64, 0.55)';
-      for (let px = 32; px < w; px += 96) {
+      // Titik paku asbes sejajar di puncak gelombang (7 gelombang per lebar 512px)
+      g.fillStyle = 'rgba(48, 54, 62, 0.52)';
+      const waveStepPx = w / 7;
+      for (let k = 0; k < 7; k++) {
+        const px = (k + 0.25) * waveStepPx;
         g.beginPath();
-        g.arc(px, 16, 2.6, 0, Math.PI * 2);
+        g.arc(px, 15, 2.3, 0, Math.PI * 2);
         g.fill();
       }
 
@@ -224,14 +226,14 @@
       const sheetMat = new T.MeshLambertMaterial({
         map,
         bumpMap,
-        bumpScale: 0.008,
+        bumpScale: 0.007,
         side: T.DoubleSide
       });
 
       const ridgeMat = new T.MeshLambertMaterial({
-        color: 0x737981,
+        color: 0x767c84,
         bumpMap,
-        bumpScale: 0.006,
+        bumpScale: 0.005,
         side: T.DoubleSide
       });
 
@@ -562,6 +564,10 @@
     const FRONT_DOOR_X0 = 6.25 + hT;
     const FRONT_DOOR_X1 = FRONT_DOOR_X0 + DOOR_OPEN_SPAN;
 
+    // Pintu bagian belakang kanan tepat di tengah dinding x = 9.5 -> 11.0 (tengah = 10.25m)
+    const RW_DOOR_X0 = 10.25 - DOOR_OPEN_SPAN / 2; // 9.79m
+    const RW_DOOR_X1 = 10.25 + DOOR_OPEN_SPAN / 2; // 10.71m
+
     function addDoorFrame(x1, z1, x2, z2, baseY = 0, opts = {}) {
       const hz = Math.abs(z1 - z2) < 1e-6;
       const clearH = opts.clearH || DOOR_CLEAR_H;
@@ -631,13 +637,13 @@
     }
 
     // =========================================================================
-    // KONSTANTA GEOMETRI ATAP UTAMA RATA & SAMA PANJANG (z = -0.4 -> 10.6) + TERAS TIANG 3M
+    // KONSTANTA GEOMETRI ATAP UTAMA, ATAP PELANA BELAKANG KANAN (4M) & TERAS
     // =========================================================================
     const MAIN_X0 = 3.0, MAIN_X1 = 9.5, MAIN_Z0 = 0.0, MAIN_Z1_LEFT = 10.2, MAIN_Z1_RIGHT = 9.7, MAIN_OV = 0.4;
-    const CENTER_WALL_X = 6.25; // tembok tengah
-    const BED_WALL_Z = 6.0;     // tembok batas antara kamar utama dan ruang tamu
-    const STEP_DROP = 0.0;      // tidak turun 40cm (disamakan sejajar penuh dengan atap kiri)
-    const CANOPY_Z_END = 12.6;  // ujung depan teras
+    const CENTER_WALL_X = 6.25;
+    const BED_WALL_Z = 6.0;
+    const STEP_DROP = 0.0;
+    const CANOPY_Z_END = 12.6;
 
     const MAIN_Z_MID = (MAIN_Z0 + MAIN_Z1_LEFT) / 2; // 5.10m
     const MAIN_HALF_SPAN = MAIN_Z1_LEFT - MAIN_Z_MID; // 5.10m
@@ -666,38 +672,42 @@
     const UP_SHEET_EAVE_Y = UP_SHEET_APEX_Y - MAIN_HALF_ROOF_Z * MAIN_SLOPE;
 
     // -------------------------------------------------------------------------
-    // 1) ATAP KANAN DEPAN / RUANG TAMU:
-    // Sejajar presisi 100% dan SAMA PANJANG dengan atap kiri hingga z = 10.6m
+    // 1) ATAP KANAN DEPAN / RUANG TAMU
     // -------------------------------------------------------------------------
     const DN_SLOPE = MAIN_SLOPE;
-    const COS_DN = COS_MAIN;
     const DN_RAFTER_HALF_V = MAIN_RAFTER_HALF_V;
-    const DN_PURLIN_V = MAIN_PURLIN_V;
-    const DN_USUK_V = MAIN_USUK_V;
-    const DN_SHEET_CLEAR = MAIN_SHEET_CLEAR;
-    const DN_STACK_V = STACK_V;
 
     const DN_RAFTER_Z6_CENTER_Y = (UP_RAFTER_PEAK_Y - (BED_WALL_Z - MAIN_Z_MID) * MAIN_SLOPE) - STEP_DROP;
-    const DN_RAFTER_Z6_BOT_Y = DN_RAFTER_Z6_CENTER_Y - DN_RAFTER_HALF_V;
     const DN_RAFTER_Z97_CENTER_Y = DN_RAFTER_Z6_CENTER_Y - (MAIN_Z1_RIGHT - BED_WALL_Z) * DN_SLOPE;
     const DN_RAFTER_Z97_BOT_Y = DN_RAFTER_Z97_CENTER_Y - DN_RAFTER_HALF_V;
 
-    // Tinggi ring balk dinding depan ruang tamu (z = 9.7) tepat menopang kaki kuda-kuda kanan (~3.67m)
     const H_RIGHT_FRONT = DN_RAFTER_Z97_BOT_Y;
 
-    // Ujung depan atap kanan disamakan persis dengan ujung depan atap kiri (z = 10.60m)
     const MAIN_FRONT_EAVE_Z = MAIN_Z1_LEFT + MAIN_OV; // 10.60m
-    const DN_RIGHT_EAVE_Z = MAIN_FRONT_EAVE_Z;
-    const DN_RIGHT_EAVE_Y = UP_SHEET_EAVE_Y;
     const DN_RAFTER_OV_Z = MAIN_FRONT_EAVE_Z;
     const DN_RAFTER_OV_Y = UP_RAFTER_OV_Y;
 
     // -------------------------------------------------------------------------
-    // 2) ATAP TERAS DEPAN DENGAN TIANG TEPAT 3.0M DARI LANTAI TERAS (Y_DROP = -0.10):
-    // Terpisah di bawah atap utama, menumpang di atas tiang depan setinggi 3.0m (y = 2.90m)
+    // 2) ATAP PELANA BAGIAN BELAKANG KANAN (x = 9.5 -> 11.0, z = 0.0 -> 4.0)
+    // Tinggi dinding H = 3.5m & sudut kemiringan sama dengan induk rumah (MAIN_SLOPE)
     // -------------------------------------------------------------------------
-    const TERAS_FRONT_Y = Y_DROP + H_TERAS; // tepat 3.0m dari lantai teras (-0.10 + 3.00 = 2.90m)
-    const RIGHT_TERAS_SLOPE = 0.14; // kemiringan landai atap teras (~8 derajat)
+    const RW_Z_MID = (RW_Z0 + RW_Z1) / 2; // 2.00m
+    const RW_HALF_SPAN = RW_Z1 - RW_Z_MID; // 2.00m
+    const RW_EAVE_BACK_Z = RW_Z0 - MAIN_OV; // -0.40m
+    const RW_EAVE_FRONT_Z = RW_Z1 + MAIN_OV; // 4.40m
+    const RW_X_EAVE = RW_X1 + MAIN_OV; // 11.40m
+
+    const RW_RAFTER_WALL_Y = H + MAIN_RAFTER_HALF_V;
+    const RW_RAFTER_PEAK_Y = RW_RAFTER_WALL_Y + RW_HALF_SPAN * MAIN_SLOPE;
+    const RW_RAFTER_OV_Y = RW_RAFTER_WALL_Y - MAIN_OV * MAIN_SLOPE;
+    const RW_SHEET_APEX_Y = RW_RAFTER_PEAK_Y + STACK_V;
+    const RW_SHEET_EAVE_Y = RW_RAFTER_OV_Y + STACK_V;
+
+    // -------------------------------------------------------------------------
+    // 3) ATAP TERAS DEPAN DENGAN TIANG TEPAT 3.0M DARI LANTAI TERAS (Y_DROP = -0.10)
+    // -------------------------------------------------------------------------
+    const TERAS_FRONT_Y = Y_DROP + H_TERAS;
+    const RIGHT_TERAS_SLOPE = 0.14;
     const COS_R_TERAS = 1 / Math.hypot(1, RIGHT_TERAS_SLOPE);
     const R_TERAS_SHEET_CLEAR = 0.028 / COS_R_TERAS;
     const R_TERAS_PURLIN_H = 0.08;
@@ -706,12 +716,11 @@
     const R_TERAS_RAFTER_DROP = R_TERAS_SHEET_CLEAR + (R_TERAS_PURLIN_H + R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
     const R_TERAS_RAFTER_HALF_V = (R_TERAS_RAFTER_H * 0.5) / COS_R_TERAS;
 
-    // Tinggi lembaran asbes teras di z = 12.2 tepat menumpang di atas balok cor & kasau teras
     const TERAS_SHEET_Z122_Y = TERAS_FRONT_Y + R_TERAS_RAFTER_HALF_V + R_TERAS_RAFTER_DROP;
     const DN_TERAS_Z97_Y = TERAS_SHEET_Z122_Y + (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE;
     const CANOPY_Y_END = TERAS_SHEET_Z122_Y - (CANOPY_Z_END - 12.2) * RIGHT_TERAS_SLOPE;
 
-    // 3) Atap Sayap Kiri & Sayap Kanan
+    // 4) Atap Sayap Kiri (Dapur & Perkakas)
     const WING_SLOPE = 1.32 / 3.8;
     const COS_WING = 1 / Math.hypot(1, WING_SLOPE);
     const WING_SHEET_CLEAR = 0.028 / COS_WING;
@@ -722,12 +731,10 @@
     const H_WING_FRONT = (H_LOW + 1.32 - WING_RAFTER_DROP) - 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
     const H_WING_BACK = (H_LOW - WING_RAFTER_DROP) + 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
 
-    // 4) Kanopi Teras Kiri (z = 10.2 -> 12.6) sejajar dengan Teras Kanan (tiang 3m):
+    // 5) Kanopi Teras Kiri (z = 10.2 -> 12.6)
     const CANOPY_Z_START = MAIN_Z1_LEFT; // 10.2
     const CANOPY_SLOPE = RIGHT_TERAS_SLOPE;
     const CANOPY_Y_START = DN_TERAS_Z97_Y - (CANOPY_Z_START - MAIN_Z1_RIGHT) * CANOPY_SLOPE;
-    const COS_CANOPY = COS_R_TERAS;
-    const CANOPY_SHEET_CLEAR = R_TERAS_SHEET_CLEAR;
     const CANOPY_PURLIN_H = R_TERAS_PURLIN_H;
     const CANOPY_PURLIN_DROP = R_TERAS_PURLIN_DROP;
     const CANOPY_RAFTER_H = R_TERAS_RAFTER_H;
@@ -736,7 +743,8 @@
     // =========================================================================
     // 1. PONDASI & PELAT LANTAI
     // =========================================================================
-    floorSlab(-hT, -0.35, -hT, 11.0 + hT, Y_DROP, 3.0 + hT);
+    floorSlab(-hT, -0.35, -hT, 9.5, Y_DROP, 3.0 + hT);
+    floorSlab(9.5, -0.35, -hT, RW_X1 + hT, Y_DROP, RW_Z1 + hT);
 
     floorSlab(3.0 - hT + 0.002, -0.35, 3.0, 6.25, 0, 10.2 + hT - 0.002);
     floorSlab(6.25, -0.35, 3.0, 9.5 + hT - 0.002, 0, 9.7 + hT - 0.002);
@@ -748,23 +756,27 @@
     floorSlab(6.25, -0.35, 9.7 + hT, 9.5 + hT, Y_DROP, 12.2);
 
     // =========================================================================
-    // 2. DINDING DAPUR, PERKAKAS & KAMAR MANDI
+    // 2. DINDING DAPUR, PERKAKAS, KAMAR MANDI & RUANG BELAKANG KANAN (4M)
     // =========================================================================
+    // Sayap kiri (Dapur & Perkakas)
     W(0, 0, 3.0, 0, [], H_WING_BACK, Y_DROP);
     W(0, 0, 0, 3.0, [], H_WING_BACK, Y_DROP);
     W(0, 3.0, 1.84 - hT, 3.0, [], H_WING_FRONT, Y_DROP);
     W(2.76 + hT, 3.0, 3.0, 3.0, [], H_WING_FRONT, Y_DROP);
 
+    // Dinding pembatas area belakang dengan bangunan utama
     W(3.0, 0, 9.5, 0, [], H, Y_DROP);
     W(3.0, 3.0, 9.5, 3.0, [], H, Y_DROP);
 
-    W(9.5, 0, 11.0, 0, [], H_WING_BACK, Y_DROP);
-    W(11.0, 0, 11.0, 3.0, [], H_WING_BACK, Y_DROP);
-    W(9.5, 3.0, 9.74 - hT, 3.0, [], H_WING_FRONT, Y_DROP);
-    W(10.66 + hT, 3.0, 11.0, 3.0, [], H_WING_FRONT, Y_DROP);
+    // Bagian belakang sebelah kanan (lebar asli x = 9.5 -> 11.0, panjang z = 0.0 -> 4.0, pintu tepat di tengah)
+    W(9.5, 0, RW_X1, 0, [], H, Y_DROP);
+    W(RW_X1, 0, RW_X1, RW_Z1, [], H, Y_DROP);
+    W(9.5, RW_Z1, RW_DOOR_X0 - hT, RW_Z1, [], H, Y_DROP);
+    W(RW_DOOR_X1 + hT, RW_Z1, RW_X1, RW_Z1, [], H, Y_DROP);
 
+    // Dinding sekat kamar mandi (z = 1.5)
     W(8.0, 1.5, 9.5, 1.5, [], H, Y_DROP);
-    W(9.5, 1.5, 11.0, 1.5, [], H_LOW, Y_DROP);
+    W(9.5, 1.5, RW_X1, 1.5, [], H, Y_DROP);
 
     const BATH_DOOR_Z0 = hT;
     const BATH_DOOR_Z1 = BATH_DOOR_Z0 + BATH_OPEN_SPAN;
@@ -774,7 +786,8 @@
     // 3. DINDING BANGUNAN UTAMA & JENDELA
     // =========================================================================
     W(3.0, RELAX_DOOR_Z1 + hT, 3.0, 10.2, [[4.95, 5.45, 0.88, 2.08], [5.65, 6.15, 0.88, 2.08]], H, Y_DROP, false, -1);
-    W(9.5, 3.0, 9.5, 6.0, [[3.90, 4.40, 0.88, 2.08], [4.60, 5.10, 0.88, 2.08]], H, Y_DROP, false, 1);
+    // Dinding kamar tidur utama (x = 9.5, z = 3.0 -> 6.0): 2 jendela kamar di luar batas extension 4m
+    W(9.5, 3.0, 9.5, 6.0, [[4.55, 5.05, 0.88, 2.08], [5.25, 5.75, 0.88, 2.08]], H, Y_DROP, false, 1);
     W(9.5, 6.0, 9.5, 9.7, [], H_RIGHT_FRONT, Y_DROP, false, 1);
 
     const MAIN_BED_DOOR_Z1 = 6.0 - hT;
@@ -803,8 +816,8 @@
     W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
     W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], H_WING_FRONT, Y_DROP + DOOR_VENT_Y1, true);
 
-    W(9.74 + hT, 3.0, 10.66 - hT, 3.0, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
-    W(9.74 + hT, 3.0, 10.66 - hT, 3.0, [], H_WING_FRONT, Y_DROP + DOOR_VENT_Y1, true);
+    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
+    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], H, Y_DROP + DOOR_VENT_Y1, true);
 
     W(8.0, BATH_DOOR_Z0 + hT, 8.0, BATH_DOOR_Z1 - hT, [], H, Y_DROP + BATH_DOOR_CLEAR_H + BATH_JAMB_T, true);
 
@@ -828,13 +841,15 @@
 
     [
       [0 + hT, 0 + hT, Y_DROP, H_WING_BACK], [0 + hT, 3.0 - hT, Y_DROP, H_WING_FRONT],
-      [8.0 - hT, 0 + hT, Y_DROP, H], [8.0 - hT, 1.5 + hT, Y_DROP, H], [11.0 - hT, 3.0 - hT, Y_DROP, H_WING_FRONT], [11.0 - hT, 1.5 + hT, Y_DROP, H_LOW],
-      [8.0 + hT, 0 + hT, Y_DROP, H], [11.0 - hT, 0 + hT, Y_DROP, H_WING_BACK], [8.0 + hT, 1.5 - hT, Y_DROP, H], [11.0 - hT, 1.5 - hT, Y_DROP, H_LOW],
+      [8.0 - hT, 0 + hT, Y_DROP, H], [8.0 - hT, 1.5 + hT, Y_DROP, H],
+      [8.0 + hT, 0 + hT, Y_DROP, H], [RW_X1 - hT, 0 + hT, Y_DROP, H], [8.0 + hT, 1.5 - hT, Y_DROP, H], [RW_X1 - hT, 1.5 - hT, Y_DROP, H],
+      [9.5 + hT, 1.5 + hT, Y_DROP, H], [RW_X1 - hT, 1.5 + hT, Y_DROP, H], [9.5 + hT, RW_Z1 - hT, Y_DROP, H], [RW_X1 - hT, RW_Z1 - hT, Y_DROP, H],
       [3.0 + hT, 3.0 + hT, 0, H], [6.25 - hT, 3.0 + hT, 0, H], [3.0 + hT, 7.2 - hT, 0, H], [6.25 - hT, 7.2 - hT, 0, H],
       [6.25 + hT, 3.0 + hT, 0, H], [9.5 - hT, 3.0 + hT, 0, H], [6.25 + hT, 6.0 - hT, 0, H], [9.5 - hT, 6.0 - hT, 0, H],
       [3.0 + hT, 7.2 + hT, 0, H], [6.25 - hT, 7.2 + hT, 0, H], [3.0 + hT, 10.2 - hT, 0, H], [6.25 - hT, 10.2 - hT, 0, H],
       [6.25 + hT, 6.0 + hT, 0, H], [9.5 - hT, 6.0 + hT, 0, H], [6.25 + hT, 9.7 - hT, 0, H_RIGHT_FRONT], [9.5 - hT, 9.7 - hT, 0, H_RIGHT_FRONT],
-      [-hT, -hT, Y_DROP, H_WING_BACK], [-hT, 3.0 + hT, Y_DROP, H_WING_FRONT], [11.0 + hT, -hT, Y_DROP, H_WING_BACK], [11.0 + hT, 3.0 + hT, Y_DROP, H_WING_FRONT],
+      [-hT, -hT, Y_DROP, H_WING_BACK], [-hT, 3.0 + hT, Y_DROP, H_WING_FRONT], [RW_X1 + hT, -hT, Y_DROP, H], [RW_X1 + hT, RW_Z1 + hT, Y_DROP, H],
+      [9.5 + hT, RW_Z1 + hT, Y_DROP, H],
       [3.0 - hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT], [9.5 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT]
     ].forEach(([cx, cz, botY, topY]) => cornerLine(cx, cz, botY, topY));
 
@@ -893,13 +908,12 @@
       segLine(x1, yBot0, z0, x1, yBot1, z1);
     }
 
-    // Balok cor miring penopang atap teras di sebelah KIRI, TENGAH, dan KANAN (dari tiang depan 3m ke dinding rumah)
     addSlopedTerasBeam(3.0 - hT, 10.2, 12.2, CANOPY_SLOPE);
     addSlopedTerasBeam(6.25 - hT, 9.7, 12.2, RIGHT_TERAS_SLOPE);
     addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
 
     // =========================================================================
-    // 5B. DINDING GUNUNGAN / GEWEL KIRI & KANAN SEJAJAR RATA
+    // 5B. DINDING GUNUNGAN / GEWEL INDUK RUMAH & BAGIAN BELAKANG KANAN (4M)
     // =========================================================================
     (function buildWallGables() {
       const z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT;
@@ -909,7 +923,7 @@
       const yLeftEdgeOffset = Math.max(0.01, (UP_RAFTER_WALL_Y - MAIN_RAFTER_HALF_V) - H);
       const yLeftPeakOffset = (UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
 
-      // 1. Gunungan dinding kiri luar (x = 3.0)
+      // 1. Gunungan dinding kiri luar induk rumah (x = 3.0)
       const leftGableShape = new T.Shape();
       leftGableShape.moveTo(-halfWallZ, 0);
       leftGableShape.lineTo(halfWallZ, 0);
@@ -932,7 +946,7 @@
         segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yLeftEdgeOffset, z1Left);
       });
 
-      // 2. Gunungan dinding kanan luar (x = 9.5) — sejajar utuh dengan kemiringan atap kiri sampai z = 9.7
+      // 2. Gunungan dinding kanan luar induk rumah (x = 9.5)
       const yRightFrontOffset = Math.max(0.01, H_RIGHT_FRONT - H);
 
       const rightGableShape = new T.Shape();
@@ -957,7 +971,31 @@
         segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H_RIGHT_FRONT, z1Right);
       });
 
-      // 5. Gunungan sayap kiri & sayap kanan
+      // 3. Gunungan pelana sisi luar kanan bagian belakang (x = 11.0, z = 0.0 -> 4.0)
+      const rwPeakOffset = (RW_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
+      const rwGableShape = new T.Shape();
+      rwGableShape.moveTo(-RW_Z0, 0);
+      rwGableShape.lineTo(-RW_Z1, 0);
+      rwGableShape.lineTo(-RW_Z1, yLeftEdgeOffset);
+      rwGableShape.lineTo(-RW_Z_MID, rwPeakOffset);
+      rwGableShape.lineTo(-RW_Z0, yLeftEdgeOffset);
+      rwGableShape.closePath();
+
+      const rwGableGeo = new T.ExtrudeGeometry(rwGableShape, {
+        depth: TH - 0.0004,
+        bevelEnabled: false
+      });
+      const rwGableMesh = new T.Mesh(rwGableGeo, wallM);
+      rwGableMesh.rotation.y = Math.PI / 2;
+      rwGableMesh.position.set(RW_X1 - hT + 0.0002, H - 0.001, 0);
+      scene.add(rwGableMesh);
+
+      [RW_X1 - hT, RW_X1 + hT].forEach(xEdge => {
+        segLine(xEdge, H + yLeftEdgeOffset, RW_Z0, xEdge, H + rwPeakOffset, RW_Z_MID);
+        segLine(xEdge, H + rwPeakOffset, RW_Z_MID, xEdge, H + yLeftEdgeOffset, RW_Z1);
+      });
+
+      // 4. Gunungan sayap kiri (x = 0.0) & pengisi atas di x = 3.0
       const yFrontOffset = H_WING_FRONT - H_WING_BACK;
 
       const wShape = new T.Shape();
@@ -971,19 +1009,17 @@
         bevelEnabled: false
       });
 
-      [0.0, 11.0].forEach(wx => {
-        const wMesh = new T.Mesh(wGeo, wallM);
-        wMesh.rotation.y = Math.PI / 2;
-        wMesh.position.set(wx - hT + 0.0002, H_WING_BACK - 0.001, 0);
-        scene.add(wMesh);
+      const wMesh = new T.Mesh(wGeo, wallM);
+      wMesh.rotation.y = Math.PI / 2;
+      wMesh.position.set(0.0 - hT + 0.0002, H_WING_BACK - 0.001, 0);
+      scene.add(wMesh);
 
-        const xL = wx - hT, xR = wx + hT;
-        const yB = H_WING_BACK;
-        const yF = H_WING_BACK + Math.max(0.01, yFrontOffset);
-        [xL, xR].forEach(xEdge => {
-          segLine(xEdge, H_WING_BACK, 3.0, xEdge, yF, 3.0);
-          segLine(xEdge, yB, 0, xEdge, yF, 3.0);
-        });
+      const xL = 0.0 - hT, xR = 0.0 + hT;
+      const yB = H_WING_BACK;
+      const yF = H_WING_BACK + Math.max(0.01, yFrontOffset);
+      [xL, xR].forEach(xEdge => {
+        segLine(xEdge, H_WING_BACK, 3.0, xEdge, yF, 3.0);
+        segLine(xEdge, yB, 0, xEdge, yF, 3.0);
       });
 
       const zMeet = 3.0 - (H_WING_FRONT - H) / WING_SLOPE;
@@ -998,17 +1034,14 @@
         bevelEnabled: false
       });
 
-      [3.0, 9.5].forEach(wx => {
-        const fMesh = new T.Mesh(topFillerGeo, wallM);
-        fMesh.rotation.y = Math.PI / 2;
-        fMesh.position.set(wx - hT + 0.0002, H - 0.001, 0);
-        scene.add(fMesh);
+      const fMesh = new T.Mesh(topFillerGeo, wallM);
+      fMesh.rotation.y = Math.PI / 2;
+      fMesh.position.set(3.0 - hT + 0.0002, H - 0.001, 0);
+      scene.add(fMesh);
 
-        const xL = wx - hT, xR = wx + hT;
-        [xL, xR].forEach(xEdge => {
-          segLine(xEdge, H, zMeet, xEdge, H_WING_FRONT, 3.0);
-          segLine(xEdge, H, 3.0, xEdge, H_WING_FRONT, 3.0);
-        });
+      [3.0 - hT, 3.0 + hT].forEach(xEdge => {
+        segLine(xEdge, H, zMeet, xEdge, H_WING_FRONT, 3.0);
+        segLine(xEdge, H, 3.0, xEdge, H_WING_FRONT, 3.0);
       });
     })();
 
@@ -1018,8 +1051,8 @@
     addDoorFrame(1.84, 3.0, 2.76, 3.0, Y_DROP);
     D(2.70, 3.0, DOOR_CLEAR_W, -150, Y_DROP);
 
-    addDoorFrame(9.74, 3.0, 10.66, 3.0, Y_DROP);
-    D(10.60, 3.0, DOOR_CLEAR_W, -150, Y_DROP);
+    addDoorFrame(RW_DOOR_X0, RW_Z1, RW_DOOR_X1, RW_Z1, Y_DROP);
+    D(RW_DOOR_X1 - JAMB_T, RW_Z1, DOOR_CLEAR_W, -150, Y_DROP);
 
     addDoorFrame(8.0, BATH_DOOR_Z0, 8.0, BATH_DOOR_Z1, Y_DROP, {
       clearH: BATH_DOOR_CLEAR_H,
@@ -1046,7 +1079,7 @@
     D(FRONT_DOOR_X0 + JAMB_T, 9.7, DOOR_CLEAR_W, -32, 0);
 
     // =========================================================================
-    // 7. RANGKA ATAP KAYU UTUH & SAMA PANJANG + TERAS TERPISAH (TIANG 3M)
+    // 7. RANGKA ATAP KAYU UTUH & RANGKA PELANA BELAKANG KANAN (4M)
     // =========================================================================
     const timberFrame = new T.Group();
     scene.add(timberFrame);
@@ -1071,7 +1104,6 @@
         woodBeam([tx, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid + 0.05], [tx, strutTopY, zMid + strutZ], 0.07, 0.09, timberMainM);
       }
 
-      // Kuda-kuda kanan (x = 7.875) menerus lurus sama panjang dengan kiri sampai z = 10.60
       const txRight = 7.875;
       woodBeam([txRight, MAIN_TIE_Y, z0 - hT], [txRight, MAIN_TIE_Y, z1Right + hT], 0.08, MAIN_TIE_H, timberMainM);
       woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid], [txRight, UP_RAFTER_PEAK_Y - 0.03, zMid], 0.10, 0.10, timberMainM, timberFrame, [0, 0, 1]);
@@ -1084,26 +1116,28 @@
       woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid - 0.05], [txRight, strutTopYRight, zMid - strutZRight], 0.07, 0.09, timberMainM);
       woodBeam([txRight, MAIN_TIE_Y + MAIN_TIE_H * 0.5, zMid + 0.05], [txRight, strutTopYRight, zMid + strutZRight], 0.07, 0.09, timberMainM);
 
-      // Balok Nok (x = 2.6 s/d 9.9, di puncak z = 5.10)
+      // Balok Nok Utama (x = 2.6 s/d 9.9, di puncak z = 5.10)
       const ridgeCenterY = UP_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + 0.04;
       woodBeam([x0 - ov, ridgeCenterY, zMid], [x1 + ov, ridgeCenterY, zMid], 0.07, 0.12, timberPurlinM);
 
-      // Gording Belakang (z < 5.10)
+      // Gording Belakang Utama
       const upPurlinOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V * 0.5;
       const backPurlinOffsets = [1.05, 2.10, 3.15, 4.20, 5.05];
       for (const dzOff of backPurlinOffsets) {
+        const pz = zMid - dzOff;
         const py = UP_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
-        woodBeam([x0 - ov, py, zMid - dzOff], [x1 + ov, py, zMid - dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+        const pxEnd = pz >= RW_Z_MID ? (x1 + ov) : x1;
+        woodBeam([x0 - ov, py, pz], [pxEnd, py, pz], 0.06, MAIN_PURLIN_H, timberPurlinM);
       }
 
-      // Gording Depan Menerus Penuh Kiri-Kanan sampai ujung z = 10.55
+      // Gording Depan Utama
       const frontFullPurlinOffsets = [0.85, 1.90, 2.95, 4.00, 4.95, 5.45];
       for (const dzOff of frontFullPurlinOffsets) {
         const py = UP_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
         woodBeam([x0 - ov, py, zMid + dzOff], [x1 + ov, py, zMid + dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
       }
 
-      // Usuk / Kasau Atap Utama (menerus utuh dan sama panjang dari puncak ke z = 10.60 di kiri & kanan)
+      // Usuk / Kasau Atap Utama
       const upUsukOffset = MAIN_RAFTER_HALF_V + MAIN_PURLIN_V + MAIN_USUK_V * 0.5;
       const upUsukPeakY = UP_RAFTER_PEAK_Y + upUsukOffset;
       const upUsukOvY = UP_RAFTER_OV_Y + upUsukOffset;
@@ -1111,12 +1145,50 @@
       const usukCount = 12;
       for (let i = 0; i < usukCount; i++) {
         const ux = (x0 - 0.25) + i * ((x1 - x0 + 0.50) / (usukCount - 1));
-        woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, z0 - ov], 0.045, MAIN_USUK_H, timberMainM);
+        if (ux <= x1) {
+          woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, z0 - ov], 0.045, MAIN_USUK_H, timberMainM);
+        }
         woodBeam([ux, upUsukPeakY, zMid], [ux, upUsukOvY, MAIN_FRONT_EAVE_Z], 0.045, MAIN_USUK_H, timberMainM);
       }
 
       // ---------------------------------------------------------------------
-      // 7.2 Rangka Atap Sayap Kiri & Sayap Kanan
+      // 7.1B KUDA-KUDA & RANGKA ATAP PELANA BAGIAN BELAKANG KANAN (4M: z = 0.0 -> 4.0)
+      // ---------------------------------------------------------------------
+      const txRw = (x1 + RW_X1) / 2; // 10.25
+      woodBeam([txRw, MAIN_TIE_Y, RW_Z0 - hT], [txRw, MAIN_TIE_Y, RW_Z1 + hT], 0.08, MAIN_TIE_H, timberMainM);
+      woodBeam([txRw, MAIN_TIE_Y + MAIN_TIE_H * 0.5, RW_Z_MID], [txRw, RW_RAFTER_PEAK_Y - 0.03, RW_Z_MID], 0.10, 0.10, timberMainM, timberFrame, [0, 0, 1]);
+      woodBeam([txRw, RW_RAFTER_PEAK_Y, RW_Z_MID], [txRw, RW_RAFTER_OV_Y, RW_EAVE_BACK_Z], 0.08, MAIN_RAFTER_H, timberMainM);
+      woodBeam([txRw, RW_RAFTER_PEAK_Y, RW_Z_MID], [txRw, RW_RAFTER_OV_Y, RW_EAVE_FRONT_Z], 0.08, MAIN_RAFTER_H, timberMainM);
+
+      const rwStrutZ = 1.00;
+      const rwStrutTopY = RW_RAFTER_PEAK_Y - rwStrutZ * MAIN_SLOPE - 0.02;
+      woodBeam([txRw, MAIN_TIE_Y + MAIN_TIE_H * 0.5, RW_Z_MID - 0.05], [txRw, rwStrutTopY, RW_Z_MID - rwStrutZ], 0.07, 0.09, timberMainM);
+      woodBeam([txRw, MAIN_TIE_Y + MAIN_TIE_H * 0.5, RW_Z_MID + 0.05], [txRw, rwStrutTopY, RW_Z_MID + rwStrutZ], 0.07, 0.09, timberMainM);
+
+      // Balok Nok Pelana Belakang Kanan (z = 2.00, x = 9.50 -> 11.40)
+      const rwRidgeCenterY = RW_RAFTER_PEAK_Y + MAIN_RAFTER_HALF_V + 0.04;
+      woodBeam([x1, rwRidgeCenterY, RW_Z_MID], [RW_X_EAVE, rwRidgeCenterY, RW_Z_MID], 0.07, 0.12, timberPurlinM);
+
+      // Gording Pelana Belakang Kanan (x = 9.50 -> 11.40)
+      const rwPurlinOffsets = [0.78, 1.55, 2.32];
+      for (const dzOff of rwPurlinOffsets) {
+        const py = RW_RAFTER_PEAK_Y - dzOff * MAIN_SLOPE + upPurlinOffset;
+        woodBeam([x1, py, RW_Z_MID - dzOff], [RW_X_EAVE, py, RW_Z_MID - dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+        woodBeam([x1, py, RW_Z_MID + dzOff], [RW_X_EAVE, py, RW_Z_MID + dzOff], 0.06, MAIN_PURLIN_H, timberPurlinM);
+      }
+
+      // Usuk / Kasau Pelana Belakang Kanan (z = 2.00 -> -0.40 dan z = 2.00 -> 4.40)
+      const rwUsukPeakY = RW_RAFTER_PEAK_Y + upUsukOffset;
+      const rwUsukOvY = RW_RAFTER_OV_Y + upUsukOffset;
+      const rwUsukCount = 4;
+      for (let i = 0; i < rwUsukCount; i++) {
+        const ux = (x1 + 0.25) + i * ((RW_X1 + 0.25 - (x1 + 0.25)) / (rwUsukCount - 1));
+        woodBeam([ux, rwUsukPeakY, RW_Z_MID], [ux, rwUsukOvY, RW_EAVE_BACK_Z], 0.045, MAIN_USUK_H, timberMainM);
+        woodBeam([ux, rwUsukPeakY, RW_Z_MID], [ux, rwUsukOvY, RW_EAVE_FRONT_Z], 0.045, MAIN_USUK_H, timberMainM);
+      }
+
+      // ---------------------------------------------------------------------
+      // 7.2 Rangka Atap Sayap Kiri (Dapur & Perkakas)
       // ---------------------------------------------------------------------
       const wingPurlinDrop = WING_SHEET_CLEAR + (WING_PURLIN_H * 0.5) / COS_WING;
       const wingRafterDrop = WING_RAFTER_DROP;
@@ -1136,7 +1208,6 @@
         }
       }
       buildWingTimber(-0.4, 3.0 - hT, H_LOW, [0.35, 0.95, 1.55, 2.15, 2.75]);
-      buildWingTimber(9.5 + hT, 11.4, H_LOW, [9.75, 10.30, 10.85]);
 
       // ---------------------------------------------------------------------
       // 7.3 Rangka Teras Kiri (z = 10.2 -> 12.6) & Teras Kanan (z = 9.7 -> 12.6)
@@ -1144,7 +1215,6 @@
       const terasX0 = x0 - ov;
       const terasX1 = x1 + ov;
 
-      // Kasau Teras Kiri (z = 10.2 -> 12.6)
       const leftCanopyXs = [3.00, 3.65, 4.30, 4.95, 5.60];
       for (const rx of leftCanopyXs) {
         woodBeam(
@@ -1154,7 +1224,6 @@
         );
       }
 
-      // Kasau Sambungan Tengah (x = 6.25) & Teras Kanan (z = 9.7 -> 12.6)
       const rightCanopyXs = [CENTER_WALL_X, 6.90, 7.55, 8.20, 8.85, 9.50];
       for (const rx of rightCanopyXs) {
         woodBeam(
@@ -1164,12 +1233,9 @@
         );
       }
 
-      // Gording Teras:
-      // - Gording paling belakang (z = 9.85) khusus bentang kanan sebelum dinding kamar tidur tamu (z = 10.2)
       const pyZ985 = DN_TERAS_Z97_Y - (9.85 - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
       woodBeam([CENTER_WALL_X + hT, pyZ985, 9.85], [terasX1, pyZ985, 9.85], 0.055, R_TERAS_PURLIN_H, timberPurlinM);
 
-      // - Gording depan (z = 10.75, 11.65, 12.50) menerus penuh dari ujung kiri (2.6) ke ujung kanan (9.9)
       const fullCanopyPurlinsZ = [10.75, 11.65, 12.50];
       for (const pz of fullCanopyPurlinsZ) {
         const py = DN_TERAS_Z97_Y - (pz - z1Right) * RIGHT_TERAS_SLOPE - R_TERAS_PURLIN_DROP;
@@ -1178,7 +1244,7 @@
     })();
 
     // =========================================================================
-    // 7B. LISPLANG / PAPAN FASIA DI SELURUH TEPI ATAP (AGAR TAMPILAN LEBIH RAPI)
+    // 7B. LISPLANG / PAPAN FASIA DI SELURUH TEPI ATAP
     // =========================================================================
     const lisplangs = new T.Group();
     scene.add(lisplangs);
@@ -1188,10 +1254,8 @@
       const z1 = outDirZ > 0 ? zFace : zFace + thick;
       const yBot = yTop - height;
 
-      // Papan utama lisplang
       box(xMin, yBot, z0, xMax, yTop, z1, lisplangM, 1, lisplangs, lisplangEdgeM);
 
-      // List profil tipis di bagian bawah & atas lisplang sebagai aksen rapi
       const trimOut = 0.008;
       const tz0 = outDirZ > 0 ? z0 : z0 - trimOut;
       const tz1 = outDirZ > 0 ? z1 + trimOut : z1;
@@ -1204,7 +1268,6 @@
       const len = Math.hypot(dz, dy);
       if (len < 0.01) return;
 
-      // Vektor normal ke bawah tegak lurus kemiringan atap
       const signZ = dz >= 0 ? 1 : -1;
       const nx = 0;
       const ny = -Math.abs(dz) / len;
@@ -1217,7 +1280,6 @@
       const p1 = [xCenter, yEnd + ny * halfH, zEnd + nz * halfH];
       woodBeam(p0, p1, thick, height, lisplangM, lisplangs, [-nx, -ny, -nz], lisplangEdgeM);
 
-      // List profil tipis sepanjang tepi bawah lisplang miring
       const trimH = 0.032;
       const trimThick = thick + 0.008;
       const xTrimCenter = xFace + outDirX * (trimThick * 0.5);
@@ -1232,61 +1294,64 @@
       const mainXMax = MAIN_X1 + MAIN_OV; // 9.90
       const mainZBack = MAIN_Z0 - MAIN_OV; // -0.40
       const mainZFront = MAIN_FRONT_EAVE_Z; // 10.60
+      const rwXMax = RW_X_EAVE; // 11.40
       const boardT = 0.026;
 
-      // 1. Lisplang horizontal depan & belakang atap utama (menutup ujung kasau/usuk)
+      // 1. Lisplang horizontal depan atap utama & belakang menyatu rata dari x = 2.60 s/d x = 11.40
       const mainEaveTopY = UP_SHEET_EAVE_Y - 0.006;
       addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
-      addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
+      addHorizontalLisplang(mainXMin - boardT, rwXMax + boardT, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
 
       // 2. Lisplang miring sisi kiri (x = 2.60) & kanan (x = 9.90) atap utama
       const mainPeakTopY = UP_SHEET_APEX_Y - 0.004;
+      const rwPeakTopY = RW_SHEET_APEX_Y - 0.004;
       addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, -1);
       addSlopedSideLisplang(mainXMin, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, -1);
       addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZFront + boardT, mainEaveTopY, 0.23, boardT, 1);
-      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(mainXMax, MAIN_Z_MID, mainPeakTopY, RW_Z_MID, rwPeakTopY, 0.23, boardT, 1);
+
+      // 2B. Lisplang atap pelana bagian belakang kanan (x = 9.50 -> 11.40, z = -0.40 -> 4.40)
+      addHorizontalLisplang(MAIN_X1, rwXMax + boardT, RW_EAVE_FRONT_Z + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(rwXMax, RW_Z_MID, rwPeakTopY, RW_EAVE_FRONT_Z + boardT, mainEaveTopY, 0.23, boardT, 1);
+      addSlopedSideLisplang(rwXMax, RW_Z_MID, rwPeakTopY, mainZBack - boardT, mainEaveTopY, 0.23, boardT, 1);
 
       // 3. Lisplang atap teras depan (z = 12.60) & sisi miring kiri-kanan teras
       const terasFrontTopY = CANOPY_Y_END - 0.006;
       addHorizontalLisplang(mainXMin - boardT, mainXMax + boardT, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
-
-      // Sisi miring kiri teras (x = 2.60, dari z = 10.2 -> 12.6)
       addSlopedSideLisplang(mainXMin, CANOPY_Z_START, CANOPY_Y_START - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, -1);
-
-      // Sisi miring kanan teras (x = 9.90, dari z = 9.7 -> 12.6)
       addSlopedSideLisplang(mainXMax, MAIN_Z1_RIGHT, DN_TERAS_Z97_Y - 0.006, CANOPY_Z_END + boardT, terasFrontTopY, 0.20, boardT, 1);
 
-      // 4. Lisplang atap sayap kiri (dapur/perkakas) & sayap kanan (kamar mandi)
+      // 4. Lisplang atap sayap kiri (dapur/perkakas)
       const wingFrontTopY = H_LOW + 1.32 - 0.006;
       const wingBackTopY = H_LOW - 0.006;
 
-      // Sayap Kiri (x = -0.40 s/d 3.0 - hT)
       const lwX0 = -0.40;
       const lwX1 = 3.0 - hT;
       addHorizontalLisplang(lwX0 - boardT, lwX1, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
       addHorizontalLisplang(lwX0 - boardT, lwX1, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
       addSlopedSideLisplang(lwX0, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
-
-      // Sayap Kanan (x = 9.5 + hT s/d 11.40)
-      const rwX0 = 9.5 + hT;
-      const rwX1 = 11.40;
-      addHorizontalLisplang(rwX0, rwX1 + boardT, 3.40 + boardT, wingFrontTopY, 0.20, boardT, 1);
-      addHorizontalLisplang(rwX0, rwX1 + boardT, -0.40 - boardT, wingBackTopY, 0.20, boardT, -1);
-      addSlopedSideLisplang(rwX1, 3.40 + boardT, wingFrontTopY, -0.40 - boardT, wingBackTopY, 0.20, boardT, 1);
     })();
 
     // =========================================================================
-    // 8. ATAP GELOMBANG ALA ASBES UTAMA SAMA PANJANG & ATAP TERAS TERPISAH
+    // 8. ATAP GELOMBANG ALA ASBES UTAMA, PELANA BELAKANG KANAN (4M) & TERAS
     // =========================================================================
     const roofs = new T.Group();
     scene.add(roofs);
 
+    // Modul standar lembaran asbes: pitch gelombang 0.15m (7 gelombang = lebar efektif 1.05m)
+    const ASBES_PITCH = 0.15;
+    const ASBES_SHEET_W = 1.05;
+    const ASBES_SHEET_L = 1.80;
+    const ASBES_GRID_X = 0.025; // Tepat 6 segmen per gelombang (0.15m) & 42 segmen per lembar (1.05m)
+
     function addAsbesSlope(xMin, xMax, zStart, yStart, zEnd, yEnd, opts = {}) {
-      const pitch = opts.pitch || 0.14;
+      const pitch = opts.pitch || ASBES_PITCH;
       const amp = opts.amp || 0.019;
       const thick = opts.thick || 0.012;
-      const ns = opts.segs || 4;
       const waveRefX = opts.waveRefX !== undefined ? opts.waveRefX : xMin;
+      const vStartDist = opts.vStartDist || 0;
+      const drawStartEdge = opts.drawStartEdge !== undefined ? opts.drawStartEdge : true;
+      const drawEndEdge = opts.drawEndEdge !== undefined ? opts.drawEndEdge : true;
 
       const widthX = xMax - xMin;
       const dz = zEnd - zStart;
@@ -1296,7 +1361,8 @@
       const ny = Math.abs(dz) / slopeLen;
       const nz = dz >= 0 ? -dy / slopeLen : dy / slopeLen;
 
-      const nx = Math.max(12, Math.round(widthX / (pitch / 6)));
+      const nx = Math.max(6, Math.round(widthX / ASBES_GRID_X));
+      const ns = opts.segs || Math.max(4, Math.round(slopeLen / 0.45));
       const cols = nx + 1;
       const rows = ns + 1;
       const layerVerts = cols * rows;
@@ -1308,7 +1374,7 @@
         const vFrac = j / ns;
         const zBase = zStart + dz * vFrac;
         const yBase = yStart + dy * vFrac;
-        const sDist = slopeLen * vFrac;
+        const sDist = vStartDist + slopeLen * vFrac;
 
         for (let i = 0; i < cols; i++) {
           const uFrac = i / nx;
@@ -1329,8 +1395,8 @@
           positions[idxBot * 3 + 1] = yBase + offBot * ny;
           positions[idxBot * 3 + 2] = zBase + offBot * nz;
 
-          const u = (x - waveRefX) / 1.05;
-          const v = sDist / 1.80;
+          const u = (x - waveRefX) / ASBES_SHEET_W;
+          const v = sDist / ASBES_SHEET_L;
           uvs[idxTop * 2] = u;
           uvs[idxTop * 2 + 1] = v;
           uvs[idxBot * 2] = u;
@@ -1403,8 +1469,8 @@
         );
       };
       for (let i = 0; i < nx; i++) {
-        pushEdgeLine(i, i + 1);
-        pushEdgeLine(ns * cols + i, ns * cols + i + 1);
+        if (drawStartEdge) pushEdgeLine(i, i + 1);
+        if (drawEndEdge) pushEdgeLine(ns * cols + i, ns * cols + i + 1);
       }
       pushEdgeLine(0, ns * cols);
       pushEdgeLine(nx, ns * cols + nx);
@@ -1445,27 +1511,52 @@
     (function buildMainAsbesSheets() {
       const x0 = MAIN_X0, x1 = MAIN_X1, z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT, o = MAIN_OV;
       const zMid = MAIN_Z_MID;
+      const refX = x0 - o; // Referensi gelombang tunggal (x = 2.60m) untuk seluruh atap
 
-      // 1. Bidang belakang penuh (x = 2.6 -> 9.9, z = 5.10 -> -0.4)
-      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, z0 - o, UP_SHEET_EAVE_Y);
-
-      // 2. Bidang depan penuh rata kiri-kanan & sama panjang (x = 2.6 -> 9.9, z = 5.10 -> 10.6)
-      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, MAIN_FRONT_EAVE_Z, UP_SHEET_EAVE_Y);
-
-      // 3. Bidang atap teras di bawah atap utama (menumpang pada tiang depan 3.0m)
-      addAsbesSlope(CENTER_WALL_X, x1 + o, z1Right, DN_TERAS_Z97_Y, CANOPY_Z_END, CANOPY_Y_END, {
-        waveRefX: x0 - o
+      // 1. Bidang belakang induk rumah (x = 2.60 -> 9.50, z = 5.10 -> -0.40) & overstek kanan atas (x = 9.50 -> 9.90, z = 5.10 -> 2.00)
+      addAsbesSlope(x0 - o, x1, zMid, UP_SHEET_APEX_Y, z0 - o, UP_SHEET_EAVE_Y, {
+        waveRefX: refX
       });
-      addAsbesSlope(x0 - o, CENTER_WALL_X, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END, {
-        waveRefX: x0 - o
+      addAsbesSlope(x1, x1 + o, zMid, UP_SHEET_APEX_Y, RW_Z_MID, RW_SHEET_APEX_Y, {
+        waveRefX: refX,
+        drawEndEdge: false
       });
 
-      // Nok bubungan penuh di puncak atap atas (z = 5.10)
+      // 2. Bidang depan induk rumah utuh kiri-kanan (x = 2.60 -> 9.90, z = 5.10 -> 10.60)
+      addAsbesSlope(x0 - o, x1 + o, zMid, UP_SHEET_APEX_Y, MAIN_FRONT_EAVE_Z, UP_SHEET_EAVE_Y, {
+        waveRefX: refX
+      });
+
+      // 3. Bidang atap pelana bagian belakang kanan (x = 9.50 -> 11.40, z = 2.00 -> -0.40 & z = 2.00 -> 4.40)
+      addAsbesSlope(x1, RW_X_EAVE, RW_Z_MID, RW_SHEET_APEX_Y, RW_EAVE_BACK_Z, RW_SHEET_EAVE_Y, {
+        waveRefX: refX,
+        vStartDist: Math.hypot(zMid - RW_Z_MID, UP_SHEET_APEX_Y - RW_SHEET_APEX_Y)
+      });
+      addAsbesSlope(x1, RW_X_EAVE, RW_Z_MID, RW_SHEET_APEX_Y, RW_EAVE_FRONT_Z, RW_SHEET_EAVE_Y, {
+        waveRefX: refX
+      });
+
+      // 4. Bidang atap teras depan tersusun rapi tanpa belahan di tengah
+      const terasRightTopLen = Math.hypot(CANOPY_Z_START - z1Right, DN_TERAS_Z97_Y - CANOPY_Y_START);
+      addAsbesSlope(CENTER_WALL_X, x1 + o, z1Right, DN_TERAS_Z97_Y, CANOPY_Z_START, CANOPY_Y_START, {
+        waveRefX: refX,
+        drawEndEdge: false
+      });
+      addAsbesSlope(x0 - o, x1 + o, CANOPY_Z_START, CANOPY_Y_START, CANOPY_Z_END, CANOPY_Y_END, {
+        waveRefX: refX,
+        vStartDist: terasRightTopLen,
+        drawStartEdge: false
+      });
+
+      // Nok bubungan atap induk rumah (z = 5.10) & nok pelana belakang kanan (mulai tepat di luar overstek x = 9.90)
       addAsbesRidge(x0 - o - 0.015, x1 + o + 0.015, zMid, UP_SHEET_APEX_Y, MAIN_SLOPE);
+      addAsbesRidge(x1 + o, RW_X_EAVE + 0.015, RW_Z_MID, RW_SHEET_APEX_Y, MAIN_SLOPE);
     })();
 
-    addAsbesSlope(-0.4, 3.0 - hT, 3.4, H_LOW + 1.32, -0.4, H_LOW);
-    addAsbesSlope(9.5 + hT, 11.4, 3.4, H_LOW + 1.32, -0.4, H_LOW);
+    // Atap sayap kiri (Dapur & Perkakas) sejajar modul gelombang
+    addAsbesSlope(-0.4, 3.0 - hT, 3.4, H_LOW + 1.32, -0.4, H_LOW, {
+      waveRefX: -0.4
+    });
 
     // =========================================================================
     // 9. GARIS UKUR PRESISI DENGAN KETERANGAN LENGKAP (PANJANG, LEBAR, TINGGI)
@@ -1564,17 +1655,17 @@
 
     // Garis ukur horizontal (Panjang & Lebar ruangan / bangunan)
     dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], Y_DROP);
-    dimH(8.0, -0.55, 11.0, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_DROP);
+    dimH(8.0, -0.55, RW_X1, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_DROP);
 
     dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], Y_DROP);
-    dimH(11.55, 0.0, 11.55, 3.0, 'Lebar 3m', [1, 0], [0.55, 0], Y_DROP);
+    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, RW_Z1, 'Panjang 4m', [1, 0], [0.62, 0], Y_DROP);
     dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], Y_DROP);
-    dimH(9.5, 3.45, 11.0, 3.45, 'Lebar 1.5m', [0, 1], [0, 0.35], Y_DROP);
+    dimH(9.5, RW_Z1 + 0.45, RW_X1, RW_Z1 + 0.45, 'Lebar 1.5m', [0, 1], [0.35, 0.35], Y_DROP);
     dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], Y_DROP);
 
     dimH(2.45, 3.0, 2.45, 10.2, 'Panjang 7.2m', [1, 0], [-0.68, 0], 0);
     dimH(2.45, 10.2, 2.45, 12.2, 'Panjang 2m', [1, 0], [-0.62, 0], Y_DROP);
-    dimH(10.05, 3.0, 10.05, 9.7, 'Panjang 6.7m', [1, 0], [0.68, 0], 0);
+    dimH(10.05, RW_Z1, 10.05, 9.7, 'Panjang 5.7m', [1, 0], [0.68, 0], 0);
     dimH(10.05, 9.7, 10.05, 12.2, 'Panjang 2.5m', [1, 0], [0.68, 0], Y_DROP);
     dimH(3.0, 12.75, 9.5, 12.75, 'Lebar 6.5m', [0, 1], [0, 0.38], Y_DROP);
 
@@ -1589,7 +1680,7 @@
 
     // Garis ukur vertikal
     dimV(0.0, 0.0, Y_DROP, H_LOW, 'Tinggi 3m', -0.40, 0);
-    dimV(11.0, 3.0, Y_DROP, H_LOW, 'Tinggi 3m', 0.45, 0);
+    dimV(RW_X1, RW_Z1, 0, H, 'Tinggi 3.5m', 0.45, 0);
     dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0);
     dimV(9.5, 9.7, 0, H_RIGHT_FRONT, `Tinggi ${H_RIGHT_FRONT.toFixed(2)}m`, 0.45, 0);
     dimV(3.0, 6.0, 0, H, 'Tinggi 3.5m', -0.45, 0);
@@ -1612,6 +1703,7 @@
       { name: 'Ruang santai', x: 4.625, z: 5.10, yaw: Math.PI / 2, floorY: 0 },
       { name: 'Dapur & Perkakas', x: 4.00, z: 1.50, yaw: 0, floorY: Y_DROP },
       { name: 'Area belakang', x: 7.125, z: 1.75, yaw: -Math.PI / 2, floorY: Y_DROP },
+      { name: 'Belakang kanan', x: 10.25, z: 2.75, yaw: -Math.PI / 2, floorY: Y_DROP },
       { name: 'Kamar mandi', x: 9.50, z: 0.75, yaw: -Math.PI / 2, floorY: Y_DROP }
     ];
 
