@@ -118,6 +118,10 @@
       border-color: var(--border-hover);
     }
 
+    #ui button:active {
+      transform: translateY(0) scale(0.98);
+    }
+
     #ui button svg {
       width: 1.6rem;
       height: 1.6rem;
@@ -1475,14 +1479,11 @@
         steelBeam([eaveX0, py, pz], [pxEnd, py, pz], STEEL_RENG_W, STEEL_RENG_H, steelRengM);
       }
 
-      const txRw = (x1 + RW_X1) / 2;
       const rwInnerX = x1 + hT + edgeInset;
       const rwEaveXFrame = RW_X_EAVE - FRAME_END_INSET;
       const zRwBackEnd = RW_EAVE_BACK_Z + FRAME_END_INSET;
       const zRwFrontEnd = RW_EAVE_FRONT_Z - FRAME_END_INSET;
       const yRwEnd = RW_RAFTER_OV_Y + FRAME_END_INSET * MAIN_SLOPE;
-
-      buildSteelTruss(txRw, RW_Z_MID, RW_Z0, zRwBackEnd, RW_Z1, zRwFrontEnd, MAIN_TIE_Y, RW_RAFTER_PEAK_Y, yRwEnd, yRwEnd, 0.85, false);
 
       steelBeam([rwInnerX, RW_RAFTER_PEAK_Y, RW_Z_MID], [rwInnerX, yRwEnd, zRwBackEnd], STEEL_C_W, STEEL_C_H, steelMainM);
       steelBeam([rwInnerX, RW_RAFTER_PEAK_Y, RW_Z_MID], [rwInnerX, yRwEnd, zRwFrontEnd], STEEL_C_W, STEEL_C_H, steelMainM);
