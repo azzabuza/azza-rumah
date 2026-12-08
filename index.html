@@ -190,6 +190,16 @@
       color: #d97706;
     }
 
+    #ui button#mk.is-active {
+      background: #d1fae5;
+      border-color: #6ee7b7;
+      color: #047857;
+    }
+
+    #ui button#mk.is-active svg {
+      color: #059669;
+    }
+
     .badge {
       display: inline-flex;
       align-items: center;
@@ -418,6 +428,18 @@
         <path d="M12 7v9" />
       </svg>
       <span>Garis Ukur Atap</span>
+      <span class="badge off">OFF</span>
+    </button>
+
+    <button id="mk" title="Tampilkan atau sembunyikan garis ukur kusen pintu, jendela, dan ventilasi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <rect x="4" y="3" width="16" height="18" rx="1.5" />
+        <path d="M12 3v18" />
+        <path d="M4 11h16" />
+        <circle cx="9.5" cy="14.5" r="0.8" fill="currentColor" />
+      </svg>
+      <span>Garis Ukur Kusen</span>
       <span class="badge off">OFF</span>
     </button>
 
@@ -1994,6 +2016,10 @@
     dimsRoof.visible = false;
     scene.add(dimsRoof);
 
+    const dimsKusen = new T.Group();
+    dimsKusen.visible = false;
+    scene.add(dimsKusen);
+
     const DIM_STYLES = {
       floor: {
         stroke: '#dc2626',
@@ -2012,6 +2038,12 @@
         text: '#b45309',
         dash: new T.LineDashedMaterial({ color: 0xd97706, dashSize: 0.16, gapSize: 0.1 }),
         tick: new T.LineBasicMaterial({ color: 0xd97706 })
+      },
+      kusen: {
+        stroke: '#059669',
+        text: '#047857',
+        dash: new T.LineDashedMaterial({ color: 0x059669, dashSize: 0.12, gapSize: 0.08 }),
+        tick: new T.LineBasicMaterial({ color: 0x059669 })
       }
     };
 
@@ -2042,7 +2074,7 @@
       target.add(sp);
     }
 
-    function dimH(x1, z1, x2, z2, txt, tickDir = [0, 0], labelOffset = [0, 0], baseY = 0, target = dimsFloor, style = DIM_STYLES.floor) {
+    function dimH(x1, z1, x2, z2, txt, tickDir = [0, 0], labelOffset = [0, 0], baseY = 0, target = dimsFloor, style = DIM_STYLES.floor, scale = 0.65) {
       const y = baseY + 0.04, t = 0.16;
       const [tx, tz] = tickDir;
 
@@ -2065,10 +2097,10 @@
       );
       target.add(ticks);
 
-      dimLabel(txt, (x1 + x2) / 2 + labelOffset[0], baseY + 0.28, (z1 + z2) / 2 + labelOffset[1], 0.65, target, style);
+      dimLabel(txt, (x1 + x2) / 2 + labelOffset[0], baseY + 0.28, (z1 + z2) / 2 + labelOffset[1], scale, target, style);
     }
 
-    function dimV(x, z, y1, y2, txt, offsetX = 0.35, offsetZ = 0, target = dimsBuilding, style = DIM_STYLES.building) {
+    function dimV(x, z, y1, y2, txt, offsetX = 0.35, offsetZ = 0, target = dimsBuilding, style = DIM_STYLES.building, scale = 0.72, labelShift = null) {
       const t = 0.18;
       const px = x + offsetX, pz = z + offsetZ;
 
@@ -2084,16 +2116,17 @@
 
       const projLines = new T.LineSegments(
         new T.BufferGeometry().setFromPoints([
-          new T.Vector3(x, y1, z), new T.Vector3(px + t, y1, pz),
-          new T.Vector3(x, y2, z), new T.Vector3(px + t, y2, pz)
+          new T.Vector3(x, y1, z), new T.Vector3(px + (offsetX !== 0 ? Math.sign(offsetX) * t : 0), y1, pz + (offsetZ !== 0 ? Math.sign(offsetZ) * t : 0)),
+          new T.Vector3(x, y2, z), new T.Vector3(px + (offsetX !== 0 ? Math.sign(offsetX) * t : 0), y2, pz + (offsetZ !== 0 ? Math.sign(offsetZ) * t : 0))
         ]),
         style.dash
       );
       projLines.computeLineDistances();
       target.add(projLines);
 
-      const labelShiftX = offsetX >= 0 ? 0.68 : -0.68;
-      dimLabel(txt, px + labelShiftX, (y1 + y2) / 2, pz, 0.72, target, style);
+      const shiftX = labelShift ? labelShift[0] : (offsetX >= 0 ? 0.68 : -0.68);
+      const shiftZ = labelShift ? labelShift[1] : 0;
+      dimLabel(txt, px + shiftX, (y1 + y2) / 2, pz + shiftZ, scale, target, style);
     }
 
     // 1. Garis Ukur Lantai
@@ -2148,6 +2181,70 @@
     dimH(RW_X1, RW_Z_MID, RW_X_EAVE, RW_Z_MID, 'Overstek 40cm', [0, 1], [0.55, 0], RW_SHEET_APEX_Y + 0.10, dimsRoof, DIM_STYLES.roof);
     dimH(MAIN_X1 + MAIN_OV + 0.45, MAIN_Z1_RIGHT, MAIN_X1 + MAIN_OV + 0.45, CANOPY_Z_END, `Atap teras ${(CANOPY_Z_END - MAIN_Z1_RIGHT).toFixed(1)}m`, [1, 0], [0.78, 0], CANOPY_Y_END, dimsRoof, DIM_STYLES.roof);
     dimH(-0.4 - 0.45, -0.4, -0.4 - 0.45, 3.4, 'Atap kiri 3.8m', [1, 0], [-0.75, 0], H_LOW, dimsRoof, DIM_STYLES.roof);
+
+    // 4. Garis Ukur Kusen (Pintu, Jendela & Bovenlicht)
+    // Pintu Utama (z = 9.7)
+    dimH(FRONT_DOOR_X0, 9.96, FRONT_DOOR_X1, 9.96, 'Kusen 92cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
+    dimV(FRONT_DOOR_X0, 9.7, 0, DOOR_TOP_Y0, 'Tinggi 2.06m', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.52, 0.16]);
+    dimV(FRONT_DOOR_X0, 9.7, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
+
+    // Jendela Depan Kanan - Ruang Tamu (z = 9.7)
+    dimH(7.735, 9.96, 8.235, 9.96, 'Lebar 50cm', [0, 1], [-0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimH(8.235, 9.96, 8.435, 9.96, '20cm', [0, 1], [0, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.42);
+    dimH(8.435, 9.96, 8.935, 9.96, 'Lebar 50cm', [0, 1], [0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimV(7.735, 9.7, 0, 0.48, 'Ambang 48cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.46, 0.16]);
+    dimV(8.935, 9.7, 0.48, 2.08, 'Tinggi 1.6m', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [0.50, 0.16]);
+    dimV(8.935, 9.7, 2.18, 2.43, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
+
+    // Jendela Depan Kiri - Kamar Tidur Tamu (z = 10.2)
+    dimH(4.025, 10.46, 4.525, 10.46, 'Lebar 50cm', [0, 1], [-0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimH(4.525, 10.46, 4.725, 10.46, '20cm', [0, 1], [0, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.42);
+    dimH(4.725, 10.46, 5.225, 10.46, 'Lebar 50cm', [0, 1], [0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimV(5.225, 10.2, 0, 0.48, 'Ambang 48cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
+    dimV(4.025, 10.2, 0.48, 2.08, 'Tinggi 1.6m', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.50, 0.16]);
+    dimV(4.025, 10.2, 2.18, 2.43, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
+
+    // Pintu & Jendela Samping Kiri (x = 3.0)
+    dimH(2.74, RELAX_DOOR_Z0, 2.74, RELAX_DOOR_Z1, 'Kusen 92cm', [1, 0], [-0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
+    dimV(3.0, RELAX_DOOR_Z0, 0, DOOR_TOP_Y0, 'Tinggi 2.06m', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.52, -0.14]);
+    dimV(3.0, RELAX_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, -0.14]);
+
+    dimH(2.74, 4.95, 2.74, 5.45, 'Lebar 50cm', [1, 0], [-0.24, -0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimH(2.74, 5.45, 2.74, 5.65, '20cm', [1, 0], [-0.18, 0], 0.84, dimsKusen, DIM_STYLES.kusen, 0.42);
+    dimH(2.74, 5.65, 2.74, 6.15, 'Lebar 50cm', [1, 0], [-0.24, 0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimV(3.0, 4.95, 0, 0.88, 'Ambang 88cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.52, -0.14]);
+    dimV(3.0, 6.15, 0.88, 2.08, 'Tinggi 1.2m', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.50, 0.14]);
+    dimV(3.0, 6.15, 2.18, 2.43, 'Vent 25cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.14]);
+
+    // Jendela Samping Kanan - Kamar Tidur Utama (x = 9.5)
+    dimH(9.76, 4.55, 9.76, 5.05, 'Lebar 50cm', [1, 0], [0.24, -0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimH(9.76, 5.05, 9.76, 5.25, '20cm', [1, 0], [0.18, 0], 0.84, dimsKusen, DIM_STYLES.kusen, 0.42);
+    dimH(9.76, 5.25, 9.76, 5.75, 'Lebar 50cm', [1, 0], [0.24, 0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
+    dimV(9.5, 4.55, 0, 0.88, 'Ambang 88cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [0.52, -0.14]);
+    dimV(9.5, 5.75, 0.88, 2.08, 'Tinggi 1.2m', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [0.50, 0.14]);
+    dimV(9.5, 5.75, 2.18, 2.43, 'Vent 25cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.14]);
+
+    // Pintu Sayap Kiri / Dapur (z = 3.0)
+    dimH(1.84, 3.26, 2.76, 3.26, 'Kusen 92cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
+    dimV(1.84, 3.0, 0, DOOR_TOP_Y0, 'Tinggi 2.06m', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.52, 0.16]);
+    dimV(1.84, 3.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
+
+    // Pintu Belakang Kanan (z = 4.0)
+    dimH(RW_DOOR_X0, 4.26, RW_DOOR_X1, 4.26, 'Kusen 92cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
+    dimV(RW_DOOR_X1, 4.0, 0, DOOR_TOP_Y0, 'Tinggi 2.06m', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [0.52, 0.16]);
+    dimV(RW_DOOR_X1, 4.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
+
+    // Pintu Kamar Tidur Utama (x = 6.25)
+    dimH(6.50, MAIN_BED_DOOR_Z0, 6.50, MAIN_BED_DOOR_Z1, 'Kusen 92cm', [1, 0], [0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimV(6.25, MAIN_BED_DOOR_Z0, 0, DOOR_TOP_Y0, 'Tinggi 2.06m', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [0.50, -0.14]);
+
+    // Pintu Kamar Tidur Tamu (z = 7.2)
+    dimH(GUEST_BED_DOOR_X0, 7.45, GUEST_BED_DOOR_X1, 7.45, 'Kusen 92cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimV(GUEST_BED_DOOR_X0, 7.2, 0, DOOR_TOP_Y0, 'Tinggi 2.06m', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.50, 0.14]);
+
+    // Pintu Kamar Mandi Aluminium (x = 8.0)
+    dimH(7.76, BATH_DOOR_Z0, 7.76, BATH_DOOR_Z1, 'Kusen 79cm', [1, 0], [-0.26, 0], Y_BATH, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimV(8.0, BATH_DOOR_Z1, Y_BATH, Y_BATH + BATH_DOOR_CLEAR_H + BATH_JAMB_T, 'Tinggi 1.95m', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.50, 0.14]);
 
     const povGroup = new T.Group();
     povGroup.visible = false;
@@ -2445,6 +2542,7 @@
     ml.onclick = () => { dimsFloor.visible = !dimsFloor.visible; setToggleState(ml, dimsFloor.visible, true); };
     mb.onclick = () => { dimsBuilding.visible = !dimsBuilding.visible; setToggleState(mb, dimsBuilding.visible, true); };
     ma.onclick = () => { dimsRoof.visible = !dimsRoof.visible; setToggleState(ma, dimsRoof.visible, true); };
+    mk.onclick = () => { dimsKusen.visible = !dimsKusen.visible; setToggleState(mk, dimsKusen.visible, true); };
     v.onclick = () => togglePOV();
 
     function resizeViewer() {
