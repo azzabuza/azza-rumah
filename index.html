@@ -2,268 +2,135 @@
 <html lang="id">
 
 <head>
-  <meta charset="utf-8">
-  <title>Denah Rumah 3D</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualisasi Rumah 3D — Keramik 40x40 cm</title>
   <style>
     :root {
-      --bg: #f4f4f4;
-      --fg: #0f172a;
-      --fg-muted: #475569;
-      --surface: rgba(255, 255, 255, 0.88);
-      --btn-bg: #ffffff;
-      --btn-hover: #f8fafc;
-      --border: #e2e8f0;
-      --border-hover: #cbd5e1;
+      --bg-app: #f1f5f9;
+      --bg-panel: rgba(255, 255, 255, 0.94);
+      --bg-btn: #ffffff;
+      --bg-btn-hover: #f8fafc;
+      --border-subtle: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
       --accent: #0284c7;
       --accent-soft: #e0f2fe;
-      --accent-border: #7dd3fc;
-      --on-color: #16a34a;
-      --on-bg: #dcfce7;
-      --off-color: #64748b;
-      --off-bg: #f1f5f9;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -6px rgba(15, 23, 42, 0.06);
+      --badge-on-bg: #dcfce7;
+      --badge-on-text: #15803d;
+      --badge-off-bg: #f1f5f9;
+      --badge-off-text: #64748b;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
     }
 
-    *,
-    *::before,
-    *::after {
+    * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    html {
-      font-size: 10px;
-    }
-
     html,
     body {
-      height: 100%;
-      height: 100dvh;
-      background: var(--bg);
-      color: var(--fg);
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    #ui {
-      flex-shrink: 0;
       width: 100%;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      flex-wrap: nowrap;
-      gap: 0.8rem;
-      padding: calc(1rem + env(safe-area-inset-top, 0px)) 1.6rem 1rem;
-      background: var(--surface);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      box-shadow: var(--shadow-sm);
-      overflow-x: auto;
-      overflow-y: hidden;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      z-index: 10;
-    }
-
-    #ui::-webkit-scrollbar {
-      display: none;
-    }
-
-    .ui-divider {
-      flex: 0 0 1px;
-      height: 2.2rem;
-      background: var(--border);
-      margin: 0 0.2rem;
-    }
-
-    button {
-      font-family: inherit;
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--btn-bg);
-      color: var(--fg);
-      cursor: pointer;
-      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    #ui button {
-      flex: 0 0 auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.8rem;
-      height: 3.6rem;
-      padding: 0 1.3rem;
-      border-radius: 1rem;
-      font-size: 1.3rem;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-      box-shadow: var(--shadow-sm);
-    }
-
-    #ui button:hover {
-      background: var(--btn-hover);
-      border-color: var(--border-hover);
-      transform: translateY(-1px);
-    }
-
-    #ui button:active {
-      transform: translateY(0) scale(0.98);
-    }
-
-    #ui button svg {
-      width: 1.6rem;
-      height: 1.6rem;
-      color: var(--fg-muted);
-      flex-shrink: 0;
-      transition: color 0.16s ease;
-    }
-
-    #ui button:hover svg {
-      color: var(--fg);
-    }
-
-    #ui button#p {
-      background: var(--fg);
-      color: #ffffff;
-      border-color: var(--fg);
-    }
-
-    #ui button#p svg {
-      color: #38bdf8;
-    }
-
-    #ui button#p:hover {
-      background: #1e293b;
-      border-color: #1e293b;
-    }
-
-    #ui button.is-active {
-      background: var(--accent-soft);
-      border-color: var(--accent-border);
-      color: #0369a1;
-    }
-
-    #ui button.is-active svg {
-      color: var(--accent);
-    }
-
-    #ui button#ml.is-active {
-      background: #fee2e2;
-      border-color: #fca5a5;
-      color: #b91c1c;
-    }
-
-    #ui button#ml.is-active svg {
-      color: #dc2626;
-    }
-
-    #ui button#mb.is-active {
-      background: #e0f2fe;
-      border-color: #7dd3fc;
-      color: #0369a1;
-    }
-
-    #ui button#mb.is-active svg {
-      color: #0284c7;
-    }
-
-    #ui button#ma.is-active {
-      background: #fef3c7;
-      border-color: #fcd34d;
-      color: #b45309;
-    }
-
-    #ui button#ma.is-active svg {
-      color: #d97706;
-    }
-
-    #ui button#mk.is-active {
-      background: #d1fae5;
-      border-color: #6ee7b7;
-      color: #047857;
-    }
-
-    #ui button#mk.is-active svg {
-      color: #059669;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.22rem 0.65rem;
-      border-radius: 999px;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      line-height: 1;
-    }
-
-    .badge::before {
-      content: '';
-      width: 0.55rem;
-      height: 0.55rem;
-      border-radius: 50%;
-    }
-
-    .badge.on {
-      color: var(--on-color);
-      background: var(--on-bg);
-    }
-
-    .badge.on::before {
-      background: var(--on-color);
-      box-shadow: 0 0 6px rgba(22, 163, 74, 0.65);
-    }
-
-    .badge.off {
-      color: var(--off-color);
-      background: var(--off-bg);
-    }
-
-    .badge.off::before {
-      background: #94a3b8;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-primary);
     }
 
     #viewer {
-      flex: 1;
       position: relative;
       width: 100%;
-      min-height: 0;
-      overflow: hidden;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #viewer:active {
+      cursor: grabbing;
+    }
+
+    .toolbar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .tool-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      backdrop-filter: blur(8px);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--bg-btn-hover);
+      border-color: #94a3b8;
+    }
+
+    .tool-btn:active {
+      transform: translateY(1px);
+    }
+
+    .tool-btn.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #0369a1;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .badge.on {
+      background: var(--badge-on-bg);
+      color: var(--badge-on-text);
+    }
+
+    .badge.off {
+      background: var(--badge-off-bg);
+      color: var(--badge-off-text);
     }
 
     #povNav {
       position: fixed;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px));
-      z-index: 12;
+      z-index: 25;
       display: none;
       flex-direction: column;
-      gap: 0.8rem;
-      width: max-content;
-      max-width: calc(100vw - 2.4rem);
-      padding: 1rem 1.2rem;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 1.6rem;
+      gap: 8px;
+      width: min(94vw, 860px);
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      backdrop-filter: blur(10px);
       box-shadow: var(--shadow-md);
     }
 
@@ -271,608 +138,396 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.2rem;
-      padding: 0 0.2rem;
-      font-size: 1.1rem;
+      gap: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--fg-muted);
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
     }
 
-    .pov-header span {
+    .pov-header span:first-child {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 6px;
     }
 
     .pov-list {
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 8px;
       overflow-x: auto;
-      overflow-y: hidden;
-      padding-bottom: 0.2rem;
-      scrollbar-width: none;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
     }
 
-    .pov-list::-webkit-scrollbar {
-      display: none;
-    }
-
-    #povNav button.pov-room-btn {
+    .pov-room-btn {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
-      height: 3.2rem;
-      padding: 0 1.2rem;
-      border-radius: 0.9rem;
-      font-size: 1.25rem;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-btn);
+      color: var(--text-primary);
+      font-size: 12.5px;
       font-weight: 600;
-      color: var(--fg);
-      background: #ffffff;
-      border: 1px solid var(--border);
-      white-space: nowrap;
-      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
 
-    #povNav button.pov-room-btn svg {
-      width: 1.4rem;
-      height: 1.4rem;
-      color: var(--accent);
+    .pov-room-btn svg {
+      width: 15px;
+      height: 15px;
       flex-shrink: 0;
+      color: var(--accent);
     }
 
-    #povNav button.pov-room-btn:hover {
-      background: var(--btn-hover);
-      border-color: var(--accent-border);
-      transform: translateY(-1px);
-    }
-
-    #povNav button.pov-room-btn.active {
-      background: var(--accent);
-      color: #ffffff;
+    .pov-room-btn:hover {
       border-color: var(--accent);
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+      background: var(--bg-btn-hover);
     }
 
-    #povNav button.pov-room-btn.active svg {
+    .pov-room-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
       color: #ffffff;
     }
 
-    canvas {
-      display: block;
-      touch-action: none;
+    .pov-room-btn.active svg {
+      color: #ffffff;
     }
   </style>
 </head>
 
 <body>
-  <div id="ui">
-    <button id="p" title="Reset sudut pandang kamera">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5" />
-        <path d="M12 12l8 -4.5" />
-        <path d="M12 12v9" />
-        <path d="M12 12l-8 -4.5" />
-      </svg>
-      <span>Perspektif</span>
-    </button>
-
-    <div class="ui-divider"></div>
-
-    <button id="r" title="Tampilkan atau sembunyikan atap galvalum pasir">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M3 12l9 -9l9 9" />
-        <path d="M5 10v10h14v-10" />
-      </svg>
-      <span>Atap Galvalum</span>
-      <span class="badge on">ON</span>
-    </button>
-
-    <button id="l" title="Tampilkan atau sembunyikan lisplang atap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M4 6h16" />
-        <path d="M4 12h16" />
-        <path d="M4 18h10" />
-      </svg>
-      <span>Lisplang</span>
-      <span class="badge on">ON</span>
-    </button>
-
-    <button id="k" title="Tampilkan atau sembunyikan rangka atap baja ringan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M2 17l10 -10l10 10" />
-        <path d="M6 17h12" />
-        <path d="M12 7v10" />
-        <path d="M9 17l3 -5l3 5" />
-      </svg>
-      <span>Rangka Atap</span>
-      <span class="badge on">ON</span>
-    </button>
-
-    <div class="ui-divider"></div>
-
-    <button id="ml" title="Tampilkan atau sembunyikan garis ukur denah lantai">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <path d="M3 9h18" />
-        <path d="M9 21V9" />
-      </svg>
-      <span>Garis Ukur Lantai</span>
-      <span class="badge off">OFF</span>
-    </button>
-
-    <button id="mb" title="Tampilkan atau sembunyikan garis ukur tinggi dinding dan bangunan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M3 21h18" />
-        <path d="M5 21V7l8-4v18" />
-        <path d="M19 21V11l-6-4" />
-      </svg>
-      <span>Garis Ukur Bangunan</span>
-      <span class="badge off">OFF</span>
-    </button>
-
-    <button id="ma" title="Tampilkan atau sembunyikan garis ukur dimensi atap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M2 16l10-9l10 9" />
-        <path d="M6 16h12" />
-        <path d="M12 7v9" />
-      </svg>
-      <span>Garis Ukur Atap</span>
-      <span class="badge off">OFF</span>
-    </button>
-
-    <button id="mk" title="Tampilkan atau sembunyikan garis ukur kusen pintu, jendela, dan ventilasi">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <rect x="4" y="3" width="16" height="18" rx="1.5" />
-        <path d="M12 3v18" />
-        <path d="M4 11h16" />
-        <circle cx="9.5" cy="14.5" r="0.8" fill="currentColor" />
-      </svg>
-      <span>Garis Ukur Kusen</span>
-      <span class="badge off">OFF</span>
-    </button>
-
-    <div class="ui-divider"></div>
-
-    <button id="v" title="Masuk ke mode tur virtual 360° interior">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
-        <path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />
-      </svg>
-      <span>Mode POV</span>
-      <span class="badge off">OFF</span>
-    </button>
+  <div class="toolbar">
+    <button id="p" class="tool-btn" type="button">Reset Sudut Pandang</button>
+    <button id="r" class="tool-btn" type="button">Atap <span class="badge on">ON</span></button>
+    <button id="l" class="tool-btn" type="button">Lisplang <span class="badge on">ON</span></button>
+    <button id="k" class="tool-btn" type="button">Rangka Baja <span class="badge on">ON</span></button>
+    <button id="ml" class="tool-btn" type="button">Ukur Lantai <span class="badge off">OFF</span></button>
+    <button id="mb" class="tool-btn" type="button">Ukur Bangunan <span class="badge off">OFF</span></button>
+    <button id="ma" class="tool-btn" type="button">Ukur Atap <span class="badge off">OFF</span></button>
+    <button id="mk" class="tool-btn" type="button">Ukur Kusen <span class="badge off">OFF</span></button>
+    <button id="v" class="tool-btn" type="button">Mode 360° <span class="badge off">OFF</span></button>
   </div>
 
   <div id="viewer"></div>
   <div id="povNav"></div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script>
-    const T = THREE, H = 3.5, H_WING_BACK = 3.0, H_TERAS = 3.0, Y_DROP = -0.10, Y_BATH = Y_DROP - 0.05, TH = 0.15, hT = TH / 2;
-    const RW_X1 = 11.0;
-    const RW_Z0 = 0.0;
-    const RW_Z1 = 4.0;
+  <script type="module">
+    import * as T from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 
     const viewer = document.getElementById('viewer');
-    const uiBar = document.getElementById('ui');
-
-    uiBar.addEventListener('wheel', e => {
-      if (e.deltaY !== 0) {
-        e.preventDefault();
-        uiBar.scrollLeft += e.deltaY;
-      }
-    }, { passive: false });
+    const p = document.getElementById('p');
+    const r = document.getElementById('r');
+    const l = document.getElementById('l');
+    const k = document.getElementById('k');
+    const ml = document.getElementById('ml');
+    const mb = document.getElementById('mb');
+    const ma = document.getElementById('ma');
+    const mk = document.getElementById('mk');
+    const v = document.getElementById('v');
 
     const scene = new T.Scene();
-    scene.background = new T.Color(0xf4f4f4);
+    scene.background = new T.Color(0xf1f5f9);
 
-    const cam = new T.PerspectiveCamera(50, viewer.clientWidth / viewer.clientHeight, 0.1, 200);
+    const cam = new T.PerspectiveCamera(
+      50,
+      (viewer.clientWidth || innerWidth) / (viewer.clientHeight || innerHeight),
+      0.1,
+      200
+    );
+
     const ren = new T.WebGLRenderer({ antialias: true });
-    ren.setSize(viewer.clientWidth, viewer.clientHeight);
-    ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+    ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    ren.setSize(viewer.clientWidth || innerWidth, viewer.clientHeight || innerHeight);
     viewer.appendChild(ren.domElement);
 
-    scene.add(new T.HemisphereLight(0xffffff, 0x787878, 0.76));
-    const sun = new T.DirectionalLight(0xffffff, 0.58);
-    sun.position.set(-12, 22, 18);
-    scene.add(sun);
-    const fillLight = new T.DirectionalLight(0xeef6ff, 0.26);
-    fillLight.position.set(14, 15, -16);
-    scene.add(fillLight);
+    const ambLight = new T.AmbientLight(0xffffff, 0.72);
+    scene.add(ambLight);
 
-    function createGalvalumPasirMaterials() {
-      const w = 512, h = 512;
-      const cv = document.createElement('canvas');
-      cv.width = w;
-      cv.height = h;
-      const g = cv.getContext('2d');
+    const hemiLight = new T.HemisphereLight(0xffffff, 0xdbeafe, 0.45);
+    hemiLight.position.set(6, 15, 6);
+    scene.add(hemiLight);
 
-      const bcv = document.createElement('canvas');
-      bcv.width = w;
-      bcv.height = h;
-      const bg = bcv.getContext('2d');
+    const dirLight1 = new T.DirectionalLight(0xffffff, 0.75);
+    dirLight1.position.set(14, 22, 16);
+    scene.add(dirLight1);
 
-      g.fillStyle = '#474d56';
-      g.fillRect(0, 0, w, h);
+    const dirLight2 = new T.DirectionalLight(0xe2e8f0, 0.35);
+    dirLight2.position.set(-12, 14, -10);
+    scene.add(dirLight2);
 
-      bg.fillStyle = '#808080';
-      bg.fillRect(0, 0, w, h);
-
-      let seed = 77;
-      const rand = () => {
-        seed = (seed * 1664525 + 1013904223) % 4294967296;
-        return seed / 4294967296;
-      };
-
-      for (let i = 0; i < 16000; i++) {
-        const x = rand() * w;
-        const y = rand() * h;
-        const r = 0.7 + rand() * 1.3;
-        const mode = rand();
-        if (mode > 0.62) {
-          g.fillStyle = 'rgba(130, 138, 150, 0.22)';
-          bg.fillStyle = 'rgba(225, 225, 225, 0.28)';
-        } else if (mode > 0.28) {
-          g.fillStyle = 'rgba(30, 34, 40, 0.26)';
-          bg.fillStyle = 'rgba(42, 42, 42, 0.28)';
-        } else {
-          g.fillStyle = 'rgba(92, 99, 110, 0.18)';
-          bg.fillStyle = 'rgba(165, 165, 165, 0.20)';
-        }
-        g.fillRect(x, y, r, r);
-        bg.fillRect(x, y, r, r);
-      }
-
-      g.fillStyle = 'rgba(20, 24, 30, 0.55)';
-      g.fillRect(0, 0, 3, h);
-      g.fillStyle = 'rgba(115, 123, 135, 0.25)';
-      g.fillRect(w - 2, 0, 2, h);
-
-      bg.fillStyle = '#2d2d2d';
-      bg.fillRect(0, 0, 3, h);
-
-      const ribStepPx = w / 5;
-      const screwRows = [64, 256, 448];
-      for (const sy of screwRows) {
-        for (let k = 0; k < 5; k++) {
-          const px = (k + 0.76) * ribStepPx;
-          g.fillStyle = 'rgba(18, 20, 24, 0.75)';
-          g.beginPath();
-          g.arc(px, sy, 3.2, 0, Math.PI * 2);
-          g.fill();
-          g.fillStyle = 'rgba(168, 176, 188, 0.85)';
-          g.beginPath();
-          g.arc(px, sy, 1.8, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-
-      const map = new T.CanvasTexture(cv);
-      map.wrapS = T.RepeatWrapping;
-      map.wrapT = T.RepeatWrapping;
-      map.anisotropy = 8;
-
-      const bumpMap = new T.CanvasTexture(bcv);
-      bumpMap.wrapS = T.RepeatWrapping;
-      bumpMap.wrapT = T.RepeatWrapping;
-      bumpMap.anisotropy = 8;
-
-      const sheetMat = new T.MeshStandardMaterial({
-        map,
-        bumpMap,
-        bumpScale: 0.014,
-        roughness: 0.86,
-        metalness: 0.08,
-        side: T.DoubleSide
-      });
-
-      const ridgeMat = new T.MeshStandardMaterial({
-        color: 0x424852,
-        bumpMap,
-        bumpScale: 0.012,
-        roughness: 0.86,
-        metalness: 0.08,
-        side: T.DoubleSide
-      });
-
-      return { sheetMat, ridgeMat };
-    }
-
-    function createSteelTexture() {
-      const cv = document.createElement('canvas');
-      cv.width = 256;
-      cv.height = 256;
-      const g = cv.getContext('2d');
-
-      g.fillStyle = '#cdd5df';
-      g.fillRect(0, 0, 256, 256);
-
-      let seed = 211;
-      const rand = () => {
-        seed = (seed * 1664525 + 1013904223) % 4294967296;
-        return seed / 4294967296;
-      };
-
-      for (let i = 0; i < 900; i++) {
-        const x = rand() * 256;
-        const y = rand() * 256;
-        const sz = 2 + rand() * 4;
-        g.fillStyle = rand() > 0.5 ? 'rgba(244, 248, 252, 0.24)' : 'rgba(148, 160, 174, 0.22)';
-        g.fillRect(x, y, sz, sz);
-      }
-
-      g.fillStyle = 'rgba(100, 112, 128, 0.28)';
-      g.fillRect(0, 28, 256, 2);
-      g.fillRect(0, 226, 256, 2);
-
-      const tex = new T.CanvasTexture(cv);
-      tex.wrapS = T.RepeatWrapping;
-      tex.wrapT = T.RepeatWrapping;
-      tex.anisotropy = 4;
-      return tex;
-    }
-
-    const steelTex = createSteelTexture();
-    const { sheetMat: galvalumM, ridgeMat: galvalumRidgeM } = createGalvalumPasirMaterials();
-
-    const wallM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
-    const slabM = new T.MeshLambertMaterial({ color: 0xe8e6e1 });
-    const bathSlabM = new T.MeshLambertMaterial({ color: 0x4b5563 });
-    const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
-    const tileGroutM = new T.LineBasicMaterial({ color: 0xbcb9b2 });
-    const bathGroutM = new T.LineBasicMaterial({ color: 0x1f2937 });
-    const steelMainM = new T.MeshStandardMaterial({
-      map: steelTex,
-      color: 0xd8e0e8,
-      metalness: 0.42,
-      roughness: 0.36
+    const wallM = new T.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85, metalness: 0.02 });
+    const frameM = new T.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.65, metalness: 0.05 });
+    const doorM = new T.MeshStandardMaterial({ color: 0xa16207, roughness: 0.58, metalness: 0.05 });
+    const glassM = new T.MeshStandardMaterial({
+      color: 0xbae6fd,
+      transparent: true,
+      opacity: 0.42,
+      roughness: 0.15,
+      metalness: 0.1,
+      side: T.DoubleSide
     });
-    const steelRengM = new T.MeshStandardMaterial({
-      map: steelTex,
-      color: 0xbec8d4,
-      metalness: 0.46,
-      roughness: 0.34
+    const edgeM = new T.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.45 });
+
+    const aluFrameM = new T.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 });
+    const aluDoorM = new T.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.42, metalness: 0.15 });
+
+    const slabM = new T.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.38, metalness: 0.03 });
+    const groutM = new T.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.85 });
+
+    const bathSlabM = new T.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.32, metalness: 0.04 });
+    const bathGroutM = new T.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.85 });
+
+    const steelMainM = new T.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.65 });
+    const steelRengM = new T.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.40, metalness: 0.60 });
+
+    const lisplangM = new T.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72, metalness: 0.02 });
+    const lisplangTrimM = new T.MeshStandardMaterial({ color: 0x475569, roughness: 0.60, metalness: 0.08 });
+    const lisplangEdgeM = new T.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.48 });
+
+    const galvalumM = new T.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.76,
+      metalness: 0.22,
+      side: T.DoubleSide
     });
-    const steelEdgeM = new T.LineBasicMaterial({ color: 0x475569 });
-    const lisplangM = new T.MeshLambertMaterial({ color: 0xfafaf8 });
-    const lisplangTrimM = new T.MeshLambertMaterial({ color: 0xe6e4df });
-    const lisplangEdgeM = new T.LineBasicMaterial({ color: 0x6b7280 });
-    const doorM = new T.MeshLambertMaterial({ color: 0x7a441e });
-    const frameM = new T.MeshLambertMaterial({ color: 0x5c3012 });
-    const aluFrameM = new T.MeshLambertMaterial({ color: 0x9ca3af });
-    const aluDoorM = new T.MeshLambertMaterial({ color: 0xb6bec8 });
-    const winSashM = new T.MeshLambertMaterial({ color: 0x854d27 });
-    const winHardwareM = new T.MeshLambertMaterial({ color: 0x9ca3af });
-    const winM = new T.MeshLambertMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42, side: T.DoubleSide });
-    const edgeM = new T.LineBasicMaterial({ color: 0x1e293b });
-    const cornerM = new T.LineBasicMaterial({ color: 0x9c9890 });
+    const galvalumRidgeM = new T.MeshStandardMaterial({
+      color: 0x1e293b,
+      roughness: 0.70,
+      metalness: 0.28,
+      side: T.DoubleSide
+    });
 
-    function box(x0, y0, z0, x1, y1, z1, m, edge, target = scene, eMat = edgeM) {
-      const b = new T.Mesh(new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m);
-      b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-      target.add(b);
-      if (edge) {
-        const l = new T.LineSegments(new T.EdgesGeometry(b.geometry), eMat);
-        l.position.copy(b.position);
-        target.add(l);
-      }
-      return b;
-    }
+    function box(x0, y0, z0, x1, y1, z1, mat, addEdge = 0, parent = scene, eMat = edgeM) {
+      const w = Math.abs(x1 - x0);
+      const h = Math.abs(y1 - y0);
+      const d = Math.abs(z1 - z0);
+      if (w < 1e-6 || h < 1e-6 || d < 1e-6) return null;
 
-    function steelBeam(p0, p1, w, h, mat = steelMainM, target = steelFrame, upHint = null, eMat = steelEdgeM) {
-      const v0 = new T.Vector3(p0[0], p0[1], p0[2]);
-      const v1 = new T.Vector3(p1[0], p1[1], p1[2]);
-      const dir = new T.Vector3().subVectors(v1, v0);
-      const len = dir.length();
-      if (len < 0.005) return;
-
-      const geo = new T.BoxGeometry(w, h, len);
+      const geo = new T.BoxGeometry(w, h, d);
       const mesh = new T.Mesh(geo, mat);
-      mesh.position.addVectors(v0, v1).multiplyScalar(0.5);
+      mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      parent.add(mesh);
 
-      const zAxis = dir.clone().normalize();
-      let up = upHint ? new T.Vector3(upHint[0], upHint[1], upHint[2]).normalize() : new T.Vector3(0, 1, 0);
-      if (Math.abs(zAxis.dot(up)) > 0.98) {
-        up = new T.Vector3(1, 0, 0);
+      if (addEdge) {
+        mesh.add(new T.LineSegments(new T.EdgesGeometry(geo), eMat));
       }
-      const xAxis = new T.Vector3().crossVectors(up, zAxis).normalize();
-      const yAxis = new T.Vector3().crossVectors(zAxis, xAxis).normalize();
-      const basis = new T.Matrix4().makeBasis(xAxis, yAxis, zAxis);
-      mesh.quaternion.setFromRotationMatrix(basis);
+      return mesh;
+    }
 
-      target.add(mesh);
+    function segLine(x1, y1, z1, x2, y2, z2, mat = edgeM, parent = scene) {
+      const geo = new T.BufferGeometry().setFromPoints([
+        new T.Vector3(x1, y1, z1),
+        new T.Vector3(x2, y2, z2)
+      ]);
+      const line = new T.Line(geo, mat);
+      parent.add(line);
+      return line;
+    }
 
-      const edge = new T.LineSegments(new T.EdgesGeometry(geo), eMat);
-      edge.position.copy(mesh.position);
-      edge.quaternion.copy(mesh.quaternion);
-      target.add(edge);
+    function cornerLine(x, z, y0, y1, mat = edgeM, parent = scene) {
+      return segLine(x, y0, z, x, y1, z, mat, parent);
     }
 
     function floorSlab(x0, y0, z0, x1, y1, z1, opts = {}) {
       const topMat = opts.topMat || slabM;
-      const groutMat = opts.groutMat || tileGroutM;
-      const tileSize = opts.tileSize || 0.60;
+      const gMat = opts.groutMat || groutM;
+      const tileSize = opts.tileSize || 0.40;
 
-      const mats = [slabSideM, slabSideM, topMat, slabSideM, slabSideM, slabSideM];
-      box(x0, y0, z0, x1, y1, z1, mats, 0);
+      const ax0 = Math.min(x0, x1), ax1 = Math.max(x0, x1);
+      const ay0 = Math.min(y0, y1), ay1 = Math.max(y0, y1);
+      const az0 = Math.min(z0, z1), az1 = Math.max(z0, z1);
 
-      const lineY = y1 + 0.0015;
+      box(ax0, ay0, az0, ax1, ay1, az1, topMat, 1);
+
+      const yGrid = ay1 + 0.0015;
       const pts = [];
 
-      const startX = Math.ceil((x0 + 0.001) / tileSize) * tileSize;
-      for (let gx = startX; gx < x1 - 0.001; gx += tileSize) {
-        pts.push(gx, lineY, z0, gx, lineY, z1);
+      pts.push(ax0, yGrid, az0, ax1, yGrid, az0);
+      pts.push(ax0, yGrid, az1, ax1, yGrid, az1);
+      pts.push(ax0, yGrid, az0, ax0, yGrid, az1);
+      pts.push(ax1, yGrid, az0, ax1, yGrid, az1);
+
+      const startX = Math.ceil((ax0 + 1e-5) / tileSize) * tileSize;
+      for (let gx = startX; gx < ax1 - 1e-5; gx += tileSize) {
+        pts.push(gx, yGrid, az0, gx, yGrid, az1);
       }
 
-      const startZ = Math.ceil((z0 + 0.001) / tileSize) * tileSize;
-      for (let gz = startZ; gz < z1 - 0.001; gz += tileSize) {
-        pts.push(x0, lineY, gz, x1, lineY, gz);
+      const startZ = Math.ceil((az0 + 1e-5) / tileSize) * tileSize;
+      for (let gz = startZ; gz < az1 - 1e-5; gz += tileSize) {
+        pts.push(ax0, yGrid, gz, ax1, yGrid, gz);
       }
 
-      if (pts.length > 0) {
-        const geo = new T.BufferGeometry();
-        geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
-        scene.add(new T.LineSegments(geo, groutMat));
-      }
+      const gridGeo = new T.BufferGeometry();
+      gridGeo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+      scene.add(new T.LineSegments(gridGeo, gMat));
     }
 
-    function cornerLine(x, z, y0 = 0, y1 = H) {
-      const geo = new T.BufferGeometry().setFromPoints([
-        new T.Vector3(x, y0, z),
-        new T.Vector3(x, y1, z)
-      ]);
-      scene.add(new T.Line(geo, cornerM));
-    }
-
-    function segLine(x0, y0, z0, x1, y1, z1, mat = cornerM) {
-      const geo = new T.BufferGeometry().setFromPoints([
-        new T.Vector3(x0, y0, z0),
-        new T.Vector3(x1, y1, z1)
-      ]);
-      scene.add(new T.Line(geo, mat));
-    }
-
-    const VENT_GAP = 0.10;
-    const VENT_H = 0.10;
-
-    function addVentilation(x1, z1, x2, z2, yBot, yTop, fMat = frameM) {
-      const hz = Math.abs(z1 - z2) < 1e-6;
-      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
-      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
-      const c = hz ? z1 : x1;
-      const dHalf = hT + 0.001;
-      const fT = 0.022;
-
-      if (hz) {
-        box(a0, yBot, c - dHalf, a1, yBot + fT, c + dHalf, fMat, 1);
-        box(a0, yTop - fT, c - dHalf, a1, yTop, c + dHalf, fMat, 1);
-        box(a0, yBot + fT, c - dHalf, a0 + fT, yTop - fT, c + dHalf, fMat, 1);
-        box(a1 - fT, yBot + fT, c - dHalf, a1, yTop - fT, c + dHalf, fMat, 1);
-      } else {
-        box(c - dHalf, yBot, a0, c + dHalf, yBot + fT, a1, fMat, 1);
-        box(c - dHalf, yTop - fT, a0, c + dHalf, yTop, a1, fMat, 1);
-        box(c - dHalf, yBot + fT, a0, c + dHalf, yTop - fT, a0 + fT, fMat, 1);
-        box(c - dHalf, yBot + fT, a1 - fT, c + dHalf, yTop - fT, a1, fMat, 1);
-      }
-    }
-
-    function addAwningWindow(hz, s, e, c, yBot, yTop, outDir = 1) {
-      const w = e - s;
-      const h = yTop - yBot;
-      const centerPos = (s + e) / 2;
-
-      const grp = new T.Group();
-      if (hz) {
-        grp.position.set(centerPos, yBot, c);
-        if (outDir < 0) grp.rotation.y = Math.PI;
-      } else {
-        grp.position.set(c, yBot, centerPos);
-        grp.rotation.y = outDir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      }
-      scene.add(grp);
-
-      const halfW = w / 2;
-      const jambT = 0.038;
-      const depthHalf = hT + 0.001;
-
-      box(-halfW, h - jambT, -depthHalf, halfW, h, depthHalf, frameM, 1, grp);
-      box(-halfW, 0, -depthHalf, halfW, jambT, depthHalf, frameM, 1, grp);
-      box(-halfW, jambT, -depthHalf, -halfW + jambT, h - jambT, depthHalf, frameM, 1, grp);
-      box(halfW - jambT, jambT, -depthHalf, halfW, h - jambT, depthHalf, frameM, 1, grp);
-
-      box(-0.07, jambT, 0.005, 0.07, jambT + 0.022, 0.045, winHardwareM, 1, grp);
-
-      const sashW = w - jambT * 2 - 0.008;
-      const sashH = h - jambT * 2 - 0.008;
-      const sashStile = 0.048;
-      const sashThick = 0.036;
-
-      const pivot = new T.Group();
-      pivot.position.set(0, h - jambT - 0.004, 0.015);
-      pivot.rotation.x = -0.30;
-      grp.add(pivot);
-
-      const sHalfW = sashW / 2;
-      const sz0 = -sashThick / 2;
-      const sz1 = sashThick / 2;
-
-      box(-sHalfW, -sashStile, sz0, sHalfW, 0, sz1, winSashM, 1, pivot);
-      box(-sHalfW, -sashH, sz0, sHalfW, -sashH + sashStile, sz1, winSashM, 1, pivot);
-      box(-sHalfW, -sashH + sashStile, sz0, -sHalfW + sashStile, -sashStile, sz1, winSashM, 1, pivot);
-      box(sHalfW - sashStile, -sashH + sashStile, sz0, sHalfW, -sashStile, sz1, winSashM, 1, pivot);
-
-      const glassW = sashW - sashStile * 2;
-      const glassH = sashH - sashStile * 2;
-      const glassMesh = new T.Mesh(new T.PlaneGeometry(glassW, glassH), winM);
-      glassMesh.position.set(0, -sashH / 2, 0);
-      pivot.add(glassMesh);
-
-      [-sHalfW + 0.01, sHalfW - 0.01].forEach(lx => {
-        segLine(
-          (hz ? centerPos + lx : c),
-          yBot + jambT + 0.01,
-          (hz ? c + 0.02 : centerPos + lx),
-          (hz ? centerPos + lx : c + outDir * 0.24),
-          yBot + jambT + 0.04,
-          (hz ? c + outDir * 0.24 : centerPos + lx)
-        );
-      });
-
-      const ventY0 = yTop + VENT_GAP;
-      const ventY1 = ventY0 + VENT_H;
-      if (hz) {
-        addVentilation(s, c, e, c, ventY0, ventY1, frameM);
-      } else {
-        addVentilation(c, s, c, e, ventY0, ventY1, frameM);
-      }
-    }
-
-    function W(x1, z1, x2, z2, ops = [], h = H, y0 = 0, isBeam = false, winOutDir = 1) {
-      const hz = Math.abs(z1 - z2) < 1e-6;
-      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
-      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
-      const c = hz ? z1 : x1;
-      const B = (s, e, b, t, m) => {
-        if (e - s < 0.01) return;
-        hz ? box(s - hT, b, c - hT, e + hT, t, c + hT, m, 0)
-          : box(c - hT, b, s - hT, c + hT, t, e + hT, m, 0);
-      };
-      ops = ops.map(o => [
-        Math.min(o[0], o[1]),
-        Math.max(o[0], o[1]),
-        o[2] !== undefined ? o[2] : 0.72,
-        o[3] !== undefined ? o[3] : 2.08
-      ]).sort((a, b) => a[0] - b[0]);
-
-      let p = a0;
-      for (const [s, e, wY0, wY1] of ops) {
-        const winVentY0 = wY1 + VENT_GAP;
-        const winVentY1 = winVentY0 + VENT_H;
-
-        B(p, s - hT, y0, h, wallM);
-        B(s + hT, e - hT, y0, wY0, wallM);
-        B(s + hT, e - hT, wY1, winVentY0, wallM);
-        B(s + hT, e - hT, winVentY1, h, wallM);
-        addAwningWindow(hz, s, e, c, wY0, wY1, winOutDir);
-        p = e + hT;
-      }
-      B(p, a1, y0, h, wallM);
-    }
+    const TH = 0.15;
+    const hT = TH / 2;
+    const H = 3.5;
+    const H_WING_BACK = 3.0;
+    const H_TERAS = 3.0;
+    const Y_DROP = -0.10;
+    const Y_BATH = -0.15;
+    const RW_X1 = 11.0;
+    const RW_Z0 = 0.0;
+    const RW_Z1 = 4.0;
 
     const JAMB_T = 0.06;
+    const VENT_GAP = 0.12;
+    const VENT_H = 0.10;
+
+    function addVentilation(x1, z1, x2, z2, y0, y1, fMat = frameM) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const dHalf = hT + 0.0015;
+      const frameT = 0.018;
+
+      if (hz) {
+        const a0 = Math.min(x1, x2), a1 = Math.max(x1, x2), c = z1;
+        box(a0, y0, c - dHalf, a1, y0 + frameT, c + dHalf, fMat, 1);
+        box(a0, y1 - frameT, c - dHalf, a1, y1, c + dHalf, fMat, 1);
+        box(a0, y0 + frameT, c - dHalf, a0 + frameT, y1 - frameT, c + dHalf, fMat, 1);
+        box(a1 - frameT, y0 + frameT, c - dHalf, a1, y1 - frameT, c + dHalf, fMat, 1);
+
+        const span = (a1 - a0) - frameT * 2;
+        const bars = Math.max(2, Math.floor(span / 0.08));
+        for (let i = 1; i < bars; i++) {
+          const bx = a0 + frameT + (span * i) / bars;
+          box(bx - 0.006, y0 + frameT, c - dHalf * 0.75, bx + 0.006, y1 - frameT, c + dHalf * 0.75, fMat, 1);
+        }
+      } else {
+        const a0 = Math.min(z1, z2), a1 = Math.max(z1, z2), c = x1;
+        box(c - dHalf, y0, a0, c + dHalf, y0 + frameT, a1, fMat, 1);
+        box(c - dHalf, y1 - frameT, a0, c + dHalf, y1, a1, fMat, 1);
+        box(c - dHalf, y0 + frameT, a0, c + dHalf, y1 - frameT, a0 + frameT, fMat, 1);
+        box(c - dHalf, y0 + frameT, a1 - frameT, c + dHalf, y1 - frameT, a1, fMat, 1);
+
+        const span = (a1 - a0) - frameT * 2;
+        const bars = Math.max(2, Math.floor(span / 0.08));
+        for (let i = 1; i < bars; i++) {
+          const bz = a0 + frameT + (span * i) / bars;
+          box(c - dHalf * 0.75, y0 + frameT, bz - 0.006, c + dHalf * 0.75, y1 - frameT, bz + 0.006, fMat, 1);
+        }
+      }
+    }
+
+    function addWindowAssembly(hz, c, o0, o1, oy0, oy1) {
+      const dHalf = hT + 0.0015;
+      const wJamb = 0.045;
+      const sashT = 0.038;
+
+      if (hz) {
+        box(o0, oy0, c - dHalf, o0 + wJamb, oy1, c + dHalf, frameM, 1);
+        box(o1 - wJamb, oy0, c - dHalf, o1, oy1, c + dHalf, frameM, 1);
+        box(o0 + wJamb, oy0, c - dHalf, o1 - wJamb, oy0 + wJamb, c + dHalf, frameM, 1);
+        box(o0 + wJamb, oy1 - wJamb, c - dHalf, o1 - wJamb, oy1, c + dHalf, frameM, 1);
+
+        box(o0 + wJamb, oy0 + wJamb, c - 0.016, o0 + wJamb + sashT, oy1 - wJamb, c + 0.016, frameM, 1);
+        box(o1 - wJamb - sashT, oy0 + wJamb, c - 0.016, o1 - wJamb, oy1 - wJamb, c + 0.016, frameM, 1);
+        box(o0 + wJamb + sashT, oy0 + wJamb, c - 0.016, o1 - wJamb - sashT, oy0 + wJamb + sashT, c + 0.016, frameM, 1);
+        box(o0 + wJamb + sashT, oy1 - wJamb - sashT, c - 0.016, o1 - wJamb - sashT, oy1 - wJamb, c + 0.016, frameM, 1);
+
+        box(o0 + wJamb + sashT, oy0 + wJamb + sashT, c - 0.004, o1 - wJamb - sashT, oy1 - wJamb - sashT, c + 0.004, glassM, 0);
+      } else {
+        box(c - dHalf, oy0, o0, c + dHalf, oy1, o0 + wJamb, frameM, 1);
+        box(c - dHalf, oy0, o1 - wJamb, c + dHalf, oy1, o1, frameM, 1);
+        box(c - dHalf, oy0, o0 + wJamb, c + dHalf, oy0 + wJamb, o1 - wJamb, frameM, 1);
+        box(c - dHalf, oy1 - wJamb, o0 + wJamb, c + dHalf, oy1, o1 - wJamb, frameM, 1);
+
+        box(c - 0.016, oy0 + wJamb, o0 + wJamb, c + 0.016, oy1 - wJamb, o0 + wJamb + sashT, frameM, 1);
+        box(c - 0.016, oy0 + wJamb, o1 - wJamb - sashT, c + 0.016, oy1 - wJamb, o1 - wJamb, frameM, 1);
+        box(c - 0.016, oy0 + wJamb, o0 + wJamb + sashT, c + 0.016, oy0 + wJamb + sashT, o1 - wJamb - sashT, frameM, 1);
+        box(c - 0.016, oy1 - wJamb - sashT, o0 + wJamb + sashT, c + 0.016, oy1 - wJamb, o1 - wJamb - sashT, frameM, 1);
+
+        box(c - 0.004, oy0 + wJamb + sashT, o0 + wJamb + sashT, c + 0.004, oy1 - wJamb - sashT, o1 - wJamb - sashT, glassM, 0);
+      }
+    }
+
+    function W(x1, z1, x2, z2, openings = [], topY = H, baseY = 0, isTransom = false, outDir = 0) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
+      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const c = hz ? z1 : x1;
+
+      const emitWallBlock = (s0, s1, y0, y1) => {
+        if (s1 - s0 <= 1e-5 || y1 - y0 <= 1e-5) return;
+        if (hz) {
+          box(s0, y0, c - hT, s1, y1, c + hT, wallM, 0);
+        } else {
+          box(c - hT, y0, s0, c + hT, y1, s1, wallM, 0);
+        }
+      };
+
+      if (!openings || openings.length === 0) {
+        emitWallBlock(a0, a1, baseY, topY);
+        return;
+      }
+
+      const sorted = [...openings].sort((u, v) => u[0] - v[0]);
+      let cursor = a0;
+
+      for (const [o0, o1, oy0, oy1] of sorted) {
+        if (o0 > cursor) {
+          emitWallBlock(cursor, o0, baseY, topY);
+        }
+
+        emitWallBlock(o0, o1, baseY, oy0);
+
+        const winVentY0 = oy1 + 0.10;
+        const winVentY1 = winVentY0 + VENT_H;
+
+        if (winVentY1 < topY - 1e-4) {
+          emitWallBlock(o0, o1, oy1, winVentY0);
+          emitWallBlock(o0, o1, winVentY1, topY);
+          if (hz) {
+            addVentilation(o0, c, o1, c, winVentY0, winVentY1, frameM);
+          } else {
+            addVentilation(c, o0, c, o1, winVentY0, winVentY1, frameM);
+          }
+        } else {
+          emitWallBlock(o0, o1, oy1, topY);
+        }
+
+        addWindowAssembly(hz, c, o0, o1, oy0, oy1);
+        cursor = o1;
+      }
+
+      if (cursor < a1) {
+        emitWallBlock(cursor, a1, baseY, topY);
+      }
+    }
+
+    function steelBeam(p1, p2, w, h, mat, parent = steelFrame, upHint = null) {
+      const v1 = new T.Vector3(p1[0], p1[1], p1[2]);
+      const v2 = new T.Vector3(p2[0], p2[1], p2[2]);
+      const dir = new T.Vector3().subVectors(v2, v1);
+      const len = dir.length();
+      if (len < 1e-5) return null;
+
+      dir.normalize();
+      const up = upHint
+        ? new T.Vector3(upHint[0], upHint[1], upHint[2]).normalize()
+        : (Math.abs(dir.y) > 0.95 ? new T.Vector3(0, 0, 1) : new T.Vector3(0, 1, 0));
+
+      const right = new T.Vector3().crossVectors(up, dir).normalize();
+      const orthoUp = new T.Vector3().crossVectors(dir, right).normalize();
+
+      const basis = new T.Matrix4().makeBasis(right, orthoUp, dir);
+      const geo = new T.BoxGeometry(w, h, len);
+      const mesh = new T.Mesh(geo, mat);
+      mesh.quaternion.setFromRotationMatrix(basis);
+      mesh.position.addVectors(v1, v2).multiplyScalar(0.5);
+      parent.add(mesh);
+
+      mesh.add(new T.LineSegments(new T.EdgesGeometry(geo), edgeM));
+      return mesh;
+    }
 
     const FRONT_DOOR_CLEAR_W = 0.90;
     const FRONT_DOOR_CLEAR_H = 2.00;
