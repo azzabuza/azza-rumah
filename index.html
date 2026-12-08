@@ -461,7 +461,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    const T = THREE, H = 3.5, H_WING_BACK = 3.0, H_TERAS = 3.0, Y_DROP = -0.10, Y_BATH = Y_DROP - 0.05, TH = 0.15, hT = TH / 2;
+    const T = THREE, H = 3.5, H_WING_BACK = 3.0, H_TERAS = 3.0, Y_DROP = -0.10, Y_BATH = -0.08, TH = 0.15, hT = TH / 2;
     const RW_X1 = 11.0;
     const RW_Z0 = 0.0;
     const RW_Z1 = 4.0;
@@ -1079,7 +1079,7 @@
     const BATH_DOOR_Z0 = hT;
     const BATH_DOOR_Z1 = BATH_DOOR_Z0 + BATH_OPEN_SPAN;
 
-    // Lantai & keramik kamar mandi (2.5m x 2.0m => x: 8.5..11.0, z: 0.0..2.0)
+    // Lantai & keramik kamar mandi (2.5m x 2.0m => x: 8.5..11.0, z: 0.0..2.0, turun 8cm)
     floorSlab(-hT, -0.35, -hT, 3.0 - hT, 0, 3.0 + hT);
     floorSlab(3.0 - hT, -0.35, -hT, BATH_X0, 0, 3.0);
     floorSlab(BATH_X0, -0.35, BATH_Z1, 9.5, 0, 3.0);
@@ -1121,11 +1121,11 @@
     W(9.5, RW_Z1, RW_DOOR_X0 - hT, RW_Z1, [], H, 0);
     W(RW_DOOR_X1 + hT, RW_Z1, RW_X1, RW_Z1, [], H, 0);
 
-    // Dinding depan kamar mandi digeser ke z = BATH_Z1 (2.0m)
+    // Dinding depan kamar mandi (z = BATH_Z1 = 2.0m)
     W(BATH_X0, BATH_Z1, 9.5, BATH_Z1, [], H, Y_BATH);
     W(9.5, BATH_Z1, RW_X1, BATH_Z1, [], H, Y_BATH);
 
-    // Dinding kiri kamar mandi digeser ke x = BATH_X0 (8.5m)
+    // Dinding kiri kamar mandi (x = BATH_X0 = 8.5m)
     W(BATH_X0, BATH_DOOR_Z1 + hT, BATH_X0, BATH_Z1 - hT, [], H, Y_BATH);
 
     W(3.0, RELAX_DOOR_Z1 + hT, 3.0, 10.2, [[4.95, 5.45, 0.88, 2.08], [5.65, 6.15, 0.88, 2.08]], H, Y_DROP, false, -1);
@@ -1275,6 +1275,7 @@
       const yLeftEdgeOffset = Math.max(0.01, (UP_RAFTER_WALL_Y - MAIN_RAFTER_HALF_V - hT * MAIN_SLOPE) - H);
       const yLeftPeakOffset = MAIN_GABLE_PEAK_Y - H;
 
+      // Gunungan dinding kiri (x = 3.0)
       const leftGableShape = new T.Shape();
       leftGableShape.moveTo(-halfWallZ, 0);
       leftGableShape.lineTo(halfWallZ, 0);
@@ -1297,6 +1298,21 @@
         segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yLeftEdgeOffset, z1Left);
       });
 
+      // Gunungan dinding tengah (x = 6.25)
+      const centerGableMesh = new T.Mesh(leftGableGeo, wallM);
+      centerGableMesh.rotation.y = Math.PI / 2;
+      centerGableMesh.position.set(CENTER_WALL_X - hT + 0.0002, H - 0.001, zMid);
+      scene.add(centerGableMesh);
+
+      [CENTER_WALL_X - hT, CENTER_WALL_X + hT].forEach(xEdge => {
+        segLine(xEdge, H + yLeftEdgeOffset, z0, xEdge, H + yLeftPeakOffset, zMid);
+        segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yLeftEdgeOffset, z1Left);
+      });
+
+      cornerLine(CENTER_WALL_X + hT, 9.7 - hT, H, H + yLeftEdgeOffset);
+      cornerLine(CENTER_WALL_X + hT, 9.7 + hT, H_RIGHT_FRONT, H + yLeftEdgeOffset);
+
+      // Gunungan dinding kanan utama (x = 9.5)
       const yRightFrontOffset = Math.max(0.01, DN_RAFTER_Z97_BOT_Y - H);
 
       const rightGableShape = new T.Shape();
@@ -1321,6 +1337,7 @@
         segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yRightFrontOffset, z1Right);
       });
 
+      // Gunungan sayap kanan belakang (x = 11.0)
       const rwPeakOffset = RW_GABLE_PEAK_Y - H;
       const rwGableShape = new T.Shape();
       rwGableShape.moveTo(-RW_Z0, 0);
@@ -1344,6 +1361,7 @@
         segLine(xEdge, H + rwPeakOffset, RW_Z_MID, xEdge, H + yLeftEdgeOffset, RW_Z1);
       });
 
+      // Gunungan sayap kiri miring (x = 0.0)
       const yFrontOffset = H_WING_FRONT - H_WING_BACK;
 
       const wShape = new T.Shape();
@@ -1400,13 +1418,14 @@
     addDoorFrame(RW_DOOR_X0, RW_Z1, RW_DOOR_X1, RW_Z1, 0);
     D(RW_DOOR_X1 - JAMB_T, RW_Z1, DOOR_CLEAR_W, -150, 0);
 
+    // Pintu kamar mandi: engsel di sisi dinding sebelahnya (z = BATH_DOOR_Z1 - BATH_JAMB_T)
     addDoorFrame(BATH_X0, BATH_DOOR_Z0, BATH_X0, BATH_DOOR_Z1, Y_BATH, {
       clearH: BATH_DOOR_CLEAR_H,
       jambT: BATH_JAMB_T,
       frameMat: aluFrameM,
       hasVent: true
     });
-    D(BATH_X0, BATH_DOOR_Z0 + BATH_JAMB_T, BATH_DOOR_CLEAR_W, 32, Y_BATH, {
+    D(BATH_X0, BATH_DOOR_Z1 - BATH_JAMB_T, BATH_DOOR_CLEAR_W, -32, Y_BATH, {
       doorH: BATH_DOOR_CLEAR_H,
       doorMat: aluDoorM,
       isAlu: true
@@ -1525,8 +1544,10 @@
       const yDnFrontEnd = DN_RAFTER_OV_Y + FRAME_END_INSET * DN_SLOPE;
 
       buildSteelTruss(4.625, zMid, z0, zMainBackEnd, z1Left, zMainFrontEnd, MAIN_TIE_Y, UP_RAFTER_PEAK_Y, yMainBackEnd, yMainFrontEnd, 0.85, false);
-      buildSteelTruss(6.250, zMid, z0, zMainBackEnd, z1Left, zMainFrontEnd, MAIN_TIE_Y, UP_RAFTER_PEAK_Y, yMainBackEnd, yMainFrontEnd, 0.85, false);
       buildSteelTruss(7.875, zMid, z0, zMainBackEnd, z1Right, zDnFrontEnd, MAIN_TIE_Y, UP_RAFTER_PEAK_Y, yMainBackEnd, yDnFrontEnd, 0.85, true);
+
+      steelBeam([CENTER_WALL_X, UP_RAFTER_PEAK_Y, zMid], [CENTER_WALL_X, yMainBackEnd, zMainBackEnd], STEEL_C_W, STEEL_C_H, steelMainM);
+      steelBeam([CENTER_WALL_X, UP_RAFTER_PEAK_Y, zMid], [CENTER_WALL_X, yMainFrontEnd, zMainFrontEnd], STEEL_C_W, STEEL_C_H, steelMainM);
 
       steelBeam([eaveX0 + edgeInset, UP_RAFTER_PEAK_Y, zMid], [eaveX0 + edgeInset, yMainBackEnd, zMainBackEnd], STEEL_C_W, STEEL_C_H, steelMainM);
       steelBeam([eaveX0 + edgeInset, UP_RAFTER_PEAK_Y, zMid], [eaveX0 + edgeInset, yMainFrontEnd, zMainFrontEnd], STEEL_C_W, STEEL_C_H, steelMainM);
@@ -1534,7 +1555,7 @@
       steelBeam([eaveX1 - edgeInset, UP_RAFTER_PEAK_Y, zMid], [eaveX1 - edgeInset, yDnFrontEnd, zDnFrontEnd], STEEL_C_W, STEEL_C_H, steelMainM);
       steelBeam([eaveX1 - edgeInset, UP_RAFTER_PEAK_Y, zMid], [eaveX1 - edgeInset, RW_RAFTER_PEAK_Y, RW_Z_MID], STEEL_C_W, STEEL_C_H, steelMainM);
 
-      const braceY = UP_RAFTER_PEAK_Y - 0.035;
+      const braceY = UP_RAFTER_PEAK_Y;
       steelBeam([eaveX0 + edgeInset, braceY, zMid], [eaveX1 - edgeInset, braceY, zMid], STEEL_C_W, STEEL_C_H, steelMainM);
 
       const upRengOffset = MAIN_RAFTER_HALF_V + MAIN_RENG_V * 0.5;
@@ -2161,7 +2182,7 @@
     dimH(6.55, 9.7, 6.55, 10.2, 'Panjang 50cm', [1, 0], [0.62, 0], Y_DROP, dimsFloor, DIM_STYLES.floor);
 
     dimV(3.0, 12.2, Y_DROP, 0, 'Turun lantai 10cm', -0.45, 0, dimsFloor, DIM_STYLES.floor);
-    dimV(RW_X1, 0.0, Y_BATH, 0, 'Turun KM 15cm', 0.45, 0, dimsFloor, DIM_STYLES.floor);
+    dimV(RW_X1, 0.0, Y_BATH, 0, 'Turun KM 8cm', 0.45, 0, dimsFloor, DIM_STYLES.floor);
 
     // 2. Garis Ukur Bangunan
     dimV(0.0, 0.0, 0, H_WING_BACK, 'Tinggi 3m', -0.40, 0, dimsBuilding, DIM_STYLES.building);
