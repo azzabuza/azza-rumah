@@ -882,10 +882,14 @@
     const FRONT_DOOR_CLEAR_H = 2.00;
     const FRONT_DOOR_OPEN_SPAN = FRONT_DOOR_CLEAR_W + JAMB_T * 2;
 
-    // Lebar bersih pintu standar diperbarui dari 80cm menjadi 85cm
+    // Pintu standar 85cm
     const DOOR_CLEAR_W = 0.85;
     const DOOR_CLEAR_H = 2.00;
     const DOOR_OPEN_SPAN = DOOR_CLEAR_W + JAMB_T * 2;
+
+    // Pintu kamar tidur utama & kamar tidur tamu 80cm
+    const BED_DOOR_CLEAR_W = 0.80;
+    const BED_DOOR_OPEN_SPAN = BED_DOOR_CLEAR_W + JAMB_T * 2;
 
     const BATH_DOOR_CLEAR_W = 0.80;
     const BATH_DOOR_CLEAR_H = 2.00;
@@ -1128,8 +1132,9 @@
     W(9.5, 3.0, 9.5, 6.0, [[4.55, 5.05, 0.88, 2.08], [5.25, 5.75, 0.88, 2.08]], H, Y_DROP, false, 1);
     W(9.5, 6.0, 9.5, 9.7, [], H_RIGHT_FRONT, Y_DROP, false, 1);
 
+    // Pintu kamar tidur utama (80cm)
     const MAIN_BED_DOOR_Z1 = 6.0 - hT;
-    const MAIN_BED_DOOR_Z0 = MAIN_BED_DOOR_Z1 - DOOR_OPEN_SPAN;
+    const MAIN_BED_DOOR_Z0 = MAIN_BED_DOOR_Z1 - BED_DOOR_OPEN_SPAN;
     W(6.25, 3.0, 6.25, MAIN_BED_DOOR_Z0 - hT, [], H, 0);
 
     W(6.25, 7.2 + hT, 6.25, 9.7 - hT, [], H, 0);
@@ -1137,8 +1142,9 @@
 
     W(6.25 + hT, 6.0, 9.5, 6.0, [], H, 0);
 
+    // Pintu kamar tidur tamu (80cm)
     const GUEST_BED_DOOR_X1 = 6.25 - hT;
-    const GUEST_BED_DOOR_X0 = GUEST_BED_DOOR_X1 - DOOR_OPEN_SPAN;
+    const GUEST_BED_DOOR_X0 = GUEST_BED_DOOR_X1 - BED_DOOR_OPEN_SPAN;
     W(3.0, 7.2, GUEST_BED_DOOR_X0 - hT, 7.2, [], H, 0);
 
     W(3.0, 10.2, 6.25, 10.2, [[4.025, 4.525, 0.48, 2.08], [4.725, 5.225, 0.48, 2.08]], H, Y_DROP, false, 1);
@@ -1387,7 +1393,7 @@
       });
     })();
 
-    // Kusen & daun pintu 85cm
+    // Kusen & daun pintu
     addDoorFrame(WING_DOOR_X0, 3.0, WING_DOOR_X1, 3.0, 0);
     D(WING_DOOR_X1 - JAMB_T, 3.0, DOOR_CLEAR_W, -150, 0);
 
@@ -1409,11 +1415,13 @@
     addDoorFrame(3.0, RELAX_DOOR_Z0, 3.0, RELAX_DOOR_Z1, 0);
     D(3.0, RELAX_DOOR_Z0 + JAMB_T, DOOR_CLEAR_W, 25, 0);
 
+    // Pintu kamar tidur utama (80cm)
     addDoorFrame(6.25, MAIN_BED_DOOR_Z0, 6.25, MAIN_BED_DOOR_Z1, 0);
-    D(6.25, MAIN_BED_DOOR_Z1 - JAMB_T, DOOR_CLEAR_W, -25, 0);
+    D(6.25, MAIN_BED_DOOR_Z1 - JAMB_T, BED_DOOR_CLEAR_W, -25, 0);
 
+    // Pintu kamar tidur tamu (80cm)
     addDoorFrame(GUEST_BED_DOOR_X0, 7.2, GUEST_BED_DOOR_X1, 7.2, 0);
-    D(GUEST_BED_DOOR_X1 - JAMB_T, 7.2, DOOR_CLEAR_W, 125, 0);
+    D(GUEST_BED_DOOR_X1 - JAMB_T, 7.2, BED_DOOR_CLEAR_W, 125, 0);
 
     addDoorFrame(FRONT_DOOR_X0, 9.7, FRONT_DOOR_X1, 9.7, 0, {
       clearH: FRONT_DOOR_CLEAR_H,
@@ -2229,13 +2237,15 @@
     dimV(RW_DOOR_X1, 4.0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [0.54, 0.16]);
     dimV(RW_DOOR_X1, 4.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
 
-    dimH(6.50, MAIN_BED_DOOR_Z0 + JAMB_T, 6.50, MAIN_BED_DOOR_Z1 - JAMB_T, 'Pintu 85cm', [1, 0], [0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
-    dimH(6.50, MAIN_BED_DOOR_Z0, 6.50, MAIN_BED_DOOR_Z1, 'Gawang 97cm', [1, 0], [0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    // Label kusen kamar tidur utama (Pintu 80cm, Gawang 92cm)
+    dimH(6.50, MAIN_BED_DOOR_Z0 + JAMB_T, 6.50, MAIN_BED_DOOR_Z1 - JAMB_T, 'Pintu 80cm', [1, 0], [0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimH(6.50, MAIN_BED_DOOR_Z0, 6.50, MAIN_BED_DOOR_Z1, 'Gawang 92cm', [1, 0], [0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(6.25, MAIN_BED_DOOR_Z0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [0.54, -0.14]);
     dimV(6.25, MAIN_BED_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [0.48, -0.14]);
 
-    dimH(GUEST_BED_DOOR_X0 + JAMB_T, 7.45, GUEST_BED_DOOR_X1 - JAMB_T, 7.45, 'Pintu 85cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
-    dimH(GUEST_BED_DOOR_X0, 7.45, GUEST_BED_DOOR_X1, 7.45, 'Gawang 97cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    // Label kusen kamar tidur tamu (Pintu 80cm, Gawang 92cm)
+    dimH(GUEST_BED_DOOR_X0 + JAMB_T, 7.45, GUEST_BED_DOOR_X1 - JAMB_T, 7.45, 'Pintu 80cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimH(GUEST_BED_DOOR_X0, 7.45, GUEST_BED_DOOR_X1, 7.45, 'Gawang 92cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(GUEST_BED_DOOR_X0, 7.2, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.54, 0.14]);
     dimV(GUEST_BED_DOOR_X0, 7.2, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
 
