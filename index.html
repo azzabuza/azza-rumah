@@ -466,6 +466,10 @@
     const RW_Z0 = 0.0;
     const RW_Z1 = 4.0;
 
+    // Dimensi kamar mandi: 2.5m (lebar X: 8.5 -> 11.0) x 2.0m (panjang Z: 0.0 -> 2.0)
+    const BATH_X0 = 8.5;
+    const BATH_Z1 = 2.0;
+
     const viewer = document.getElementById('viewer');
     const uiBar = document.getElementById('ui');
 
@@ -878,7 +882,8 @@
     const FRONT_DOOR_CLEAR_H = 2.00;
     const FRONT_DOOR_OPEN_SPAN = FRONT_DOOR_CLEAR_W + JAMB_T * 2;
 
-    const DOOR_CLEAR_W = 0.80;
+    // Lebar bersih pintu standar diperbarui dari 80cm menjadi 85cm
+    const DOOR_CLEAR_W = 0.85;
     const DOOR_CLEAR_H = 2.00;
     const DOOR_OPEN_SPAN = DOOR_CLEAR_W + JAMB_T * 2;
 
@@ -886,6 +891,9 @@
     const BATH_DOOR_CLEAR_H = 2.00;
     const BATH_JAMB_T = 0.045;
     const BATH_OPEN_SPAN = BATH_DOOR_CLEAR_W + BATH_JAMB_T * 2;
+
+    const WING_DOOR_X0 = 1.81;
+    const WING_DOOR_X1 = WING_DOOR_X0 + DOOR_OPEN_SPAN;
 
     const RELAX_DOOR_Z0 = 3.0 + hT;
     const RELAX_DOOR_Z1 = RELAX_DOOR_Z0 + DOOR_OPEN_SPAN;
@@ -1067,18 +1075,19 @@
     const BATH_DOOR_Z0 = hT;
     const BATH_DOOR_Z1 = BATH_DOOR_Z0 + BATH_OPEN_SPAN;
 
+    // Lantai & keramik kamar mandi (2.5m x 2.0m => x: 8.5..11.0, z: 0.0..2.0)
     floorSlab(-hT, -0.35, -hT, 3.0 - hT, 0, 3.0 + hT);
-    floorSlab(3.0 - hT, -0.35, -hT, 8.0, 0, 3.0);
-    floorSlab(8.0, -0.35, 1.5, 9.5, 0, 3.0);
-    floorSlab(9.5, -0.35, 1.5, RW_X1 + hT, 0, 3.0);
+    floorSlab(3.0 - hT, -0.35, -hT, BATH_X0, 0, 3.0);
+    floorSlab(BATH_X0, -0.35, BATH_Z1, 9.5, 0, 3.0);
+    floorSlab(9.5, -0.35, BATH_Z1, RW_X1 + hT, 0, 3.0);
     floorSlab(9.5 + hT, -0.35, 3.0, RW_X1 + hT, 0, RW_Z1 + hT);
 
-    floorSlab(8.0, -0.35, -hT, RW_X1 + hT, Y_BATH, 1.5, {
+    floorSlab(BATH_X0, -0.35, -hT, RW_X1 + hT, Y_BATH, BATH_Z1, {
       topMat: bathSlabM,
       groutMat: bathGroutM,
       tileSize: 0.25
     });
-    floorSlab(8.0 - hT, -0.35, BATH_DOOR_Z0, 8.0, Y_BATH, BATH_DOOR_Z1, {
+    floorSlab(BATH_X0 - hT, -0.35, BATH_DOOR_Z0, BATH_X0, Y_BATH, BATH_DOOR_Z1, {
       topMat: bathSlabM,
       groutMat: bathGroutM,
       tileSize: 0.25
@@ -1095,23 +1104,25 @@
 
     W(0, 0, 3.0, 0, [], H_WING_BACK, 0);
     W(0, 0, 0, 3.0, [], H_WING_BACK, 0);
-    W(0, 3.0, 1.84 - hT, 3.0, [], H_WING_FRONT, 0);
-    W(2.76 + hT, 3.0, 3.0, 3.0, [], H_WING_FRONT, 0);
+    W(0, 3.0, WING_DOOR_X0 - hT, 3.0, [], H_WING_FRONT, 0);
+    W(WING_DOOR_X1 + hT, 3.0, 3.0, 3.0, [], H_WING_FRONT, 0);
 
-    W(3.0, 0, 8.0, 0, [], H, 0);
-    W(8.0, 0, 9.5, 0, [], H, Y_BATH);
+    W(3.0, 0, BATH_X0, 0, [], H, 0);
+    W(BATH_X0, 0, 9.5, 0, [], H, Y_BATH);
     W(3.0, 3.0, 9.5, 3.0, [], H, 0);
 
     W(9.5, 0, RW_X1, 0, [], H, Y_BATH);
-    W(RW_X1, 0, RW_X1, 1.5, [], H, Y_BATH);
-    W(RW_X1, 1.5, RW_X1, RW_Z1, [], H, 0);
+    W(RW_X1, 0, RW_X1, BATH_Z1, [], H, Y_BATH);
+    W(RW_X1, BATH_Z1, RW_X1, RW_Z1, [], H, 0);
     W(9.5, RW_Z1, RW_DOOR_X0 - hT, RW_Z1, [], H, 0);
     W(RW_DOOR_X1 + hT, RW_Z1, RW_X1, RW_Z1, [], H, 0);
 
-    W(8.0, 1.5, 9.5, 1.5, [], H, Y_BATH);
-    W(9.5, 1.5, RW_X1, 1.5, [], H, Y_BATH);
+    // Dinding depan kamar mandi digeser ke z = BATH_Z1 (2.0m)
+    W(BATH_X0, BATH_Z1, 9.5, BATH_Z1, [], H, Y_BATH);
+    W(9.5, BATH_Z1, RW_X1, BATH_Z1, [], H, Y_BATH);
 
-    W(8.0, BATH_DOOR_Z1 + hT, 8.0, 1.5 - hT, [], H, Y_BATH);
+    // Dinding kiri kamar mandi digeser ke x = BATH_X0 (8.5m)
+    W(BATH_X0, BATH_DOOR_Z1 + hT, BATH_X0, BATH_Z1 - hT, [], H, Y_BATH);
 
     W(3.0, RELAX_DOOR_Z1 + hT, 3.0, 10.2, [[4.95, 5.45, 0.88, 2.08], [5.65, 6.15, 0.88, 2.08]], H, Y_DROP, false, -1);
     W(9.5, 3.0, 9.5, 6.0, [[4.55, 5.05, 0.88, 2.08], [5.25, 5.75, 0.88, 2.08]], H, Y_DROP, false, 1);
@@ -1141,8 +1152,8 @@
     const FRONT_DOOR_VENT_Y0 = FRONT_DOOR_TOP_Y0 + VENT_GAP;
     const FRONT_DOOR_VENT_Y1 = FRONT_DOOR_VENT_Y0 + VENT_H;
 
-    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], DOOR_VENT_Y0, DOOR_TOP_Y0, true);
-    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], H_WING_FRONT, DOOR_VENT_Y1, true);
+    W(WING_DOOR_X0 + hT, 3.0, WING_DOOR_X1 - hT, 3.0, [], DOOR_VENT_Y0, DOOR_TOP_Y0, true);
+    W(WING_DOOR_X0 + hT, 3.0, WING_DOOR_X1 - hT, 3.0, [], H_WING_FRONT, DOOR_VENT_Y1, true);
 
     W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], DOOR_VENT_Y0, DOOR_TOP_Y0, true);
     W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], H, DOOR_VENT_Y1, true);
@@ -1150,8 +1161,8 @@
     const BATH_DOOR_TOP_Y0 = Y_BATH + BATH_DOOR_CLEAR_H + BATH_JAMB_T;
     const BATH_DOOR_VENT_Y0 = BATH_DOOR_TOP_Y0 + VENT_GAP;
     const BATH_DOOR_VENT_Y1 = BATH_DOOR_VENT_Y0 + VENT_H;
-    W(8.0, BATH_DOOR_Z0 + hT, 8.0, BATH_DOOR_Z1 - hT, [], BATH_DOOR_VENT_Y0, BATH_DOOR_TOP_Y0, true);
-    W(8.0, BATH_DOOR_Z0 + hT, 8.0, BATH_DOOR_Z1 - hT, [], H, BATH_DOOR_VENT_Y1, true);
+    W(BATH_X0, BATH_DOOR_Z0 + hT, BATH_X0, BATH_DOOR_Z1 - hT, [], BATH_DOOR_VENT_Y0, BATH_DOOR_TOP_Y0, true);
+    W(BATH_X0, BATH_DOOR_Z0 + hT, BATH_X0, BATH_DOOR_Z1 - hT, [], H, BATH_DOOR_VENT_Y1, true);
 
     [
       [3.0, RELAX_DOOR_Z0 + hT, 3.0, RELAX_DOOR_Z1 - hT, H],
@@ -1175,9 +1186,9 @@
 
     [
       [0 + hT, 0 + hT, 0, H_WING_BACK], [0 + hT, 3.0 - hT, 0, H_WING_FRONT],
-      [8.0 - hT, 0 + hT, 0, H], [8.0 - hT, 1.5 + hT, 0, H],
-      [8.0 + hT, 0 + hT, Y_BATH, H], [RW_X1 - hT, 0 + hT, Y_BATH, H], [8.0 + hT, 1.5 - hT, Y_BATH, H], [RW_X1 - hT, 1.5 - hT, Y_BATH, H],
-      [9.5 + hT, 1.5 + hT, 0, H], [RW_X1 - hT, 1.5 + hT, 0, H], [9.5 + hT, RW_Z1 - hT, 0, H], [RW_X1 - hT, RW_Z1 - hT, 0, H],
+      [BATH_X0 - hT, 0 + hT, 0, H], [BATH_X0 - hT, BATH_Z1 + hT, 0, H],
+      [BATH_X0 + hT, 0 + hT, Y_BATH, H], [RW_X1 - hT, 0 + hT, Y_BATH, H], [BATH_X0 + hT, BATH_Z1 - hT, Y_BATH, H], [RW_X1 - hT, BATH_Z1 - hT, Y_BATH, H],
+      [9.5 + hT, BATH_Z1 + hT, 0, H], [RW_X1 - hT, BATH_Z1 + hT, 0, H], [9.5 + hT, RW_Z1 - hT, 0, H], [RW_X1 - hT, RW_Z1 - hT, 0, H],
       [3.0 + hT, 3.0 + hT, 0, H], [6.25 - hT, 3.0 + hT, 0, H], [3.0 + hT, 7.2 - hT, 0, H], [6.25 - hT, 7.2 - hT, 0, H],
       [6.25 + hT, 3.0 + hT, 0, H], [9.5 - hT, 3.0 + hT, 0, H], [6.25 + hT, 6.0 - hT, 0, H], [9.5 - hT, 6.0 - hT, 0, H],
       [3.0 + hT, 7.2 + hT, 0, H], [6.25 - hT, 7.2 + hT, 0, H], [3.0 + hT, 10.2 - hT, 0, H], [6.25 - hT, 10.2 - hT, 0, H],
@@ -1376,19 +1387,20 @@
       });
     })();
 
-    addDoorFrame(1.84, 3.0, 2.76, 3.0, 0);
-    D(2.70, 3.0, DOOR_CLEAR_W, -150, 0);
+    // Kusen & daun pintu 85cm
+    addDoorFrame(WING_DOOR_X0, 3.0, WING_DOOR_X1, 3.0, 0);
+    D(WING_DOOR_X1 - JAMB_T, 3.0, DOOR_CLEAR_W, -150, 0);
 
     addDoorFrame(RW_DOOR_X0, RW_Z1, RW_DOOR_X1, RW_Z1, 0);
     D(RW_DOOR_X1 - JAMB_T, RW_Z1, DOOR_CLEAR_W, -150, 0);
 
-    addDoorFrame(8.0, BATH_DOOR_Z0, 8.0, BATH_DOOR_Z1, Y_BATH, {
+    addDoorFrame(BATH_X0, BATH_DOOR_Z0, BATH_X0, BATH_DOOR_Z1, Y_BATH, {
       clearH: BATH_DOOR_CLEAR_H,
       jambT: BATH_JAMB_T,
       frameMat: aluFrameM,
       hasVent: true
     });
-    D(8.0, BATH_DOOR_Z0 + BATH_JAMB_T, BATH_DOOR_CLEAR_W, 32, Y_BATH, {
+    D(BATH_X0, BATH_DOOR_Z0 + BATH_JAMB_T, BATH_DOOR_CLEAR_W, 32, Y_BATH, {
       doorH: BATH_DOOR_CLEAR_H,
       doorMat: aluDoorM,
       isAlu: true
@@ -2115,11 +2127,12 @@
     }
 
     // 1. Garis Ukur Lantai
-    dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], 0, dimsFloor, DIM_STYLES.floor);
-    dimH(8.0, -0.55, RW_X1, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_BATH, dimsFloor, DIM_STYLES.floor);
+    dimH(0.0, -0.55, BATH_X0, -0.55, 'Panjang 8.5m', [0, 1], [0, -0.35], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(BATH_X0, -0.55, RW_X1, -0.55, 'Lebar 2.5m', [0, 1], [0, -0.35], Y_BATH, dimsFloor, DIM_STYLES.floor);
 
     dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], 0, dimsFloor, DIM_STYLES.floor);
-    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, RW_Z1, 'Panjang 4m', [1, 0], [0.62, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, BATH_Z1, 'Panjang 2m', [1, 0], [0.62, 0], Y_BATH, dimsFloor, DIM_STYLES.floor);
+    dimH(RW_X1 + 0.55, BATH_Z1, RW_X1 + 0.55, RW_Z1, 'Panjang 2m', [1, 0], [0.62, 0], 0, dimsFloor, DIM_STYLES.floor);
     dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], 0, dimsFloor, DIM_STYLES.floor);
     dimH(9.5, RW_Z1 + 0.45, RW_X1, RW_Z1 + 0.45, 'Lebar 1.5m', [0, 1], [0.35, 0.35], 0, dimsFloor, DIM_STYLES.floor);
     dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], 0, dimsFloor, DIM_STYLES.floor);
@@ -2187,8 +2200,8 @@
     dimV(4.025, 10.2, 0.48, 2.08, 'Tinggi 160cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, 0.16]);
     dimV(4.025, 10.2, 2.18, 2.28, 'Vent 50x10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.52, 0.16]);
 
-    dimH(2.74, RELAX_DOOR_Z0 + JAMB_T, 2.74, RELAX_DOOR_Z1 - JAMB_T, 'Pintu 80cm', [1, 0], [-0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
-    dimH(2.74, RELAX_DOOR_Z0, 2.74, RELAX_DOOR_Z1, 'Gawang 92cm', [1, 0], [-0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    dimH(2.74, RELAX_DOOR_Z0 + JAMB_T, 2.74, RELAX_DOOR_Z1 - JAMB_T, 'Pintu 85cm', [1, 0], [-0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
+    dimH(2.74, RELAX_DOOR_Z0, 2.74, RELAX_DOOR_Z1, 'Gawang 97cm', [1, 0], [-0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(3.0, RELAX_DOOR_Z0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, -0.14]);
     dimV(3.0, RELAX_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, -0.14]);
 
@@ -2206,30 +2219,30 @@
     dimV(9.5, 5.75, 0.88, 2.08, 'Tinggi 120cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [0.54, 0.14]);
     dimV(9.5, 5.75, 2.18, 2.28, 'Vent 50x10cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [0.52, 0.14]);
 
-    dimH(1.84 + JAMB_T, 3.26, 2.76 - JAMB_T, 3.26, 'Pintu 80cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
-    dimH(1.84, 3.26, 2.76, 3.26, 'Gawang 92cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
-    dimV(1.84, 3.0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, 0.16]);
-    dimV(1.84, 3.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
+    dimH(WING_DOOR_X0 + JAMB_T, 3.26, WING_DOOR_X1 - JAMB_T, 3.26, 'Pintu 85cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
+    dimH(WING_DOOR_X0, 3.26, WING_DOOR_X1, 3.26, 'Gawang 97cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    dimV(WING_DOOR_X0, 3.0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, 0.16]);
+    dimV(WING_DOOR_X0, 3.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
 
-    dimH(RW_DOOR_X0 + JAMB_T, 4.26, RW_DOOR_X1 - JAMB_T, 4.26, 'Pintu 80cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
-    dimH(RW_DOOR_X0, 4.26, RW_DOOR_X1, 4.26, 'Gawang 92cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    dimH(RW_DOOR_X0 + JAMB_T, 4.26, RW_DOOR_X1 - JAMB_T, 4.26, 'Pintu 85cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
+    dimH(RW_DOOR_X0, 4.26, RW_DOOR_X1, 4.26, 'Gawang 97cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(RW_DOOR_X1, 4.0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [0.54, 0.16]);
     dimV(RW_DOOR_X1, 4.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
 
-    dimH(6.50, MAIN_BED_DOOR_Z0 + JAMB_T, 6.50, MAIN_BED_DOOR_Z1 - JAMB_T, 'Pintu 80cm', [1, 0], [0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
-    dimH(6.50, MAIN_BED_DOOR_Z0, 6.50, MAIN_BED_DOOR_Z1, 'Gawang 92cm', [1, 0], [0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    dimH(6.50, MAIN_BED_DOOR_Z0 + JAMB_T, 6.50, MAIN_BED_DOOR_Z1 - JAMB_T, 'Pintu 85cm', [1, 0], [0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimH(6.50, MAIN_BED_DOOR_Z0, 6.50, MAIN_BED_DOOR_Z1, 'Gawang 97cm', [1, 0], [0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(6.25, MAIN_BED_DOOR_Z0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [0.54, -0.14]);
     dimV(6.25, MAIN_BED_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [0.48, -0.14]);
 
-    dimH(GUEST_BED_DOOR_X0 + JAMB_T, 7.45, GUEST_BED_DOOR_X1 - JAMB_T, 7.45, 'Pintu 80cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
-    dimH(GUEST_BED_DOOR_X0, 7.45, GUEST_BED_DOOR_X1, 7.45, 'Gawang 92cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    dimH(GUEST_BED_DOOR_X0 + JAMB_T, 7.45, GUEST_BED_DOOR_X1 - JAMB_T, 7.45, 'Pintu 85cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimH(GUEST_BED_DOOR_X0, 7.45, GUEST_BED_DOOR_X1, 7.45, 'Gawang 97cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(GUEST_BED_DOOR_X0, 7.2, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.54, 0.14]);
     dimV(GUEST_BED_DOOR_X0, 7.2, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
 
-    dimH(7.76, BATH_DOOR_Z0 + BATH_JAMB_T, 7.76, BATH_DOOR_Z1 - BATH_JAMB_T, 'Pintu 80cm', [1, 0], [-0.26, 0], Y_BATH, dimsKusen, DIM_STYLES.kusen, 0.48);
-    dimH(7.76, BATH_DOOR_Z0, 7.76, BATH_DOOR_Z1, 'Gawang 89cm', [1, 0], [-0.28, 0], BATH_DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
-    dimV(8.0, BATH_DOOR_Z1, Y_BATH, Y_BATH + BATH_DOOR_CLEAR_H, 'Tinggi 200cm', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.54, 0.14]);
-    dimV(8.0, BATH_DOOR_Z1, BATH_DOOR_VENT_Y0, BATH_DOOR_VENT_Y1, 'Vent 10cm', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
+    dimH(BATH_X0 - 0.24, BATH_DOOR_Z0 + BATH_JAMB_T, BATH_X0 - 0.24, BATH_DOOR_Z1 - BATH_JAMB_T, 'Pintu 80cm', [1, 0], [-0.26, 0], Y_BATH, dimsKusen, DIM_STYLES.kusen, 0.48);
+    dimH(BATH_X0 - 0.24, BATH_DOOR_Z0, BATH_X0 - 0.24, BATH_DOOR_Z1, 'Gawang 89cm', [1, 0], [-0.28, 0], BATH_DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
+    dimV(BATH_X0, BATH_DOOR_Z1, Y_BATH, Y_BATH + BATH_DOOR_CLEAR_H, 'Tinggi 200cm', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.54, 0.14]);
+    dimV(BATH_X0, BATH_DOOR_Z1, BATH_DOOR_VENT_Y0, BATH_DOOR_VENT_Y1, 'Vent 10cm', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
 
     const povGroup = new T.Group();
     povGroup.visible = false;
@@ -2243,8 +2256,8 @@
       { name: 'Ruang santai', x: 4.625, z: 5.10, yaw: Math.PI / 2, floorY: 0 },
       { name: 'Dapur & Perkakas', x: 4.00, z: 1.50, yaw: 0, floorY: 0 },
       { name: 'Area belakang', x: 7.125, z: 1.75, yaw: -Math.PI / 2, floorY: 0 },
-      { name: 'Belakang kanan', x: 10.25, z: 2.75, yaw: -Math.PI / 2, floorY: 0 },
-      { name: 'Kamar mandi', x: 9.50, z: 0.75, yaw: -Math.PI / 2, floorY: Y_BATH }
+      { name: 'Belakang kanan', x: 10.25, z: 2.85, yaw: -Math.PI / 2, floorY: 0 },
+      { name: 'Kamar mandi', x: 9.75, z: 1.00, yaw: -Math.PI / 2, floorY: Y_BATH }
     ];
 
     const povHotspots = [];
