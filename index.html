@@ -461,7 +461,7 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    const T = THREE, H = 3.5, H_LOW = 2.9, H_TERAS = 3.0, Y_DROP = -0.10, Y_BATH = Y_DROP - 0.05, TH = 0.15, hT = TH / 2;
+    const T = THREE, H = 3.5, H_WING_BACK = 3.0, H_TERAS = 3.0, Y_DROP = -0.10, Y_BATH = Y_DROP - 0.05, TH = 0.15, hT = TH / 2;
     const RW_X1 = 11.0;
     const RW_Z0 = 0.0;
     const RW_Z1 = 4.0;
@@ -745,61 +745,28 @@
       scene.add(new T.Line(geo, mat));
     }
 
+    // Ventilasi (Bovenlicht) tinggi 10cm, model blong tanpa kisi-kisi/palang tengah
     const VENT_GAP = 0.10;
-    const VENT_H = 0.25;
+    const VENT_H = 0.10;
 
-    function addVentilation(x1, z1, x2, z2, yBot, yTop) {
+    function addVentilation(x1, z1, x2, z2, yBot, yTop, fMat = frameM) {
       const hz = Math.abs(z1 - z2) < 1e-6;
       const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
       const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
       const c = hz ? z1 : x1;
-      const span = a1 - a0;
       const dHalf = hT + 0.001;
-      const fT = 0.032;
-      const innerH = (yTop - yBot) - fT * 2;
-      const slats = 4;
-      const slatThick = 0.016;
-      const slatDepth = 0.055;
-
-      let posts = [];
-      if (span <= 0.55) {
-        posts = [a0 + span * 0.50];
-      } else if (span <= 0.85) {
-        posts = [a0 + span * 0.34, a0 + span * 0.66];
-      } else {
-        posts = [a0 + span * 0.22, a0 + span * 0.50, a0 + span * 0.78];
-      }
+      const fT = 0.022;
 
       if (hz) {
-        box(a0, yBot, c - dHalf, a1, yBot + fT, c + dHalf, frameM, 1);
-        box(a0, yTop - fT, c - dHalf, a1, yTop, c + dHalf, frameM, 1);
-        box(a0, yBot + fT, c - dHalf, a0 + fT, yTop - fT, c + dHalf, frameM, 1);
-        box(a1 - fT, yBot + fT, c - dHalf, a1, yTop - fT, c + dHalf, frameM, 1);
-
-        for (const px of posts) {
-          box(px - 0.015, yBot + fT, c - dHalf + 0.008, px + 0.015, yTop - fT, c + dHalf - 0.008, frameM, 1);
-        }
-
-        const stepY = innerH / (slats + 1);
-        for (let i = 1; i <= slats; i++) {
-          const sy = yBot + fT + i * stepY;
-          box(a0 + fT, sy - slatThick / 2, c - slatDepth / 2, a1 - fT, sy + slatThick / 2, c + slatDepth / 2, frameM, 1);
-        }
+        box(a0, yBot, c - dHalf, a1, yBot + fT, c + dHalf, fMat, 1);
+        box(a0, yTop - fT, c - dHalf, a1, yTop, c + dHalf, fMat, 1);
+        box(a0, yBot + fT, c - dHalf, a0 + fT, yTop - fT, c + dHalf, fMat, 1);
+        box(a1 - fT, yBot + fT, c - dHalf, a1, yTop - fT, c + dHalf, fMat, 1);
       } else {
-        box(c - dHalf, yBot, a0, c + dHalf, yBot + fT, a1, frameM, 1);
-        box(c - dHalf, yTop - fT, a0, c + dHalf, yTop, a1, frameM, 1);
-        box(c - dHalf, yBot + fT, a0, c + dHalf, yTop - fT, a0 + fT, frameM, 1);
-        box(c - dHalf, yBot + fT, a1 - fT, c + dHalf, yTop - fT, a1, frameM, 1);
-
-        for (const pz of posts) {
-          box(c - dHalf + 0.008, yBot + fT, pz - 0.015, c + dHalf - 0.008, yTop - fT, pz + 0.015, frameM, 1);
-        }
-
-        const stepY = innerH / (slats + 1);
-        for (let i = 1; i <= slats; i++) {
-          const sy = yBot + fT + i * stepY;
-          box(c - slatDepth / 2, sy - slatThick / 2, a0 + fT, c + slatDepth / 2, sy + slatThick / 2, a1 - fT, frameM, 1);
-        }
+        box(c - dHalf, yBot, a0, c + dHalf, yBot + fT, a1, fMat, 1);
+        box(c - dHalf, yTop - fT, a0, c + dHalf, yTop, a1, fMat, 1);
+        box(c - dHalf, yBot + fT, a0, c + dHalf, yTop - fT, a0 + fT, fMat, 1);
+        box(c - dHalf, yBot + fT, a1 - fT, c + dHalf, yTop - fT, a1, fMat, 1);
       }
     }
 
@@ -868,9 +835,9 @@
       const ventY0 = yTop + VENT_GAP;
       const ventY1 = ventY0 + VENT_H;
       if (hz) {
-        addVentilation(s, c, e, c, ventY0, ventY1);
+        addVentilation(s, c, e, c, ventY0, ventY1, frameM);
       } else {
-        addVentilation(c, s, c, e, ventY0, ventY1);
+        addVentilation(c, s, c, e, ventY0, ventY1, frameM);
       }
     }
 
@@ -961,9 +928,9 @@
         const ventY0 = yTopOuter + VENT_GAP;
         const ventY1 = ventY0 + VENT_H;
         if (hz) {
-          addVentilation(a0, c, a1, c, ventY0, ventY1);
+          addVentilation(a0, c, a1, c, ventY0, ventY1, fMat);
         } else {
-          addVentilation(c, a0, c, a1, ventY0, ventY1);
+          addVentilation(c, a0, c, a1, ventY0, ventY1, fMat);
         }
       }
     }
@@ -1083,6 +1050,7 @@
     const DN_TERAS_Z97_Y = TERAS_SHEET_Z122_Y + (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE;
     const CANOPY_Y_END = TERAS_SHEET_Z122_Y - (CANOPY_Z_END - 12.2) * RIGHT_TERAS_SLOPE;
 
+    // Sayap kiri: dinding belakang kiri tepat 3.0m (H_WING_BACK = 3.0), rangka & atap menumpu pas di atasnya
     const WING_SLOPE = 1.32 / 3.8;
     const COS_WING = 1 / Math.hypot(1, WING_SLOPE);
     const WING_SHEET_CLEAR = 0.024 / COS_WING;
@@ -1090,8 +1058,8 @@
     const WING_RAFTER_H = STEEL_C_H;
     const WING_RAFTER_DROP = WING_SHEET_CLEAR + (WING_RENG_H + WING_RAFTER_H * 0.5) / COS_WING;
     const WING_RAFTER_HALF_V = (WING_RAFTER_H * 0.5) / COS_WING;
+    const H_LOW = H_WING_BACK + WING_RAFTER_HALF_V - 0.4 * WING_SLOPE + WING_RAFTER_DROP;
     const H_WING_FRONT = (H_LOW + 1.32 - WING_RAFTER_DROP) - 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
-    const H_WING_BACK = (H_LOW - WING_RAFTER_DROP) + 0.4 * WING_SLOPE - WING_RAFTER_HALF_V;
 
     const CANOPY_Z_START = MAIN_Z1_LEFT;
     const CANOPY_SLOPE = RIGHT_TERAS_SLOPE;
@@ -2182,7 +2150,7 @@
     dimV(RW_X1, 0.0, Y_BATH, 0, 'Turun KM 15cm', 0.45, 0, dimsFloor, DIM_STYLES.floor);
 
     // 2. Garis Ukur Bangunan
-    dimV(0.0, 0.0, 0, H_LOW, 'Tinggi 2.9m', -0.40, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(0.0, 0.0, 0, H_WING_BACK, 'Tinggi 3m', -0.40, 0, dimsBuilding, DIM_STYLES.building);
     dimV(0.0, 3.0, 0, H_WING_FRONT, `Tinggi ${H_WING_FRONT.toFixed(2)}m`, -0.40, 0, dimsBuilding, DIM_STYLES.building);
     dimV(RW_X1, RW_Z1, 0, H, 'Tinggi 3.5m', 0.45, 0, dimsBuilding, DIM_STYLES.building);
     dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0, dimsBuilding, DIM_STYLES.building);
@@ -2206,80 +2174,80 @@
     dimH(MAIN_X1 + MAIN_OV + 0.45, MAIN_Z1_RIGHT, MAIN_X1 + MAIN_OV + 0.45, CANOPY_Z_END, `Atap teras ${(CANOPY_Z_END - MAIN_Z1_RIGHT).toFixed(1)}m`, [1, 0], [0.78, 0], CANOPY_Y_END, dimsRoof, DIM_STYLES.roof);
     dimH(-0.4 - 0.45, -0.4, -0.4 - 0.45, 3.4, 'Atap kiri 3.8m', [1, 0], [-0.75, 0], H_LOW, dimsRoof, DIM_STYLES.roof);
 
-    // 4. Garis Ukur Kusen (Pintu, Jendela & Ventilasi sesuai Gawang)
-    // Pintu Depan (z = 9.7): lebar 90cm, tinggi 200cm, ventilasi 25cm (lebar sesuai gawang 102cm)
+    // 4. Garis Ukur Kusen (Pintu, Jendela & Ventilasi Blong 10cm sesuai Gawang)
+    // Pintu Depan (z = 9.7): lebar 90cm, tinggi 200cm, ventilasi blong 10cm (lebar gawang 102cm)
     dimH(FRONT_DOOR_X0 + JAMB_T, 9.96, FRONT_DOOR_X1 - JAMB_T, 9.96, 'Pintu 90cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
     dimH(FRONT_DOOR_X0, 9.96, FRONT_DOOR_X1, 9.96, 'Vent/Gawang 102cm', [0, 1], [0, 0.16], FRONT_DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(FRONT_DOOR_X0, 9.7, 0, FRONT_DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, 0.16]);
-    dimV(FRONT_DOOR_X0, 9.7, FRONT_DOOR_VENT_Y0, FRONT_DOOR_VENT_Y1, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
+    dimV(FRONT_DOOR_X0, 9.7, FRONT_DOOR_VENT_Y0, FRONT_DOOR_VENT_Y1, 'Vent 10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
 
-    // Jendela Depan Kanan - Ruang Tamu (z = 9.7): lebar 50cm, tinggi 160cm, ventilasi 25cm (lebar 50cm)
+    // Jendela Depan Kanan - Ruang Tamu (z = 9.7): lebar 50cm, tinggi 160cm, ventilasi blong 10cm (lebar 50cm)
     dimH(7.735, 9.96, 8.235, 9.96, 'Lebar 50cm', [0, 1], [-0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimH(8.235, 9.96, 8.435, 9.96, '20cm', [0, 1], [0, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.42);
     dimH(8.435, 9.96, 8.935, 9.96, 'Lebar 50cm', [0, 1], [0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimV(7.735, 9.7, 0, 0.48, 'Ambang 48cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.46, 0.16]);
     dimV(8.935, 9.7, 0.48, 2.08, 'Tinggi 160cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [0.54, 0.16]);
-    dimV(8.935, 9.7, 2.18, 2.43, 'Vent 50x25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.52, 0.16]);
+    dimV(8.935, 9.7, 2.18, 2.28, 'Vent 50x10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.52, 0.16]);
 
-    // Jendela Depan Kiri - Kamar Tidur Tamu (z = 10.2): lebar 50cm, tinggi 160cm, ventilasi 25cm (lebar 50cm)
+    // Jendela Depan Kiri - Kamar Tidur Tamu (z = 10.2): lebar 50cm, tinggi 160cm, ventilasi blong 10cm (lebar 50cm)
     dimH(4.025, 10.46, 4.525, 10.46, 'Lebar 50cm', [0, 1], [-0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimH(4.525, 10.46, 4.725, 10.46, '20cm', [0, 1], [0, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.42);
     dimH(4.725, 10.46, 5.225, 10.46, 'Lebar 50cm', [0, 1], [0.12, 0.14], 0.44, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimV(5.225, 10.2, 0, 0.48, 'Ambang 48cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
     dimV(4.025, 10.2, 0.48, 2.08, 'Tinggi 160cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, 0.16]);
-    dimV(4.025, 10.2, 2.18, 2.43, 'Vent 50x25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.52, 0.16]);
+    dimV(4.025, 10.2, 2.18, 2.28, 'Vent 50x10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.52, 0.16]);
 
-    // Pintu Samping Kiri - Ruang Santai (x = 3.0): lebar 80cm, tinggi 200cm, ventilasi 25cm (lebar gawang 92cm)
+    // Pintu Samping Kiri - Ruang Santai (x = 3.0): lebar 80cm, tinggi 200cm, ventilasi blong 10cm (lebar gawang 92cm)
     dimH(2.74, RELAX_DOOR_Z0 + JAMB_T, 2.74, RELAX_DOOR_Z1 - JAMB_T, 'Pintu 80cm', [1, 0], [-0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
     dimH(2.74, RELAX_DOOR_Z0, 2.74, RELAX_DOOR_Z1, 'Gawang 92cm', [1, 0], [-0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(3.0, RELAX_DOOR_Z0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, -0.14]);
-    dimV(3.0, RELAX_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, -0.14]);
+    dimV(3.0, RELAX_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, -0.14]);
 
-    // Jendela Samping Kiri - Ruang Santai (x = 3.0): lebar 50cm, tinggi 120cm, ventilasi 25cm (lebar 50cm)
+    // Jendela Samping Kiri - Ruang Santai (x = 3.0): lebar 50cm, tinggi 120cm, ventilasi blong 10cm (lebar 50cm)
     dimH(2.74, 4.95, 2.74, 5.45, 'Lebar 50cm', [1, 0], [-0.24, -0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimH(2.74, 5.45, 2.74, 5.65, '20cm', [1, 0], [-0.18, 0], 0.84, dimsKusen, DIM_STYLES.kusen, 0.42);
     dimH(2.74, 5.65, 2.74, 6.15, 'Lebar 50cm', [1, 0], [-0.24, 0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimV(3.0, 4.95, 0, 0.88, 'Ambang 88cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.52, -0.14]);
     dimV(3.0, 6.15, 0.88, 2.08, 'Tinggi 120cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, 0.14]);
-    dimV(3.0, 6.15, 2.18, 2.43, 'Vent 50x25cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.52, 0.14]);
+    dimV(3.0, 6.15, 2.18, 2.28, 'Vent 50x10cm', -0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.52, 0.14]);
 
-    // Jendela Samping Kanan - Kamar Tidur Utama (x = 9.5): lebar 50cm, tinggi 120cm, ventilasi 25cm (lebar 50cm)
+    // Jendela Samping Kanan - Kamar Tidur Utama (x = 9.5): lebar 50cm, tinggi 120cm, ventilasi blong 10cm (lebar 50cm)
     dimH(9.76, 4.55, 9.76, 5.05, 'Lebar 50cm', [1, 0], [0.24, -0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimH(9.76, 5.05, 9.76, 5.25, '20cm', [1, 0], [0.18, 0], 0.84, dimsKusen, DIM_STYLES.kusen, 0.42);
     dimH(9.76, 5.25, 9.76, 5.75, 'Lebar 50cm', [1, 0], [0.24, 0.08], 0.84, dimsKusen, DIM_STYLES.kusen, 0.46);
     dimV(9.5, 4.55, 0, 0.88, 'Ambang 88cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [0.52, -0.14]);
     dimV(9.5, 5.75, 0.88, 2.08, 'Tinggi 120cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.50, [0.54, 0.14]);
-    dimV(9.5, 5.75, 2.18, 2.43, 'Vent 50x25cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [0.52, 0.14]);
+    dimV(9.5, 5.75, 2.18, 2.28, 'Vent 50x10cm', 0.30, 0, dimsKusen, DIM_STYLES.kusen, 0.46, [0.52, 0.14]);
 
-    // Pintu Sayap Kiri / Dapur (z = 3.0): lebar 80cm, tinggi 200cm, ventilasi 25cm (lebar gawang 92cm)
+    // Pintu Sayap Kiri / Dapur (z = 3.0): lebar 80cm, tinggi 200cm, ventilasi blong 10cm (lebar gawang 92cm)
     dimH(1.84 + JAMB_T, 3.26, 2.76 - JAMB_T, 3.26, 'Pintu 80cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
     dimH(1.84, 3.26, 2.76, 3.26, 'Gawang 92cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(1.84, 3.0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [-0.54, 0.16]);
-    dimV(1.84, 3.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
+    dimV(1.84, 3.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [-0.48, 0.16]);
 
-    // Pintu Belakang Kanan (z = 4.0): lebar 80cm, tinggi 200cm, ventilasi 25cm (lebar gawang 92cm)
+    // Pintu Belakang Kanan (z = 4.0): lebar 80cm, tinggi 200cm, ventilasi blong 10cm (lebar gawang 92cm)
     dimH(RW_DOOR_X0 + JAMB_T, 4.26, RW_DOOR_X1 - JAMB_T, 4.26, 'Pintu 80cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.50);
     dimH(RW_DOOR_X0, 4.26, RW_DOOR_X1, 4.26, 'Gawang 92cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(RW_DOOR_X1, 4.0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.50, [0.54, 0.16]);
-    dimV(RW_DOOR_X1, 4.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
+    dimV(RW_DOOR_X1, 4.0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.30, dimsKusen, DIM_STYLES.kusen, 0.46, [0.48, 0.16]);
 
-    // Pintu Kamar Tidur Utama (x = 6.25): lebar 80cm, tinggi 200cm, ventilasi 25cm (lebar gawang 92cm)
+    // Pintu Kamar Tidur Utama (x = 6.25): lebar 80cm, tinggi 200cm, ventilasi blong 10cm (lebar gawang 92cm)
     dimH(6.50, MAIN_BED_DOOR_Z0 + JAMB_T, 6.50, MAIN_BED_DOOR_Z1 - JAMB_T, 'Pintu 80cm', [1, 0], [0.26, 0], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
     dimH(6.50, MAIN_BED_DOOR_Z0, 6.50, MAIN_BED_DOOR_Z1, 'Gawang 92cm', [1, 0], [0.28, 0], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(6.25, MAIN_BED_DOOR_Z0, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [0.54, -0.14]);
-    dimV(6.25, MAIN_BED_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [0.48, -0.14]);
+    dimV(6.25, MAIN_BED_DOOR_Z0, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [0.48, -0.14]);
 
-    // Pintu Kamar Tidur Tamu (z = 7.2): lebar 80cm, tinggi 200cm, ventilasi 25cm (lebar gawang 92cm)
+    // Pintu Kamar Tidur Tamu (z = 7.2): lebar 80cm, tinggi 200cm, ventilasi blong 10cm (lebar gawang 92cm)
     dimH(GUEST_BED_DOOR_X0 + JAMB_T, 7.45, GUEST_BED_DOOR_X1 - JAMB_T, 7.45, 'Pintu 80cm', [0, 1], [0, 0.14], 0, dimsKusen, DIM_STYLES.kusen, 0.48);
     dimH(GUEST_BED_DOOR_X0, 7.45, GUEST_BED_DOOR_X1, 7.45, 'Gawang 92cm', [0, 1], [0, 0.16], DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(GUEST_BED_DOOR_X0, 7.2, 0, DOOR_CLEAR_H, 'Tinggi 200cm', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.54, 0.14]);
-    dimV(GUEST_BED_DOOR_X0, 7.2, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 25cm', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
+    dimV(GUEST_BED_DOOR_X0, 7.2, DOOR_VENT_Y0, DOOR_VENT_Y1, 'Vent 10cm', 0, 0.28, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
 
-    // Pintu Kamar Mandi (x = 8.0): lebar 80cm, tinggi 200cm, ventilasi 25cm (lebar gawang 89cm)
+    // Pintu Kamar Mandi (x = 8.0): lebar 80cm, tinggi 200cm, ventilasi blong 10cm (lebar gawang 89cm)
     dimH(7.76, BATH_DOOR_Z0 + BATH_JAMB_T, 7.76, BATH_DOOR_Z1 - BATH_JAMB_T, 'Pintu 80cm', [1, 0], [-0.26, 0], Y_BATH, dimsKusen, DIM_STYLES.kusen, 0.48);
     dimH(7.76, BATH_DOOR_Z0, 7.76, BATH_DOOR_Z1, 'Gawang 89cm', [1, 0], [-0.28, 0], BATH_DOOR_VENT_Y1, dimsKusen, DIM_STYLES.kusen, 0.44);
     dimV(8.0, BATH_DOOR_Z1, Y_BATH, Y_BATH + BATH_DOOR_CLEAR_H, 'Tinggi 200cm', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.48, [-0.54, 0.14]);
-    dimV(8.0, BATH_DOOR_Z1, BATH_DOOR_VENT_Y0, BATH_DOOR_VENT_Y1, 'Vent 25cm', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
+    dimV(8.0, BATH_DOOR_Z1, BATH_DOOR_VENT_Y0, BATH_DOOR_VENT_Y1, 'Vent 10cm', -0.28, 0, dimsKusen, DIM_STYLES.kusen, 0.44, [-0.48, 0.14]);
 
     const povGroup = new T.Group();
     povGroup.visible = false;
