@@ -116,6 +116,7 @@
     #ui button:hover {
       background: var(--btn-hover);
       border-color: var(--border-hover);
+      transform: translateY(-1px);
     }
 
     #ui button:active {
@@ -157,6 +158,36 @@
 
     #ui button.is-active svg {
       color: var(--accent);
+    }
+
+    #ui button#ml.is-active {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
+    #ui button#ml.is-active svg {
+      color: #dc2626;
+    }
+
+    #ui button#mb.is-active {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+
+    #ui button#mb.is-active svg {
+      color: #0284c7;
+    }
+
+    #ui button#ma.is-active {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #b45309;
+    }
+
+    #ui button#ma.is-active svg {
+      color: #d97706;
     }
 
     .badge {
@@ -357,18 +388,40 @@
 
     <div class="ui-divider"></div>
 
-    <button id="m" title="Tampilkan atau sembunyikan dimensi ukuran">
+    <button id="ml" title="Tampilkan atau sembunyikan garis ukur denah lantai">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
         stroke-linejoin="round">
-        <path d="M17 3l4 4l-14 14l-4 -4z" />
-        <path d="M16 7l-1.5 -1.5" />
-        <path d="M13 10l-1.5 -1.5" />
-        <path d="M10 13l-1.5 -1.5" />
-        <path d="M7 16l-1.5 -1.5" />
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M3 9h18" />
+        <path d="M9 21V9" />
       </svg>
-      <span>Garis Ukur</span>
+      <span>Garis Ukur Lantai</span>
       <span class="badge off">OFF</span>
     </button>
+
+    <button id="mb" title="Tampilkan atau sembunyikan garis ukur tinggi dinding dan bangunan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 21h18" />
+        <path d="M5 21V7l8-4v18" />
+        <path d="M19 21V11l-6-4" />
+      </svg>
+      <span>Garis Ukur Bangunan</span>
+      <span class="badge off">OFF</span>
+    </button>
+
+    <button id="ma" title="Tampilkan atau sembunyikan garis ukur dimensi atap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M2 16l10-9l10 9" />
+        <path d="M6 16h12" />
+        <path d="M12 7v9" />
+      </svg>
+      <span>Garis Ukur Atap</span>
+      <span class="badge off">OFF</span>
+    </button>
+
+    <div class="ui-divider"></div>
 
     <button id="v" title="Masuk ke mode tur virtual 360° interior">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -1193,13 +1246,16 @@
     addSlopedTerasBeam(6.25 - hT, 9.7, 12.2, RIGHT_TERAS_SLOPE);
     addSlopedTerasBeam(9.5 + hT - TH, 9.7, 12.2, RIGHT_TERAS_SLOPE);
 
+    const MAIN_GABLE_PEAK_Y = UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V;
+    const RW_GABLE_PEAK_Y = RW_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V;
+
     (function buildWallGables() {
       const z0 = MAIN_Z0, z1Left = MAIN_Z1_LEFT, z1Right = MAIN_Z1_RIGHT;
       const zMid = MAIN_Z_MID;
       const halfWallZ = MAIN_HALF_SPAN;
 
       const yLeftEdgeOffset = Math.max(0.01, (UP_RAFTER_WALL_Y - MAIN_RAFTER_HALF_V - hT * MAIN_SLOPE) - H);
-      const yLeftPeakOffset = (UP_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
+      const yLeftPeakOffset = MAIN_GABLE_PEAK_Y - H;
 
       const leftGableShape = new T.Shape();
       leftGableShape.moveTo(-halfWallZ, 0);
@@ -1247,7 +1303,7 @@
         segLine(xEdge, H + yLeftPeakOffset, zMid, xEdge, H + yRightFrontOffset, z1Right);
       });
 
-      const rwPeakOffset = (RW_RAFTER_PEAK_Y - MAIN_RAFTER_HALF_V) - H;
+      const rwPeakOffset = RW_GABLE_PEAK_Y - H;
       const rwGableShape = new T.Shape();
       rwGableShape.moveTo(-RW_Z0, 0);
       rwGableShape.lineTo(-RW_Z1, 0);
@@ -1926,31 +1982,53 @@
       waveRefX: -0.4
     });
 
-    const dims = new T.Group();
-    dims.visible = false;
-    scene.add(dims);
+    const dimsFloor = new T.Group();
+    dimsFloor.visible = false;
+    scene.add(dimsFloor);
 
-    const dimDashM = new T.LineDashedMaterial({
-      color: 0xdc2626,
-      dashSize: 0.16,
-      gapSize: 0.1
-    });
-    const dimTickM = new T.LineBasicMaterial({ color: 0xdc2626 });
+    const dimsBuilding = new T.Group();
+    dimsBuilding.visible = false;
+    scene.add(dimsBuilding);
 
-    function dimLabel(txt, x, y, z, scale = 0.72) {
+    const dimsRoof = new T.Group();
+    dimsRoof.visible = false;
+    scene.add(dimsRoof);
+
+    const DIM_STYLES = {
+      floor: {
+        stroke: '#dc2626',
+        text: '#b91c1c',
+        dash: new T.LineDashedMaterial({ color: 0xdc2626, dashSize: 0.16, gapSize: 0.1 }),
+        tick: new T.LineBasicMaterial({ color: 0xdc2626 })
+      },
+      building: {
+        stroke: '#0284c7',
+        text: '#0369a1',
+        dash: new T.LineDashedMaterial({ color: 0x0284c7, dashSize: 0.16, gapSize: 0.1 }),
+        tick: new T.LineBasicMaterial({ color: 0x0284c7 })
+      },
+      roof: {
+        stroke: '#d97706',
+        text: '#b45309',
+        dash: new T.LineDashedMaterial({ color: 0xd97706, dashSize: 0.16, gapSize: 0.1 }),
+        tick: new T.LineBasicMaterial({ color: 0xd97706 })
+      }
+    };
+
+    function dimLabel(txt, x, y, z, scale = 0.72, target = dimsFloor, style = DIM_STYLES.floor) {
       const cv = document.createElement('canvas');
       const w = Math.max(280, txt.length * 22 + 56);
       cv.width = w;
       cv.height = 96;
       const g = cv.getContext('2d');
-      g.fillStyle = 'rgba(255,255,255,0.94)';
-      g.strokeStyle = '#dc2626';
+      g.fillStyle = 'rgba(255,255,255,0.95)';
+      g.strokeStyle = style.stroke;
       g.lineWidth = 5;
       g.beginPath();
       g.roundRect(12, 16, w - 24, 64, 14);
       g.fill();
       g.stroke();
-      g.fillStyle = '#b91c1c';
+      g.fillStyle = style.text;
       g.font = 'bold 31px system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -1961,10 +2039,10 @@
       }));
       sp.position.set(x, y, z);
       sp.scale.set(scale * (w / 116), scale * 0.82, 1);
-      dims.add(sp);
+      target.add(sp);
     }
 
-    function dimH(x1, z1, x2, z2, txt, tickDir = [0, 0], labelOffset = [0, 0], baseY = 0) {
+    function dimH(x1, z1, x2, z2, txt, tickDir = [0, 0], labelOffset = [0, 0], baseY = 0, target = dimsFloor, style = DIM_STYLES.floor) {
       const y = baseY + 0.04, t = 0.16;
       const [tx, tz] = tickDir;
 
@@ -1973,24 +2051,24 @@
           new T.Vector3(x1, y, z1),
           new T.Vector3(x2, y, z2)
         ]),
-        dimDashM
+        style.dash
       );
       mainLine.computeLineDistances();
-      dims.add(mainLine);
+      target.add(mainLine);
 
       const ticks = new T.LineSegments(
         new T.BufferGeometry().setFromPoints([
           new T.Vector3(x1 - tx * t, y, z1 - tz * t), new T.Vector3(x1 + tx * t, y, z1 + tz * t),
           new T.Vector3(x2 - tx * t, y, z2 - tz * t), new T.Vector3(x2 + tx * t, y, z2 + tz * t)
         ]),
-        dimTickM
+        style.tick
       );
-      dims.add(ticks);
+      target.add(ticks);
 
-      dimLabel(txt, (x1 + x2) / 2 + labelOffset[0], baseY + 0.28, (z1 + z2) / 2 + labelOffset[1], 0.65);
+      dimLabel(txt, (x1 + x2) / 2 + labelOffset[0], baseY + 0.28, (z1 + z2) / 2 + labelOffset[1], 0.65, target, style);
     }
 
-    function dimV(x, z, y1, y2, txt, offsetX = 0.35, offsetZ = 0) {
+    function dimV(x, z, y1, y2, txt, offsetX = 0.35, offsetZ = 0, target = dimsBuilding, style = DIM_STYLES.building) {
       const t = 0.18;
       const px = x + offsetX, pz = z + offsetZ;
 
@@ -1999,58 +2077,77 @@
           new T.Vector3(px, y1, pz),
           new T.Vector3(px, y2, pz)
         ]),
-        dimDashM
+        style.dash
       );
       vLine.computeLineDistances();
-      dims.add(vLine);
+      target.add(vLine);
 
       const projLines = new T.LineSegments(
         new T.BufferGeometry().setFromPoints([
           new T.Vector3(x, y1, z), new T.Vector3(px + t, y1, pz),
           new T.Vector3(x, y2, z), new T.Vector3(px + t, y2, pz)
         ]),
-        dimDashM
+        style.dash
       );
       projLines.computeLineDistances();
-      dims.add(projLines);
+      target.add(projLines);
 
       const labelShiftX = offsetX >= 0 ? 0.68 : -0.68;
-      dimLabel(txt, px + labelShiftX, (y1 + y2) / 2, pz, 0.72);
+      dimLabel(txt, px + labelShiftX, (y1 + y2) / 2, pz, 0.72, target, style);
     }
 
-    dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], 0);
-    dimH(8.0, -0.55, RW_X1, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_BATH);
+    // 1. Garis Ukur Lantai
+    dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(8.0, -0.55, RW_X1, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_BATH, dimsFloor, DIM_STYLES.floor);
 
-    dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], 0);
-    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, RW_Z1, 'Panjang 4m', [1, 0], [0.62, 0], 0);
-    dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], 0);
-    dimH(9.5, RW_Z1 + 0.45, RW_X1, RW_Z1 + 0.45, 'Lebar 1.5m', [0, 1], [0.35, 0.35], 0);
-    dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], 0);
+    dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, RW_Z1, 'Panjang 4m', [1, 0], [0.62, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(9.5, RW_Z1 + 0.45, RW_X1, RW_Z1 + 0.45, 'Lebar 1.5m', [0, 1], [0.35, 0.35], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], 0, dimsFloor, DIM_STYLES.floor);
 
-    dimH(2.45, 3.0, 2.45, 10.2, 'Panjang 7.2m', [1, 0], [-0.68, 0], 0);
-    dimH(2.45, 10.2, 2.45, 12.2, 'Panjang 2m', [1, 0], [-0.62, 0], Y_DROP);
-    dimH(10.05, RW_Z1, 10.05, 9.7, 'Panjang 5.7m', [1, 0], [0.68, 0], 0);
-    dimH(10.05, 9.7, 10.05, 12.2, 'Panjang 2.5m', [1, 0], [0.68, 0], Y_DROP);
-    dimH(3.0, 12.75, 9.5, 12.75, 'Lebar 6.5m', [0, 1], [0, 0.38], Y_DROP);
+    dimH(2.45, 3.0, 2.45, 10.2, 'Panjang 7.2m', [1, 0], [-0.68, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(2.45, 10.2, 2.45, 12.2, 'Panjang 2m', [1, 0], [-0.62, 0], Y_DROP, dimsFloor, DIM_STYLES.floor);
+    dimH(10.05, RW_Z1, 10.05, 9.7, 'Panjang 5.7m', [1, 0], [0.68, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(10.05, 9.7, 10.05, 12.2, 'Panjang 2.5m', [1, 0], [0.68, 0], Y_DROP, dimsFloor, DIM_STYLES.floor);
+    dimH(3.0, 12.75, 9.5, 12.75, 'Lebar 6.5m', [0, 1], [0, 0.38], Y_DROP, dimsFloor, DIM_STYLES.floor);
 
-    dimH(5.9, 3.0, 5.9, 7.2, 'Panjang 4.2m', [1, 0], [-0.62, 0], 0);
-    dimH(6.6, 6.0, 6.6, 7.2, 'Lebar 1.2m', [1, 0], [0.62, 0], 0);
-    dimH(9.15, 3.0, 9.15, 6.0, 'Panjang 3m', [1, 0], [-0.55, 0], 0);
-    dimH(9.15, 6.0, 9.15, 9.7, 'Panjang 3.7m', [1, 0], [-0.60, 0], 0);
-    dimH(3.35, 7.2, 3.35, 10.2, 'Panjang 3m', [1, 0], [0.55, 0], 0);
-    dimH(3.0, 10.55, 6.25, 10.55, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP);
-    dimH(6.25, 10.05, 9.5, 10.05, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP);
-    dimH(6.55, 9.7, 6.55, 10.2, 'Panjang 50cm', [1, 0], [0.62, 0], Y_DROP);
+    dimH(5.9, 3.0, 5.9, 7.2, 'Panjang 4.2m', [1, 0], [-0.62, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(6.6, 6.0, 6.6, 7.2, 'Lebar 1.2m', [1, 0], [0.62, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(9.15, 3.0, 9.15, 6.0, 'Panjang 3m', [1, 0], [-0.55, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(9.15, 6.0, 9.15, 9.7, 'Panjang 3.7m', [1, 0], [-0.60, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(3.35, 7.2, 3.35, 10.2, 'Panjang 3m', [1, 0], [0.55, 0], 0, dimsFloor, DIM_STYLES.floor);
+    dimH(3.0, 10.55, 6.25, 10.55, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP, dimsFloor, DIM_STYLES.floor);
+    dimH(6.25, 10.05, 9.5, 10.05, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP, dimsFloor, DIM_STYLES.floor);
+    dimH(6.55, 9.7, 6.55, 10.2, 'Panjang 50cm', [1, 0], [0.62, 0], Y_DROP, dimsFloor, DIM_STYLES.floor);
 
-    dimV(0.0, 0.0, 0, H_LOW, 'Tinggi 2.9m', -0.40, 0);
-    dimV(RW_X1, RW_Z1, 0, H, 'Tinggi 3.5m', 0.45, 0);
-    dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0);
-    dimV(9.5, 9.7, 0, H_RIGHT_FRONT, `Tinggi ${H_RIGHT_FRONT.toFixed(2)}m`, 0.45, 0);
-    dimV(3.0, 6.0, 0, H, 'Tinggi 3.5m', -0.45, 0);
-    dimV(9.5, MAIN_Z_MID, 0, UP_SHEET_APEX_Y, `Tinggi bubungan ${UP_SHEET_APEX_Y.toFixed(2)}m`, 1.15, 0);
-    dimV(9.5, 12.2, Y_DROP, TERAS_FRONT_Y, 'Tinggi tiang 3m', 0.45, 0);
-    dimV(3.0, 12.2, Y_DROP, 0, 'Turun lantai 10cm', -0.45, 0);
-    dimV(RW_X1, 0.0, Y_BATH, 0, 'Turun KM 15cm', 0.45, 0);
+    dimV(3.0, 12.2, Y_DROP, 0, 'Turun lantai 10cm', -0.45, 0, dimsFloor, DIM_STYLES.floor);
+    dimV(RW_X1, 0.0, Y_BATH, 0, 'Turun KM 15cm', 0.45, 0, dimsFloor, DIM_STYLES.floor);
+
+    // 2. Garis Ukur Bangunan
+    dimV(0.0, 0.0, 0, H_LOW, 'Tinggi 2.9m', -0.40, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(0.0, 3.0, 0, H_WING_FRONT, `Tinggi ${H_WING_FRONT.toFixed(2)}m`, -0.40, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(RW_X1, RW_Z1, 0, H, 'Tinggi 3.5m', 0.45, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(9.5, 9.7, 0, H_RIGHT_FRONT, `Tinggi ${H_RIGHT_FRONT.toFixed(2)}m`, 0.45, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(3.0, 6.0, 0, H, 'Tinggi 3.5m', -0.45, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(9.5, 12.2, Y_DROP, TERAS_FRONT_Y, 'Tinggi tiang 3m', 0.45, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(3.0, 12.2, Y_DROP, TERAS_FRONT_Y, 'Tinggi tiang 3m', -0.45, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(3.0, MAIN_Z_MID, 0, MAIN_GABLE_PEAK_Y, `Gunungan ${MAIN_GABLE_PEAK_Y.toFixed(2)}m`, -0.55, 0, dimsBuilding, DIM_STYLES.building);
+    dimV(RW_X1, RW_Z_MID, 0, RW_GABLE_PEAK_Y, `Gunungan ${RW_GABLE_PEAK_Y.toFixed(2)}m`, 0.55, 0, dimsBuilding, DIM_STYLES.building);
+
+    // 3. Garis Ukur Atap
+    dimV(9.5, MAIN_Z_MID, 0, UP_SHEET_APEX_Y, `Tinggi bubungan ${UP_SHEET_APEX_Y.toFixed(2)}m`, 1.15, 0, dimsRoof, DIM_STYLES.roof);
+    dimV(3.0, MAIN_Z_MID, H, UP_SHEET_APEX_Y, `Tinggi atap ${(UP_SHEET_APEX_Y - H).toFixed(2)}m`, -0.65, 0, dimsRoof, DIM_STYLES.roof);
+    dimV(RW_X1, RW_Z_MID, 0, RW_SHEET_APEX_Y, `Bubungan kanan ${RW_SHEET_APEX_Y.toFixed(2)}m`, 0.95, 0, dimsRoof, DIM_STYLES.roof);
+    dimH(MAIN_X0 - MAIN_OV, MAIN_Z_MID, MAIN_X1 + MAIN_OV, MAIN_Z_MID, `Lebar atap ${((MAIN_X1 + MAIN_OV) - (MAIN_X0 - MAIN_OV)).toFixed(1)}m`, [0, 1], [0, 0], UP_SHEET_APEX_Y + 0.14, dimsRoof, DIM_STYLES.roof);
+    dimH(MAIN_X0 - MAIN_OV - 0.45, MAIN_Z0 - MAIN_OV, MAIN_X0 - MAIN_OV - 0.45, MAIN_FRONT_EAVE_Z, `Bentang atap ${(MAIN_FRONT_EAVE_Z - (MAIN_Z0 - MAIN_OV)).toFixed(1)}m`, [1, 0], [-0.82, 0], UP_SHEET_EAVE_Y, dimsRoof, DIM_STYLES.roof);
+    dimH(MAIN_X0 - MAIN_OV, MAIN_Z0 - MAIN_OV, MAIN_X0 - MAIN_OV, MAIN_Z0, 'Overstek 40cm', [1, 0], [-0.65, 0], UP_SHEET_EAVE_Y, dimsRoof, DIM_STYLES.roof);
+    dimH(MAIN_X0 - MAIN_OV, MAIN_Z1_LEFT, MAIN_X0 - MAIN_OV, MAIN_FRONT_EAVE_Z, 'Overstek 40cm', [1, 0], [-0.65, 0], UP_SHEET_EAVE_Y, dimsRoof, DIM_STYLES.roof);
+    dimH(MAIN_X1 + MAIN_OV, MAIN_Z1_RIGHT, MAIN_X1 + MAIN_OV, DN_RAFTER_OV_Z, 'Overstek 40cm', [1, 0], [0.65, 0], DN_SHEET_EAVE_Y, dimsRoof, DIM_STYLES.roof);
+    dimH(RW_X1, RW_Z_MID, RW_X_EAVE, RW_Z_MID, 'Overstek 40cm', [0, 1], [0.55, 0], RW_SHEET_APEX_Y + 0.10, dimsRoof, DIM_STYLES.roof);
+    dimH(MAIN_X1 + MAIN_OV + 0.45, MAIN_Z1_RIGHT, MAIN_X1 + MAIN_OV + 0.45, CANOPY_Z_END, `Atap teras ${(CANOPY_Z_END - MAIN_Z1_RIGHT).toFixed(1)}m`, [1, 0], [0.78, 0], CANOPY_Y_END, dimsRoof, DIM_STYLES.roof);
+    dimH(-0.4 - 0.45, -0.4, -0.4 - 0.45, 3.4, 'Atap kiri 3.8m', [1, 0], [-0.75, 0], H_LOW, dimsRoof, DIM_STYLES.roof);
 
     const povGroup = new T.Group();
     povGroup.visible = false;
@@ -2345,7 +2442,9 @@
     r.onclick = () => { roofs.visible = !roofs.visible; setToggleState(r, roofs.visible); };
     l.onclick = () => { lisplangs.visible = !lisplangs.visible; setToggleState(l, lisplangs.visible); };
     k.onclick = () => { steelFrame.visible = !steelFrame.visible; setToggleState(k, steelFrame.visible); };
-    m.onclick = () => { dims.visible = !dims.visible; setToggleState(m, dims.visible, true); };
+    ml.onclick = () => { dimsFloor.visible = !dimsFloor.visible; setToggleState(ml, dimsFloor.visible, true); };
+    mb.onclick = () => { dimsBuilding.visible = !dimsBuilding.visible; setToggleState(mb, dimsBuilding.visible, true); };
+    ma.onclick = () => { dimsRoof.visible = !dimsRoof.visible; setToggleState(ma, dimsRoof.visible, true); };
     v.onclick = () => togglePOV();
 
     function resizeViewer() {
