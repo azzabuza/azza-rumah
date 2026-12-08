@@ -1022,9 +1022,11 @@
     const BATH_DOOR_Z0 = hT;
     const BATH_DOOR_Z1 = BATH_DOOR_Z0 + BATH_OPEN_SPAN;
 
-    floorSlab(-hT, -0.35, -hT, 8.0, Y_DROP, 3.0 + hT);
-    floorSlab(8.0, -0.35, 1.5, 9.5, Y_DROP, 3.0 + hT);
-    floorSlab(9.5, -0.35, 1.5, RW_X1 + hT, Y_DROP, RW_Z1 + hT);
+    floorSlab(-hT, -0.35, -hT, 3.0 - hT, 0, 3.0 + hT);
+    floorSlab(3.0 - hT, -0.35, -hT, 8.0, 0, 3.0);
+    floorSlab(8.0, -0.35, 1.5, 9.5, 0, 3.0);
+    floorSlab(9.5, -0.35, 1.5, RW_X1 + hT, 0, 3.0);
+    floorSlab(9.5 + hT, -0.35, 3.0, RW_X1 + hT, 0, RW_Z1 + hT);
 
     floorSlab(8.0, -0.35, -hT, RW_X1 + hT, Y_BATH, 1.5, {
       topMat: bathSlabM,
@@ -1046,20 +1048,20 @@
     floorSlab(3.0 - hT, -0.35, 10.2 + hT, 6.25, Y_DROP, 12.2);
     floorSlab(6.25, -0.35, 9.7 + hT, 9.5 + hT, Y_DROP, 12.2);
 
-    W(0, 0, 3.0, 0, [], H_WING_BACK, Y_DROP);
-    W(0, 0, 0, 3.0, [], H_WING_BACK, Y_DROP);
-    W(0, 3.0, 1.84 - hT, 3.0, [], H_WING_FRONT, Y_DROP);
-    W(2.76 + hT, 3.0, 3.0, 3.0, [], H_WING_FRONT, Y_DROP);
+    W(0, 0, 3.0, 0, [], H_WING_BACK, 0);
+    W(0, 0, 0, 3.0, [], H_WING_BACK, 0);
+    W(0, 3.0, 1.84 - hT, 3.0, [], H_WING_FRONT, 0);
+    W(2.76 + hT, 3.0, 3.0, 3.0, [], H_WING_FRONT, 0);
 
-    W(3.0, 0, 8.0, 0, [], H, Y_DROP);
+    W(3.0, 0, 8.0, 0, [], H, 0);
     W(8.0, 0, 9.5, 0, [], H, Y_BATH);
-    W(3.0, 3.0, 9.5, 3.0, [], H, Y_DROP);
+    W(3.0, 3.0, 9.5, 3.0, [], H, 0);
 
     W(9.5, 0, RW_X1, 0, [], H, Y_BATH);
     W(RW_X1, 0, RW_X1, 1.5, [], H, Y_BATH);
-    W(RW_X1, 1.5, RW_X1, RW_Z1, [], H, Y_DROP);
-    W(9.5, RW_Z1, RW_DOOR_X0 - hT, RW_Z1, [], H, Y_DROP);
-    W(RW_DOOR_X1 + hT, RW_Z1, RW_X1, RW_Z1, [], H, Y_DROP);
+    W(RW_X1, 1.5, RW_X1, RW_Z1, [], H, 0);
+    W(9.5, RW_Z1, RW_DOOR_X0 - hT, RW_Z1, [], H, 0);
+    W(RW_DOOR_X1 + hT, RW_Z1, RW_X1, RW_Z1, [], H, 0);
 
     W(8.0, 1.5, 9.5, 1.5, [], H, Y_BATH);
     W(9.5, 1.5, RW_X1, 1.5, [], H, Y_BATH);
@@ -1091,11 +1093,11 @@
     const DOOR_VENT_Y0 = DOOR_TOP_Y0 + VENT_GAP;
     const DOOR_VENT_Y1 = DOOR_VENT_Y0 + VENT_H;
 
-    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
-    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], H_WING_FRONT, Y_DROP + DOOR_VENT_Y1, true);
+    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], DOOR_VENT_Y0, DOOR_TOP_Y0, true);
+    W(1.84 + hT, 3.0, 2.76 - hT, 3.0, [], H_WING_FRONT, DOOR_VENT_Y1, true);
 
-    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], Y_DROP + DOOR_VENT_Y0, Y_DROP + DOOR_TOP_Y0, true);
-    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], H, Y_DROP + DOOR_VENT_Y1, true);
+    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], DOOR_VENT_Y0, DOOR_TOP_Y0, true);
+    W(RW_DOOR_X0 + hT, RW_Z1, RW_DOOR_X1 - hT, RW_Z1, [], H, DOOR_VENT_Y1, true);
 
     W(8.0, BATH_DOOR_Z0 + hT, 8.0, BATH_DOOR_Z1 - hT, [], H, Y_BATH + BATH_DOOR_CLEAR_H + BATH_JAMB_T, true);
 
@@ -1118,16 +1120,16 @@
     ].forEach(b => W(b[0], b[1], b[2], b[3], [], H, 3.15, true));
 
     [
-      [0 + hT, 0 + hT, Y_DROP, H_WING_BACK], [0 + hT, 3.0 - hT, Y_DROP, H_WING_FRONT],
-      [8.0 - hT, 0 + hT, Y_DROP, H], [8.0 - hT, 1.5 + hT, Y_DROP, H],
+      [0 + hT, 0 + hT, 0, H_WING_BACK], [0 + hT, 3.0 - hT, 0, H_WING_FRONT],
+      [8.0 - hT, 0 + hT, 0, H], [8.0 - hT, 1.5 + hT, 0, H],
       [8.0 + hT, 0 + hT, Y_BATH, H], [RW_X1 - hT, 0 + hT, Y_BATH, H], [8.0 + hT, 1.5 - hT, Y_BATH, H], [RW_X1 - hT, 1.5 - hT, Y_BATH, H],
-      [9.5 + hT, 1.5 + hT, Y_DROP, H], [RW_X1 - hT, 1.5 + hT, Y_DROP, H], [9.5 + hT, RW_Z1 - hT, Y_DROP, H], [RW_X1 - hT, RW_Z1 - hT, Y_DROP, H],
+      [9.5 + hT, 1.5 + hT, 0, H], [RW_X1 - hT, 1.5 + hT, 0, H], [9.5 + hT, RW_Z1 - hT, 0, H], [RW_X1 - hT, RW_Z1 - hT, 0, H],
       [3.0 + hT, 3.0 + hT, 0, H], [6.25 - hT, 3.0 + hT, 0, H], [3.0 + hT, 7.2 - hT, 0, H], [6.25 - hT, 7.2 - hT, 0, H],
       [6.25 + hT, 3.0 + hT, 0, H], [9.5 - hT, 3.0 + hT, 0, H], [6.25 + hT, 6.0 - hT, 0, H], [9.5 - hT, 6.0 - hT, 0, H],
       [3.0 + hT, 7.2 + hT, 0, H], [6.25 - hT, 7.2 + hT, 0, H], [3.0 + hT, 10.2 - hT, 0, H], [6.25 - hT, 10.2 - hT, 0, H],
       [6.25 + hT, 6.0 + hT, 0, H], [9.5 - hT, 6.0 + hT, 0, H], [6.25 + hT, 9.7 - hT, 0, H_RIGHT_FRONT], [9.5 - hT, 9.7 - hT, 0, H_RIGHT_FRONT],
-      [-hT, -hT, Y_DROP, H_WING_BACK], [-hT, 3.0 + hT, Y_DROP, H_WING_FRONT], [RW_X1 + hT, -hT, Y_BATH, H], [RW_X1 + hT, RW_Z1 + hT, Y_DROP, H],
-      [9.5 + hT, RW_Z1 + hT, Y_DROP, H],
+      [-hT, -hT, 0, H_WING_BACK], [-hT, 3.0 + hT, 0, H_WING_FRONT], [RW_X1 + hT, -hT, Y_BATH, H], [RW_X1 + hT, RW_Z1 + hT, 0, H],
+      [9.5 + hT, RW_Z1 + hT, 0, H],
       [3.0 - hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 10.2 + hT, Y_DROP, H], [6.25 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT], [9.5 + hT, 9.7 + hT, Y_DROP, H_RIGHT_FRONT]
     ].forEach(([cx, cz, botY, topY]) => cornerLine(cx, cz, botY, topY));
 
@@ -1318,11 +1320,11 @@
       });
     })();
 
-    addDoorFrame(1.84, 3.0, 2.76, 3.0, Y_DROP);
-    D(2.70, 3.0, DOOR_CLEAR_W, -150, Y_DROP);
+    addDoorFrame(1.84, 3.0, 2.76, 3.0, 0);
+    D(2.70, 3.0, DOOR_CLEAR_W, -150, 0);
 
-    addDoorFrame(RW_DOOR_X0, RW_Z1, RW_DOOR_X1, RW_Z1, Y_DROP);
-    D(RW_DOOR_X1 - JAMB_T, RW_Z1, DOOR_CLEAR_W, -150, Y_DROP);
+    addDoorFrame(RW_DOOR_X0, RW_Z1, RW_DOOR_X1, RW_Z1, 0);
+    D(RW_DOOR_X1 - JAMB_T, RW_Z1, DOOR_CLEAR_W, -150, 0);
 
     addDoorFrame(8.0, BATH_DOOR_Z0, 8.0, BATH_DOOR_Z1, Y_BATH, {
       clearH: BATH_DOOR_CLEAR_H,
@@ -2020,14 +2022,14 @@
       dimLabel(txt, px + labelShiftX, (y1 + y2) / 2, pz, 0.72);
     }
 
-    dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], Y_DROP);
+    dimH(0.0, -0.55, 8.0, -0.55, 'Panjang 8m', [0, 1], [0, -0.35], 0);
     dimH(8.0, -0.55, RW_X1, -0.55, 'Lebar 3m', [0, 1], [0, -0.35], Y_BATH);
 
-    dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], Y_DROP);
-    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, RW_Z1, 'Panjang 4m', [1, 0], [0.62, 0], Y_DROP);
-    dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], Y_DROP);
-    dimH(9.5, RW_Z1 + 0.45, RW_X1, RW_Z1 + 0.45, 'Lebar 1.5m', [0, 1], [0.35, 0.35], Y_DROP);
-    dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], Y_DROP);
+    dimH(-0.55, 0.0, -0.55, 3.0, 'Lebar 3m', [1, 0], [-0.55, 0], 0);
+    dimH(RW_X1 + 0.55, 0.0, RW_X1 + 0.55, RW_Z1, 'Panjang 4m', [1, 0], [0.62, 0], 0);
+    dimH(0.0, 3.45, 3.0, 3.45, 'Lebar 3m', [0, 1], [0, 0.35], 0);
+    dimH(9.5, RW_Z1 + 0.45, RW_X1, RW_Z1 + 0.45, 'Lebar 1.5m', [0, 1], [0.35, 0.35], 0);
+    dimH(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', [0, 1], [0, -0.32], 0);
 
     dimH(2.45, 3.0, 2.45, 10.2, 'Panjang 7.2m', [1, 0], [-0.68, 0], 0);
     dimH(2.45, 10.2, 2.45, 12.2, 'Panjang 2m', [1, 0], [-0.62, 0], Y_DROP);
@@ -2044,7 +2046,7 @@
     dimH(6.25, 10.05, 9.5, 10.05, 'Lebar 3.25m', [0, 1], [0, 0.32], Y_DROP);
     dimH(6.55, 9.7, 6.55, 10.2, 'Panjang 50cm', [1, 0], [0.62, 0], Y_DROP);
 
-    dimV(0.0, 0.0, Y_DROP, H_LOW, 'Tinggi 3m', -0.40, 0);
+    dimV(0.0, 0.0, 0, H_LOW, 'Tinggi 2.9m', -0.40, 0);
     dimV(RW_X1, RW_Z1, 0, H, 'Tinggi 3.5m', 0.45, 0);
     dimV(9.5, 6.0, 0, H, 'Tinggi 3.5m', 0.45, 0);
     dimV(9.5, 9.7, 0, H_RIGHT_FRONT, `Tinggi ${H_RIGHT_FRONT.toFixed(2)}m`, 0.45, 0);
@@ -2052,7 +2054,7 @@
     dimV(9.5, MAIN_Z_MID, 0, UP_SHEET_APEX_Y, `Tinggi bubungan ${UP_SHEET_APEX_Y.toFixed(2)}m`, 1.15, 0);
     dimV(9.5, 12.2, Y_DROP, TERAS_FRONT_Y, 'Tinggi tiang 3m', 0.45, 0);
     dimV(3.0, 12.2, Y_DROP, 0, 'Turun lantai 10cm', -0.45, 0);
-    dimV(RW_X1, 0.0, Y_BATH, Y_DROP, 'Turun KM 5cm', 0.45, 0);
+    dimV(RW_X1, 0.0, Y_BATH, 0, 'Turun KM 15cm', 0.45, 0);
 
     const povGroup = new T.Group();
     povGroup.visible = false;
@@ -2064,9 +2066,9 @@
       { name: 'Kamar tidur tamu', x: 4.625, z: 8.70, yaw: 0, floorY: 0 },
       { name: 'Kamar tidur utama', x: 7.875, z: 4.50, yaw: -Math.PI / 2, floorY: 0 },
       { name: 'Ruang santai', x: 4.625, z: 5.10, yaw: Math.PI / 2, floorY: 0 },
-      { name: 'Dapur & Perkakas', x: 4.00, z: 1.50, yaw: 0, floorY: Y_DROP },
-      { name: 'Area belakang', x: 7.125, z: 1.75, yaw: -Math.PI / 2, floorY: Y_DROP },
-      { name: 'Belakang kanan', x: 10.25, z: 2.75, yaw: -Math.PI / 2, floorY: Y_DROP },
+      { name: 'Dapur & Perkakas', x: 4.00, z: 1.50, yaw: 0, floorY: 0 },
+      { name: 'Area belakang', x: 7.125, z: 1.75, yaw: -Math.PI / 2, floorY: 0 },
+      { name: 'Belakang kanan', x: 10.25, z: 2.75, yaw: -Math.PI / 2, floorY: 0 },
       { name: 'Kamar mandi', x: 9.50, z: 0.75, yaw: -Math.PI / 2, floorY: Y_BATH }
     ];
 
