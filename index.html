@@ -98,7 +98,8 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    #ui button {
+    #ui button,
+    #ui a#p {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
@@ -110,20 +111,27 @@
       font-weight: 600;
       letter-spacing: -0.01em;
       white-space: nowrap;
+      text-decoration: none;
       box-shadow: var(--shadow-sm);
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    #ui button:hover {
+    #ui button:hover,
+    #ui a#p:hover {
       background: var(--btn-hover);
       border-color: var(--border-hover);
       transform: translateY(-1px);
     }
 
-    #ui button:active {
+    #ui button:active,
+    #ui a#p:active {
       transform: translateY(0) scale(0.98);
     }
 
-    #ui button svg {
+    #ui button svg,
+    #ui a#p svg {
       width: 1.6rem;
       height: 1.6rem;
       color: var(--fg-muted);
@@ -135,17 +143,17 @@
       color: var(--fg);
     }
 
-    #ui button#p {
+    #ui a#p {
       background: var(--fg);
       color: #ffffff;
-      border-color: var(--fg);
+      border: 1px solid var(--fg);
     }
 
-    #ui button#p svg {
+    #ui a#p svg {
       color: #38bdf8;
     }
 
-    #ui button#p:hover {
+    #ui a#p:hover {
       background: #1e293b;
       border-color: #1e293b;
     }
@@ -350,7 +358,7 @@
 
 <body>
   <div id="ui">
-    <button id="p" title="Reset sudut pandang kamera">
+    <a id="p" href="/blueprint.html" title="Buka halaman Blueprint">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
         stroke-linejoin="round">
         <path d="M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5" />
@@ -359,6 +367,15 @@
         <path d="M12 12l-8 -4.5" />
       </svg>
       <span>Perspektif</span>
+    </a>
+
+    <button id="resetCam" title="Reset sudut pandang kamera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9 -9a9.75 9.75 0 0 0 -6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+      <span>Reset Kamera</span>
     </button>
 
     <div class="ui-divider"></div>
@@ -2560,7 +2577,7 @@
       upd();
     }, { passive: false });
 
-    p.onclick = () => {
+    resetCam.onclick = () => {
       if (povMode) togglePOV(false);
       resetDefaultPerspective();
       upd();
