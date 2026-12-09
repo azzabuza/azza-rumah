@@ -1,1 +1,1297 @@
+<!DOCTYPE html>
+<html lang="id">
 
+<head>
+  <meta charset="utf-8">
+  <title>Denah Rumah 2D — Blueprint &amp; Konstruksi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --paper: #ffffff;
+      --fg: #0f172a;
+      --fg-muted: #475569;
+      --border: #cbd5e1;
+      --border-strong: #0f172a;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 35px -10px rgba(15, 23, 42, 0.14);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 10px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: calc(1rem + env(safe-area-inset-top, 0px)) 1.6rem 1rem;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    #toolbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .divider {
+      flex: 0 0 1px;
+      height: 2.2rem;
+      background: var(--border);
+      margin: 0 0.2rem;
+    }
+
+    .btn, .nav-link {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      height: 3.6rem;
+      padding: 0 1.3rem;
+      border-radius: 0.9rem;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 1.3rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover, .nav-link:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
+
+    .nav-link.primary {
+      background: var(--fg);
+      color: #ffffff;
+      border-color: var(--fg);
+    }
+
+    .nav-link.primary svg {
+      color: #38bdf8;
+    }
+
+    .nav-link.primary:hover {
+      background: #1e293b;
+    }
+
+    .btn svg, .nav-link svg {
+      width: 1.6rem;
+      height: 1.6rem;
+      flex-shrink: 0;
+    }
+
+    .btn.is-on {
+      background: var(--accent-soft);
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+
+    .btn[data-layer="dimFloor"].is-on { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+    .btn[data-layer="dimKusen"].is-on { background: #d1fae5; border-color: #6ee7b7; color: #047857; }
+    .btn[data-layer="roofOverlay"].is-on { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
+    .btn[data-layer="foundationOverlay"].is-on { background: #e2e8f0; border-color: #94a3b8; color: #1e293b; }
+
+    .badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.08);
+    }
+
+    .workspace {
+      flex: 1;
+      padding: 2rem 1.6rem 4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.2rem;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 128rem;
+      background: var(--paper);
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+    }
+
+    .print-page-1,
+    .print-page-2 {
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+    }
+
+    .sheet-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.2rem;
+      padding-bottom: 1.2rem;
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    .sheet-title h1 {
+      font-size: 2.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+    }
+
+    .sheet-title p {
+      font-size: 1.3rem;
+      color: var(--fg-muted);
+      margin-top: 0.3rem;
+    }
+
+    .sheet-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+    }
+
+    .meta-box {
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 0.5rem;
+    }
+
+    .meta-box strong {
+      color: var(--accent);
+    }
+
+    .plan-frame {
+      width: 100%;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    svg#denahSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    #printDenahImg {
+      display: none;
+    }
+
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(36rem, 1fr));
+      gap: 1.6rem;
+    }
+
+    .tech-card {
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .tech-card h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding-bottom: 0.8rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tech-card h2 span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.15rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    table.spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1.25rem;
+    }
+
+    table.spec-table th,
+    table.spec-table td {
+      padding: 0.65rem 0.8rem;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.spec-table th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--fg);
+      font-size: 1.15rem;
+      text-transform: uppercase;
+    }
+
+    table.spec-table td.mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.18rem;
+      white-space: nowrap;
+    }
+
+    .title-block {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1.2fr 1fr;
+      border: 1.5px solid var(--border-strong);
+      font-size: 1.2rem;
+    }
+
+    .tb-cell {
+      padding: 0.9rem 1.2rem;
+      border-right: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.25rem;
+    }
+
+    .tb-cell:last-child {
+      border-right: none;
+    }
+
+    .tb-label {
+      font-size: 1.0rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--fg-muted);
+    }
+
+    .tb-val {
+      font-weight: 700;
+      font-size: 1.3rem;
+      color: var(--fg);
+    }
+
+    @media (max-width: 768px) {
+      .title-block {
+        grid-template-columns: 1fr 1fr;
+      }
+      .tb-cell:nth-child(2) {
+        border-right: none;
+      }
+      .tb-cell:nth-child(1), .tb-cell:nth-child(2) {
+        border-bottom: 1px solid var(--border-strong);
+      }
+    }
+
+    /* =====================================================================
+       ATURAN CETAK UNIVERSAL (PAS DI A4 LANDSCAPE, A3 LANDSCAPE, & PDF)
+       ===================================================================== */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 6mm;
+      }
+      html {
+        font-size: 7.5px !important;
+      }
+      html, body {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #toolbar {
+        display: none !important;
+      }
+      .workspace {
+        display: block !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .sheet {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
+
+      /* LEMBAR 1: Kop Judul + Gambar Denah + Kop Gambar Teknik (1 Halaman Utuh) */
+      .print-page-1 {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        width: 100% !important;
+        height: 192mm !important;
+        border: 1.5px solid #0f172a !important;
+        padding: 3mm !important;
+        gap: 2mm !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        break-after: page !important;
+        page-break-after: always !important;
+      }
+      .sheet-header {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        padding-bottom: 2mm !important;
+        margin: 0 !important;
+        border-bottom: 1.5px solid #0f172a !important;
+        flex-shrink: 0 !important;
+      }
+      .sheet-title h1 {
+        font-size: 13pt !important;
+      }
+      .sheet-title p {
+        font-size: 8.5pt !important;
+        margin-top: 1mm !important;
+      }
+      .sheet-meta {
+        gap: 2mm !important;
+        font-size: 8pt !important;
+      }
+      .meta-box {
+        padding: 1.2mm 2.5mm !important;
+      }
+      .plan-frame {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border: 1px solid #0f172a !important;
+        overflow: hidden !important;
+      }
+      svg#denahSvg {
+        display: none !important;
+      }
+      #printDenahImg {
+        display: block !important;
+        width: auto !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 150mm !important;
+        object-fit: contain !important;
+      }
+      .title-block {
+        display: grid !important;
+        grid-template-columns: 2fr 1.2fr 1.2fr 1fr !important;
+        border: 1.2px solid #0f172a !important;
+        flex-shrink: 0 !important;
+      }
+      .tb-cell {
+        padding: 1.5mm 2.5mm !important;
+      }
+      .tb-label {
+        font-size: 6.5pt !important;
+      }
+      .tb-val {
+        font-size: 8.5pt !important;
+      }
+
+      /* LEMBAR 2: Detail Potongan Pondasi & Jadwal Spesifikasi (1 Halaman Utuh) */
+      .print-page-2 {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        width: 100% !important;
+        height: 192mm !important;
+        border: 1.5px solid #0f172a !important;
+        padding: 3mm !important;
+        gap: 2.5mm !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .tech-grid {
+        flex: 1 1 auto !important;
+        display: grid !important;
+        grid-template-columns: 0.95fr 1.05fr 1.1fr !important;
+        gap: 2.5mm !important;
+        margin: 0 !important;
+        align-items: stretch !important;
+      }
+      .tech-card {
+        border: 1.2px solid #0f172a !important;
+        padding: 2.5mm !important;
+        gap: 1.5mm !important;
+      }
+      .tech-card h2 {
+        font-size: 9pt !important;
+        padding-bottom: 1.5mm !important;
+      }
+      .tech-card h2 span {
+        font-size: 7.5pt !important;
+      }
+      .tech-card svg {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 68mm !important;
+      }
+      table.spec-table th,
+      table.spec-table td {
+        padding: 1.2mm 1.5mm !important;
+        font-size: 7.5pt !important;
+      }
+      table.spec-table th {
+        font-size: 7pt !important;
+      }
+      table.spec-table td.mono {
+        font-size: 7.5pt !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header id="toolbar">
+    <a class="nav-link primary" href="/design2.html" title="Kembali ke tampilan 3D">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l8 4.5v9l-8 4.5l-8 -4.5v-9l8 -4.5" />
+        <path d="M12 12l8 -4.5" />
+        <path d="M12 12v9" />
+        <path d="M12 12l-8 -4.5" />
+      </svg>
+      <span>Lihat Model 3D</span>
+    </a>
+
+    <button class="btn" id="btnPrint" title="Cetak atau simpan sebagai PDF">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" />
+        <path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" />
+        <rect x="7" y="13" width="10" height="8" rx="2" />
+      </svg>
+      <span>Cetak / PDF</span>
+    </button>
+
+    <div class="divider"></div>
+
+    <button class="btn is-on" data-layer="tileGrid">
+      <span>Pola Keramik</span>
+      <span class="badge">ON</span>
+    </button>
+
+    <button class="btn is-on" data-layer="dimFloor">
+      <span>Garis Ukur Lantai</span>
+      <span class="badge">ON</span>
+    </button>
+
+    <button class="btn is-on" data-layer="dimKusen">
+      <span>Ukuran Kusen</span>
+      <span class="badge">ON</span>
+    </button>
+
+    <button class="btn" data-layer="foundationOverlay">
+      <span>Jalur Pondasi &amp; Sloof</span>
+      <span class="badge">OFF</span>
+    </button>
+
+    <button class="btn" data-layer="roofOverlay">
+      <span>Proyeksi Atap &amp; Overstek</span>
+      <span class="badge">OFF</span>
+    </button>
+  </header>
+
+  <main class="workspace">
+    <section class="sheet">
+      <div class="print-page-1">
+      <div class="sheet-header">
+        <div class="sheet-title">
+          <h1>DENAH ARSITEKTUR &amp; DIMENSI KONSTRUKSI (2D)</h1>
+          <p>Tapak Bangunan 11.00 m &times; 12.20 m &bull; Dinding Bata 15 cm &bull; Elevasi Lantai Utama &plusmn;0.00 m</p>
+        </div>
+        <div class="sheet-meta">
+          <div class="meta-box">LUAS BANGUNAN: <strong>81,625 m&sup2;</strong></div>
+          <div class="meta-box">LUAS TERAS: <strong>14,625 m&sup2;</strong></div>
+          <div class="meta-box">TOTAL TAPAK: <strong>96,25 m&sup2;</strong></div>
+        </div>
+      </div>
+
+      <!-- Canvas SVG Gambar Teknik -->
+      <div class="plan-frame">
+        <svg id="denahSvg" viewBox="-2.6 -2.4 16.4 17.6" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Pola Grid Latar -->
+            <pattern id="bgGrid" width="1" height="1" patternUnits="userSpaceOnUse">
+              <path d="M 1 0 L 0 0 0 1" fill="none" stroke="#f1f5f9" stroke-width="0.025" />
+            </pattern>
+            <!-- Pola Keramik Utama 60x60cm -->
+            <pattern id="tile60" width="0.6" height="0.6" patternUnits="userSpaceOnUse">
+              <path d="M 0.6 0 L 0 0 0 0.6" fill="none" stroke="#e2e8f0" stroke-width="0.018" />
+            </pattern>
+            <!-- Pola Keramik Kamar Mandi 25x25cm -->
+            <pattern id="tile25" width="0.25" height="0.25" patternUnits="userSpaceOnUse">
+              <rect width="0.25" height="0.25" fill="#cbd5e1" fill-opacity="0.32" />
+              <path d="M 0.25 0 L 0 0 0 0.25" fill="none" stroke="#94a3b8" stroke-width="0.016" />
+            </pattern>
+            <!-- Arsiran Dinding Bata -->
+            <pattern id="wallHatch" width="0.14" height="0.14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="0.14" height="0.14" fill="#1e293b" />
+              <line x1="0" y1="0" x2="0" y2="0.14" stroke="#475569" stroke-width="0.03" />
+            </pattern>
+            <!-- Arsiran Batu Kali -->
+            <pattern id="stoneHatch" width="0.22" height="0.22" patternUnits="userSpaceOnUse">
+              <circle cx="0.07" cy="0.07" r="0.045" fill="none" stroke="#64748b" stroke-width="0.015" />
+              <circle cx="0.16" cy="0.15" r="0.04" fill="none" stroke="#64748b" stroke-width="0.015" />
+            </pattern>
+          </defs>
+
+          <!-- Latar Kertas -->
+          <rect x="-2.6" y="-2.4" width="16.4" height="17.6" fill="url(#bgGrid)" />
+
+          <!-- Layer 1: Lantai & Keramik -->
+          <g id="layerFloor">
+            <!-- Lantai Utama & Sayap (Elevasi 0.00) -->
+            <rect x="0" y="0" width="8.5" height="3.0" fill="#fafaf9" />
+            <rect x="8.5" y="2.0" width="2.5" height="2.0" fill="#fafaf9" />
+            <rect x="3.0" y="3.0" width="3.25" height="7.2" fill="#fafaf9" />
+            <rect x="6.25" y="3.0" width="3.25" height="6.7" fill="#fafaf9" />
+
+            <!-- Lantai Kamar Mandi (Turun -0.08m) -->
+            <rect x="8.5" y="0" width="2.5" height="2.0" fill="#e2e8f0" />
+
+            <!-- Lantai Teras Depan (Turun -0.10m) -->
+            <rect x="3.0" y="10.2" width="3.25" height="2.0" fill="#f1f5f9" />
+            <rect x="6.25" y="9.7" width="3.25" height="2.5" fill="#f1f5f9" />
+          </g>
+
+          <!-- Layer 1B: Grid Keramik (Toggleable) -->
+          <g id="tileGrid">
+            <rect x="0" y="0" width="8.5" height="3.0" fill="url(#tile60)" />
+            <rect x="8.5" y="2.0" width="2.5" height="2.0" fill="url(#tile60)" />
+            <rect x="3.0" y="3.0" width="3.25" height="7.2" fill="url(#tile60)" />
+            <rect x="6.25" y="3.0" width="3.25" height="6.7" fill="url(#tile60)" />
+            <rect x="8.5" y="0" width="2.5" height="2.0" fill="url(#tile25)" />
+            <rect x="3.0" y="10.2" width="3.25" height="2.0" fill="url(#tile60)" />
+            <rect x="6.25" y="9.7" width="3.25" height="2.5" fill="url(#tile60)" />
+          </g>
+
+          <!-- Layer 2: Jalur Pondasi Batu Kali & Sloof (Toggleable) -->
+          <g id="foundationOverlay" visibility="hidden">
+            <!-- Pondasi Bawah Tanah (Lebar 60cm = +/- 0.30m dari as dinding) -->
+            <g fill="url(#stoneHatch)" stroke="#475569" stroke-width="0.02" stroke-dasharray="0.08 0.05">
+              <!-- Horizontal -->
+              <rect x="-0.30" y="-0.30" width="11.60" height="0.60" />
+              <rect x="8.20" y="1.70" width="3.10" height="0.60" />
+              <rect x="-0.30" y="2.70" width="10.10" height="0.60" />
+              <rect x="9.20" y="3.70" width="2.10" height="0.60" />
+              <rect x="5.95" y="5.70" width="3.85" height="0.60" />
+              <rect x="2.70" y="6.90" width="3.85" height="0.60" />
+              <rect x="5.95" y="9.40" width="3.85" height="0.60" />
+              <rect x="2.70" y="9.90" width="3.85" height="0.60" />
+              <rect x="2.70" y="11.90" width="7.10" height="0.60" />
+              <!-- Vertikal -->
+              <rect x="-0.30" y="-0.30" width="0.60" height="3.60" />
+              <rect x="2.70" y="-0.30" width="0.60" height="12.80" />
+              <rect x="5.95" y="-0.30" width="0.60" height="12.80" />
+              <rect x="8.20" y="-0.30" width="0.60" height="2.60" />
+              <rect x="9.20" y="-0.30" width="0.60" height="12.80" />
+              <rect x="10.70" y="-0.30" width="0.60" height="4.60" />
+            </g>
+            <!-- Tapak Footplate Tiang Teras -->
+            <g fill="#cbd5e1" fill-opacity="0.6" stroke="#334155" stroke-width="0.025">
+              <rect x="2.73" y="11.755" width="0.64" height="0.64" />
+              <rect x="5.93" y="11.755" width="0.64" height="0.64" />
+              <rect x="9.13" y="11.755" width="0.64" height="0.64" />
+            </g>
+          </g>
+
+          <!-- Layer 3: Dinding Bata, Kolom, Kusen Pintu & Jendela (Digenerate presisi via JS) -->
+          <g id="layerWallsAndOpenings"></g>
+
+          <!-- Layer 4: Label Ruangan & Elevasi Lantai -->
+          <g id="layerRoomLabels"></g>
+
+          <!-- Layer 5: Proyeksi Atap & Overstek 40cm (Toggleable) -->
+          <g id="roofOverlay" visibility="hidden">
+            <!-- Atap Utama Pelana (Overstek 40cm) -->
+            <polygon points="2.6,-0.4 11.4,-0.4 11.4,4.4 9.9,4.4 9.9,10.1 6.725,10.1 6.725,10.6 2.6,10.6"
+              fill="#f59e0b" fill-opacity="0.08" stroke="#d97706" stroke-width="0.045" stroke-dasharray="0.18 0.10" />
+            <!-- Garis Bubungan Utama (Z = 5.10m) -->
+            <line x1="2.6" y1="5.10" x2="9.9" y2="5.10" stroke="#b45309" stroke-width="0.05" stroke-dasharray="0.25 0.08 0.05 0.08" />
+            <text x="6.25" y="4.95" font-size="0.22" font-weight="700" fill="#b45309" text-anchor="middle">BUBUNGAN UTAMA (+5.53m)</text>
+            <!-- Garis Bubungan Sayap Kanan (Z = 2.00m) -->
+            <line x1="9.9" y1="2.00" x2="11.4" y2="2.00" stroke="#b45309" stroke-width="0.045" stroke-dasharray="0.20 0.08 0.05 0.08" />
+            <!-- Atap Sayap Kiri Miring -->
+            <rect x="-0.4" y="-0.4" width="3.325" height="3.8" fill="#f59e0b" fill-opacity="0.08" stroke="#d97706" stroke-width="0.04" stroke-dasharray="0.15 0.10" />
+            <!-- Kanopi Teras Depan s/d Z = 12.60m -->
+            <rect x="2.6" y="9.7" width="7.3" height="2.9" fill="#0284c7" fill-opacity="0.06" stroke="#0284c7" stroke-width="0.04" stroke-dasharray="0.15 0.10" />
+            <text x="6.25" y="12.48" font-size="0.20" font-weight="700" fill="#0369a1" text-anchor="middle">OVERSTEK KANOPI TERAS (Z = 12.60m)</text>
+          </g>
+
+          <!-- Layer 6: Garis Ukur Lantai (Merah — Persis data design2.html) -->
+          <g id="dimFloor"></g>
+
+          <!-- Layer 7: Garis Ukur Kusen Pintu & Jendela (Hijau — Persis data design2.html) -->
+          <g id="dimKusen"></g>
+
+          <!-- Simbol Arah Utara & Skala Grafis -->
+          <g transform="translate(-1.6, 13.5)">
+            <circle cx="0" cy="0" r="0.42" fill="#ffffff" stroke="#0f172a" stroke-width="0.04" />
+            <polygon points="0,-0.34 0.14,0.12 0,0.03 -0.14,0.12" fill="#0f172a" />
+            <text x="0" y="-0.52" font-size="0.26" font-weight="700" fill="#0f172a" text-anchor="middle">U</text>
+          </g>
+        </svg>
+        <img id="printDenahImg" alt="Denah Rumah 2D" />
+      </div>
+
+      <!-- Kop Gambar Teknik Lembar 1 -->
+      <footer class="title-block">
+        <div class="tb-cell">
+          <span class="tb-label">Judul Proyek</span>
+          <span class="tb-val">RENCANA DENAH RUMAH TINGGAL 1 LANTAI</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Struktur Utama</span>
+          <span class="tb-val">Batu Kali 70/35cm &bull; Sloof 15cm &bull; Baja Ringan</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Penutup Atap</span>
+          <span class="tb-val">Galvalum Pasir (Overstek 40cm)</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Kode Lembar</span>
+          <span class="tb-val">ARS-01 / DENAH 2D (1/2)</span>
+        </div>
+      </footer>
+      </div><!-- /.print-page-1 -->
+
+      <div class="print-page-2">
+
+      <!-- Detail Potongan & Tabel Spesifikasi -->
+      <div class="tech-grid">
+        <!-- Detail Potongan Pondasi & Sloof -->
+        <div class="tech-card">
+          <h2>Detail Potongan Pondasi &amp; Sloof <span>SKALA 1:25</span></h2>
+          <svg viewBox="0 0 420 230" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+            <!-- Tanah Asli -->
+            <rect x="20" y="95" width="380" height="125" fill="#f1f5f9" />
+            <line x1="20" y1="95" x2="400" y2="95" stroke="#16a34a" stroke-width="2" />
+            <text x="392" y="88" font-size="11" font-weight="700" fill="#15803d" text-anchor="end">Muka Tanah Asli (GL -0.35m)</text>
+
+            <!-- Lantai Kerja / Aanstamping (10cm) -->
+            <rect x="135" y="185" width="150" height="16" fill="#4b5563" stroke="#1e293b" stroke-width="1.5" />
+            <!-- Pondasi Batu Kali Bawah Tanah (70cm: lebar 60cm ke 34cm) -->
+            <polygon points="145,185 275,185 246,95 174,95" fill="#9ca3af" stroke="#1e293b" stroke-width="1.5" />
+            <!-- Pondasi Batu Kali Atas Tanah (20cm: lebar 34cm ke 24cm) -->
+            <polygon points="174,95 246,95 236,68 184,68" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.5" />
+            <!-- Balok Sloof Beton (15x15cm) -->
+            <rect x="193" y="45" width="34" height="23" fill="#64748b" stroke="#0f172a" stroke-width="1.5" />
+            <!-- Dinding Bata (15cm) -->
+            <rect x="193" y="10" width="34" height="35" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5" />
+            <!-- Plat Lantai Utama (±0.00m) -->
+            <rect x="227" y="45" width="160" height="12" fill="#e2e8f0" stroke="#475569" stroke-width="1.2" />
+            <text x="382" y="39" font-size="11" font-weight="700" fill="#0f172a" text-anchor="end">Lantai Utama (&plusmn;0.00m)</text>
+
+            <!-- Dimensi Vertikal -->
+            <g stroke="#0284c7" stroke-width="1.2" fill="#0369a1" font-size="10.5" font-weight="700">
+              <line x1="85" y1="45" x2="85" y2="68" />
+              <line x1="80" y1="45" x2="190" y2="45" stroke-dasharray="3,2" />
+              <text x="76" y="60" text-anchor="end">Sloof 15cm</text>
+
+              <line x1="115" y1="45" x2="115" y2="95" />
+              <text x="108" y="84" text-anchor="end">Atas tanah 35cm</text>
+
+              <line x1="115" y1="95" x2="115" y2="185" />
+              <line x1="110" y1="185" x2="142" y2="185" stroke-dasharray="3,2" />
+              <text x="108" y="144" text-anchor="end">Bawah tanah 70cm</text>
+
+              <line x1="115" y1="185" x2="115" y2="201" />
+              <line x1="110" y1="201" x2="132" y2="201" stroke-dasharray="3,2" />
+              <text x="108" y="200" text-anchor="end">Aanstamping 10cm</text>
+            </g>
+
+            <!-- Keterangan Lebar -->
+            <text x="210" y="216" font-size="10.5" font-weight="700" fill="#334155" text-anchor="middle">Lebar Tapak Bawah 60cm &bull; Aanstamping 70cm</text>
+          </svg>
+        </div>
+
+        <!-- Daftar Ruang & Elevasi -->
+        <div class="tech-card">
+          <h2>Daftar Ruangan &amp; Elevasi Lantai <span>9 ZONA</span></h2>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Nama Ruangan</th>
+                <th>Ukuran (L &times; P)</th>
+                <th>Luas</th>
+                <th>Elevasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Teras Depan</strong></td>
+                <td class="mono">6.50m &times; 2.00–2.50m</td>
+                <td class="mono">14,625 m&sup2;</td>
+                <td class="mono">-0.10 m</td>
+              </tr>
+              <tr>
+                <td><strong>Ruang Tamu</strong></td>
+                <td class="mono">3.25m &times; 3.70m</td>
+                <td class="mono">12,025 m&sup2;</td>
+                <td class="mono">&plusmn;0.00 m</td>
+              </tr>
+              <tr>
+                <td><strong>Kamar Tidur Utama</strong></td>
+                <td class="mono">3.25m &times; 3.00m</td>
+                <td class="mono">9,750 m&sup2;</td>
+                <td class="mono">&plusmn;0.00 m</td>
+              </tr>
+              <tr>
+                <td><strong>Kamar Tidur Tamu</strong></td>
+                <td class="mono">3.25m &times; 3.00m</td>
+                <td class="mono">9,750 m&sup2;</td>
+                <td class="mono">&plusmn;0.00 m</td>
+              </tr>
+              <tr>
+                <td><strong>Ruang Santai</strong></td>
+                <td class="mono">3.25m &times; 4.20m</td>
+                <td class="mono">13,650 m&sup2;</td>
+                <td class="mono">&plusmn;0.00 m</td>
+              </tr>
+              <tr>
+                <td><strong>Dapur &amp; Perkakas</strong></td>
+                <td class="mono">8.50m &times; 3.00m</td>
+                <td class="mono">25,500 m&sup2;</td>
+                <td class="mono">&plusmn;0.00 m</td>
+              </tr>
+              <tr>
+                <td><strong>Kamar Mandi (KM)</strong></td>
+                <td class="mono">2.50m &times; 2.00m</td>
+                <td class="mono">5,000 m&sup2;</td>
+                <td class="mono">-0.08 m</td>
+              </tr>
+              <tr>
+                <td><strong>Area Belakang Kanan</strong></td>
+                <td class="mono">1.50m &times; 2.00m</td>
+                <td class="mono">3,000 m&sup2;</td>
+                <td class="mono">&plusmn;0.00 m</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Jadwal Kusen Pintu, Jendela & Ventilasi -->
+        <div class="tech-card">
+          <h2>Jadwal Kusen Pintu, Jendela &amp; Ventilasi <span>LENGKAP</span></h2>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Kode &amp; Lokasi</th>
+                <th>Lebar &times; Tinggi</th>
+                <th>Gawang</th>
+                <th>Material &amp; Vent</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>P1 — Pintu Utama</strong></td>
+                <td class="mono">90 cm &times; 200 cm</td>
+                <td class="mono">102 cm</td>
+                <td>Kayu + Vent 10cm</td>
+              </tr>
+              <tr>
+                <td><strong>P2 — Pintu Standar (4 unit)</strong><br><small>R. Santai, Dapur Kiri, Belakang Kanan</small></td>
+                <td class="mono">85 cm &times; 200 cm</td>
+                <td class="mono">97 cm</td>
+                <td>Kayu + Vent 10cm</td>
+              </tr>
+              <tr>
+                <td><strong>P3 — Pintu Kamar Tidur (2 unit)</strong><br><small>KT Utama &amp; KT Tamu</small></td>
+                <td class="mono">80 cm &times; 200 cm</td>
+                <td class="mono">92 cm</td>
+                <td>Kayu + Vent 10cm</td>
+              </tr>
+              <tr>
+                <td><strong>P4 — Pintu Kamar Mandi</strong></td>
+                <td class="mono">80 cm &times; 200 cm</td>
+                <td class="mono">89 cm</td>
+                <td>Aluminium + Vent 10cm</td>
+              </tr>
+              <tr>
+                <td><strong>J1 — Jendela Depan (2 pasang)</strong><br><small>R. Tamu &amp; KT Tamu (Ambang 48cm)</small></td>
+                <td class="mono">2 &times; (50 &times; 160 cm)</td>
+                <td class="mono">Jarak 20cm</td>
+                <td>Jungkit + Vent 50&times;10cm</td>
+              </tr>
+              <tr>
+                <td><strong>J2 — Jendela Samping (2 pasang)</strong><br><small>R. Santai &amp; KT Utama (Ambang 88cm)</small></td>
+                <td class="mono">2 &times; (50 &times; 120 cm)</td>
+                <td class="mono">Jarak 20cm</td>
+                <td>Jungkit + Vent 50&times;10cm</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kop Gambar Teknik Lembar 2 -->
+      <footer class="title-block">
+        <div class="tb-cell">
+          <span class="tb-label">Judul Proyek</span>
+          <span class="tb-val">DETAIL PONDASI, DAFTAR RUANG &amp; JADWAL KUSEN</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Struktur Utama</span>
+          <span class="tb-val">Batu Kali 70/35cm &bull; Sloof 15cm &bull; Baja Ringan</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Penutup Atap</span>
+          <span class="tb-val">Galvalum Pasir (Overstek 40cm)</span>
+        </div>
+        <div class="tb-cell">
+          <span class="tb-label">Kode Lembar</span>
+          <span class="tb-val">ARS-02 / DETAIL &amp; JADWAL (2/2)</span>
+        </div>
+      </footer>
+      </div><!-- /.print-page-2 -->
+    </section>
+  </main>
+
+  <script>
+    const NS = 'http://www.w3.org/2000/svg';
+    const TH = 0.15, hT = TH / 2;
+    const RW_X1 = 11.0, RW_Z1 = 4.0;
+    const BATH_X0 = 8.5, BATH_Z1 = 2.0;
+
+    const JAMB_T = 0.06;
+    const BATH_JAMB_T = 0.045;
+    const FRONT_DOOR_CLEAR_W = 0.90;
+    const DOOR_CLEAR_W = 0.85;
+    const BED_DOOR_CLEAR_W = 0.80;
+    const BATH_DOOR_CLEAR_W = 0.80;
+
+    const FRONT_DOOR_SPAN = FRONT_DOOR_CLEAR_W + JAMB_T * 2;
+    const DOOR_SPAN = DOOR_CLEAR_W + JAMB_T * 2;
+    const BED_DOOR_SPAN = BED_DOOR_CLEAR_W + JAMB_T * 2;
+    const BATH_DOOR_SPAN = BATH_DOOR_CLEAR_W + BATH_JAMB_T * 2;
+
+    const WING_DOOR_X0 = 1.81, WING_DOOR_X1 = WING_DOOR_X0 + DOOR_SPAN;
+    const RELAX_DOOR_Z0 = 3.0 + hT, RELAX_DOOR_Z1 = RELAX_DOOR_Z0 + DOOR_SPAN;
+    const FRONT_DOOR_X0 = 6.25 + hT, FRONT_DOOR_X1 = FRONT_DOOR_X0 + FRONT_DOOR_SPAN;
+    const RW_DOOR_X0 = 10.25 - DOOR_SPAN / 2, RW_DOOR_X1 = 10.25 + DOOR_SPAN / 2;
+    const BATH_DOOR_Z0 = hT, BATH_DOOR_Z1 = BATH_DOOR_Z0 + BATH_DOOR_SPAN;
+    const MAIN_BED_DOOR_Z1 = 6.0 - hT, MAIN_BED_DOOR_Z0 = MAIN_BED_DOOR_Z1 - BED_DOOR_SPAN;
+    const GUEST_BED_DOOR_X1 = 6.25 - hT, GUEST_BED_DOOR_X0 = GUEST_BED_DOOR_X1 - BED_DOOR_SPAN;
+
+    function el(tag, attrs = {}, parent = null) {
+      const node = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        node.setAttribute(k, v);
+      }
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+
+    const wallGroup = document.getElementById('layerWallsAndOpenings');
+
+    // Menggambar segmen dinding bata penuh antara (x1,z1) dan (x2,z2) dengan potongan bukaan
+    function drawWallSegment(x1, z1, x2, z2, cutouts = []) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
+      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const c = hz ? z1 : x1;
+
+      const sorted = cutouts
+        .map(o => [Math.min(o[0], o[1]), Math.max(o[0], o[1])])
+        .sort((a, b) => a[0] - b[0]);
+
+      let cur = a0;
+      for (const [s, e] of sorted) {
+        if (s > cur + 0.001) {
+          drawWallBox(hz, cur - hT, s + hT, c);
+        }
+        cur = e;
+      }
+      if (a1 > cur + 0.001) {
+        drawWallBox(hz, cur - hT, a1 + hT, c);
+      }
+    }
+
+    function drawWallBox(hz, s0, s1, c) {
+      if (hz) {
+        el('rect', {
+          x: s0, y: c - hT, width: s1 - s0, height: TH,
+          fill: 'url(#wallHatch)', stroke: '#0f172a', 'stroke-width': 0.024
+        }, wallGroup);
+      } else {
+        el('rect', {
+          x: c - hT, y: s0, width: TH, height: s1 - s0,
+          fill: 'url(#wallHatch)', stroke: '#0f172a', 'stroke-width': 0.024
+        }, wallGroup);
+      }
+    }
+
+    // Menggambar simbol Jendela Jungkit 2D (Kusen + Kaca + Garis Proyeksi Jungkit)
+    function drawWindow2D(hz, s0, s1, c, outDir = 1) {
+      const w = s1 - s0;
+      const jambT = 0.038;
+      if (hz) {
+        el('rect', { x: s0, y: c - hT, width: w, height: TH, fill: '#ffffff', stroke: '#0f172a', 'stroke-width': 0.018 }, wallGroup);
+        el('rect', { x: s0, y: c - hT, width: jambT, height: TH, fill: '#7a441e' }, wallGroup);
+        el('rect', { x: s1 - jambT, y: c - hT, width: jambT, height: TH, fill: '#7a441e' }, wallGroup);
+        el('line', { x1: s0 + jambT, y1: c, x2: s1 - jambT, y2: c, stroke: '#0284c7', 'stroke-width': 0.032 }, wallGroup);
+        el('rect', {
+          x: s0 + jambT, y: outDir > 0 ? c + hT : c - hT - 0.14,
+          width: w - jambT * 2, height: 0.14,
+          fill: '#38bdf8', 'fill-opacity': 0.18, stroke: '#0284c7', 'stroke-width': 0.015, 'stroke-dasharray': '0.05 0.04'
+        }, wallGroup);
+      } else {
+        el('rect', { x: c - hT, y: s0, width: TH, height: w, fill: '#ffffff', stroke: '#0f172a', 'stroke-width': 0.018 }, wallGroup);
+        el('rect', { x: c - hT, y: s0, width: TH, height: jambT, fill: '#7a441e' }, wallGroup);
+        el('rect', { x: c - hT, y: s1 - jambT, width: TH, height: jambT, fill: '#7a441e' }, wallGroup);
+        el('line', { x1: c, y1: s0 + jambT, x2: c, y2: s1 - jambT, stroke: '#0284c7', 'stroke-width': 0.032 }, wallGroup);
+        el('rect', {
+          x: outDir > 0 ? c + hT : c - hT - 0.14, y: s0 + jambT,
+          width: 0.14, height: w - jambT * 2,
+          fill: '#38bdf8', 'fill-opacity': 0.18, stroke: '#0284c7', 'stroke-width': 0.015, 'stroke-dasharray': '0.05 0.04'
+        }, wallGroup);
+      }
+    }
+
+    // Menggambar simbol Pintu 2D (Kusen + Daun Pintu + Busur Ayunan 90°)
+    function drawDoor2D(hz, s0, s1, c, hingeAtEnd = false, swingDir = 1, isAlu = false) {
+      const jT = isAlu ? BATH_JAMB_T : JAMB_T;
+      const leafW = (s1 - s0) - jT * 2;
+      const jambColor = isAlu ? '#64748b' : '#5c3012';
+      const leafColor = isAlu ? '#94a3b8' : '#7a441e';
+
+      if (hz) {
+        // Bukaan lantai bersih
+        el('rect', { x: s0, y: c - hT, width: s1 - s0, height: TH, fill: '#fafaf9' }, wallGroup);
+        // Kusen kiri & kanan
+        el('rect', { x: s0, y: c - hT, width: jT, height: TH, fill: jambColor, stroke: '#0f172a', 'stroke-width': 0.012 }, wallGroup);
+        el('rect', { x: s1 - jT, y: c - hT, width: jT, height: TH, fill: jambColor, stroke: '#0f172a', 'stroke-width': 0.012 }, wallGroup);
+
+        const hx = hingeAtEnd ? (s1 - jT) : (s0 + jT);
+        const tipX = hingeAtEnd ? (hx - leafW) : (hx + leafW);
+        const openY = c + swingDir * leafW;
+
+        // Daun pintu terbuka 90 derajat
+        el('line', { x1: hx, y1: c, x2: hx, y2: openY, stroke: leafColor, 'stroke-width': 0.045 }, wallGroup);
+        // Busur ayunan pintu
+        const sweepFlag = (!hingeAtEnd && swingDir > 0) || (hingeAtEnd && swingDir < 0) ? 1 : 0;
+        el('path', {
+          d: `M ${tipX} ${c} A ${leafW} ${leafW} 0 0 ${sweepFlag} ${hx} ${openY}`,
+          fill: 'none', stroke: '#64748b', 'stroke-width': 0.016, 'stroke-dasharray': '0.06 0.05'
+        }, wallGroup);
+      } else {
+        el('rect', { x: c - hT, y: s0, width: TH, height: s1 - s0, fill: '#fafaf9' }, wallGroup);
+        el('rect', { x: c - hT, y: s0, width: TH, height: jT, fill: jambColor, stroke: '#0f172a', 'stroke-width': 0.012 }, wallGroup);
+        el('rect', { x: c - hT, y: s1 - jT, width: TH, height: jT, fill: jambColor, stroke: '#0f172a', 'stroke-width': 0.012 }, wallGroup);
+
+        const hy = hingeAtEnd ? (s1 - jT) : (s0 + jT);
+        const tipY = hingeAtEnd ? (hy - leafW) : (hy + leafW);
+        const openX = c + swingDir * leafW;
+
+        el('line', { x1: c, y1: hy, x2: openX, y2: hy, stroke: leafColor, 'stroke-width': 0.045 }, wallGroup);
+        const sweepFlag = (hingeAtEnd && swingDir > 0) || (!hingeAtEnd && swingDir < 0) ? 1 : 0;
+        el('path', {
+          d: `M ${c} ${tipY} A ${leafW} ${leafW} 0 0 ${sweepFlag} ${openX} ${hy}`,
+          fill: 'none', stroke: '#64748b', 'stroke-width': 0.016, 'stroke-dasharray': '0.06 0.05'
+        }, wallGroup);
+      }
+    }
+
+    // --- 1. GAMBAR SELURUH DINDING SESUAI KOORDINAT DESIGN2.HTML ---
+    // Dinding Horizontal (Sumbu X)
+    drawWallSegment(0.0, 0.0, RW_X1, 0.0);
+    drawWallSegment(0.0, 3.0, 3.0, 3.0, [[WING_DOOR_X0, WING_DOOR_X1]]);
+    drawWallSegment(3.0, 3.0, 9.5, 3.0);
+    drawWallSegment(9.5, RW_Z1, RW_X1, RW_Z1, [[RW_DOOR_X0, RW_DOOR_X1]]);
+    drawWallSegment(BATH_X0, BATH_Z1, RW_X1, BATH_Z1);
+    drawWallSegment(6.25, 6.0, 9.5, 6.0);
+    drawWallSegment(3.0, 7.2, 6.25, 7.2, [[GUEST_BED_DOOR_X0, GUEST_BED_DOOR_X1]]);
+    drawWallSegment(3.0, 10.2, 6.25, 10.2, [[4.025, 4.525], [4.725, 5.225]]);
+    drawWallSegment(6.25, 9.7, 9.5, 9.7, [[FRONT_DOOR_X0, FRONT_DOOR_X1], [7.735, 8.235], [8.435, 8.935]]);
+
+    // Dinding Vertikal (Sumbu Z)
+    drawWallSegment(0.0, 0.0, 0.0, 3.0);
+    drawWallSegment(3.0, 0.0, 3.0, 3.0); // Balok/sekat atas sayap kiri
+    drawWallSegment(3.0, 3.0, 3.0, 10.2, [[RELAX_DOOR_Z0, RELAX_DOOR_Z1], [4.95, 5.45], [5.65, 6.15]]);
+    drawWallSegment(6.25, 3.0, 6.25, 10.2, [[MAIN_BED_DOOR_Z0, MAIN_BED_DOOR_Z1]]);
+    drawWallSegment(BATH_X0, 0.0, BATH_X0, BATH_Z1, [[BATH_DOOR_Z0, BATH_DOOR_Z1]]);
+    drawWallSegment(9.5, 3.0, 9.5, 9.7, [[4.55, 5.05], [5.25, 5.75]]);
+    drawWallSegment(RW_X1, 0.0, RW_X1, RW_Z1);
+
+    // Garis Putus-putus Balok Gantung (Dapur/Belakang Z=0..3 pada X=3.0, 6.25, 9.5)
+    [3.0, 6.25, 9.5].forEach(bx => {
+      el('line', {
+        x1: bx - hT, y1: 0 + hT, x2: bx - hT, y2: 3.0 - hT,
+        stroke: '#94a3b8', 'stroke-width': 0.018, 'stroke-dasharray': '0.10 0.08'
+      }, wallGroup);
+      el('line', {
+        x1: bx + hT, y1: 0 + hT, x2: bx + hT, y2: 3.0 - hT,
+        stroke: '#94a3b8', 'stroke-width': 0.018, 'stroke-dasharray': '0.10 0.08'
+      }, wallGroup);
+    });
+
+    // --- 2. GAMBAR TIANG KOLOM TERAS (25x25cm) & GARIS TEPI TERAS ---
+    el('rect', {
+      x: 3.0 - hT, y: 10.2, width: 6.5 + TH, height: 2.0,
+      fill: 'none', stroke: '#475569', 'stroke-width': 0.025
+    }, wallGroup);
+    el('line', { x1: 6.25, y1: 9.7, x2: 6.25, y2: 12.2, stroke: '#94a3b8', 'stroke-width': 0.018, 'stroke-dasharray': '0.08 0.06' }, wallGroup);
+
+    [3.0 - hT, 6.125, 9.5 + hT - 0.25].forEach(cx => {
+      el('rect', {
+        x: cx, y: 11.95, width: 0.25, height: 0.25,
+        fill: '#0f172a', stroke: '#0f172a', 'stroke-width': 0.02
+      }, wallGroup);
+    });
+
+    // --- 3. GAMBAR PINTU & JENDELA ---
+    drawDoor2D(true, WING_DOOR_X0, WING_DOOR_X1, 3.0, true, -1, false);
+    drawDoor2D(true, RW_DOOR_X0, RW_DOOR_X1, RW_Z1, true, -1, false);
+    drawDoor2D(false, BATH_DOOR_Z0, BATH_DOOR_Z1, BATH_X0, true, 1, true);
+    drawDoor2D(false, RELAX_DOOR_Z0, RELAX_DOOR_Z1, 3.0, false, 1, false);
+    drawDoor2D(false, MAIN_BED_DOOR_Z0, MAIN_BED_DOOR_Z1, 6.25, true, 1, false);
+    drawDoor2D(true, GUEST_BED_DOOR_X0, GUEST_BED_DOOR_X1, 7.2, true, 1, false);
+    drawDoor2D(true, FRONT_DOOR_X0, FRONT_DOOR_X1, 9.7, false, -1, false);
+
+    // Jendela Depan Kamar Tamu (Z = 10.2)
+    drawWindow2D(true, 4.025, 4.525, 10.2, 1);
+    drawWindow2D(true, 4.725, 5.225, 10.2, 1);
+    // Jendela Depan Ruang Tamu (Z = 9.7)
+    drawWindow2D(true, 7.735, 8.235, 9.7, 1);
+    drawWindow2D(true, 8.435, 8.935, 9.7, 1);
+    // Jendela Samping Ruang Santai (X = 3.0)
+    drawWindow2D(false, 4.95, 5.45, 3.0, -1);
+    drawWindow2D(false, 5.65, 6.15, 3.0, -1);
+    // Jendela Samping Kamar Tidur Utama (X = 9.5)
+    drawWindow2D(false, 4.55, 5.05, 9.5, 1);
+    drawWindow2D(false, 5.25, 5.75, 9.5, 1);
+
+    // --- 4. LABEL RUANGAN & ELEVASI ---
+    const labelGroup = document.getElementById('layerRoomLabels');
+    const ROOM_LABELS = [
+      { name: 'DAPUR & PERKAKAS', sub: '8.50m x 3.00m | EL ±0.00', x: 4.25, z: 1.50 },
+      { name: 'KAMAR MANDI', sub: '2.50m x 2.00m | EL -0.08', x: 9.75, z: 1.00 },
+      { name: 'BELAKANG KANAN', sub: '1.50m x 2.00m | EL ±0.00', x: 10.25, z: 2.95 },
+      { name: 'RUANG SANTAI', sub: '3.25m x 4.20m | EL ±0.00', x: 4.625, z: 5.10 },
+      { name: 'KAMAR TIDUR UTAMA', sub: '3.25m x 3.00m | EL ±0.00', x: 7.875, z: 4.50 },
+      { name: 'KAMAR TIDUR TAMU', sub: '3.25m x 3.00m | EL ±0.00', x: 4.625, z: 8.70 },
+      { name: 'RUANG TAMU', sub: '3.25m x 3.70m | EL ±0.00', x: 7.875, z: 7.85 },
+      { name: 'TERAS DEPAN', sub: '6.50m x 2.00–2.50m | EL -0.10', x: 6.25, z: 11.05 }
+    ];
+
+    ROOM_LABELS.forEach(r => {
+      const g = el('g', {}, labelGroup);
+      el('rect', {
+        x: r.x - 1.15, y: r.z - 0.24, width: 2.30, height: 0.46, rx: 0.08,
+        fill: '#ffffff', 'fill-opacity': 0.88, stroke: '#cbd5e1', 'stroke-width': 0.015
+      }, g);
+      const t1 = el('text', {
+        x: r.x, y: r.z - 0.04, 'font-size': 0.17, 'font-weight': 700,
+        fill: '#0f172a', 'text-anchor': 'middle'
+      }, g);
+      t1.textContent = r.name;
+
+      const t2 = el('text', {
+        x: r.x, y: r.z + 0.15, 'font-size': 0.125, 'font-weight': 600,
+        'font-family': 'JetBrains Mono, monospace', fill: '#475569', 'text-anchor': 'middle'
+      }, g);
+      t2.textContent = r.sub;
+    });
+
+    // --- 5. FUNGSI GARIS UKUR 2D ---
+    const dimFloorGroup = document.getElementById('dimFloor');
+    const dimKusenGroup = document.getElementById('dimKusen');
+
+    function drawDim2D(x1, z1, x2, z2, text, target, color, offsetLabel = [0, 0], fontSize = 0.16) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const t = 0.10;
+      el('line', {
+        x1, y1: z1, x2, y2: z2,
+        stroke: color, 'stroke-width': 0.022, 'stroke-dasharray': '0.10 0.06'
+      }, target);
+
+      if (hz) {
+        el('line', { x1, y1: z1 - t, x2: x1, y2: z1 + t, stroke: color, 'stroke-width': 0.025 }, target);
+        el('line', { x1: x2, y1: z2 - t, x2, y2: z2 + t, stroke: color, 'stroke-width': 0.025 }, target);
+      } else {
+        el('line', { x1: x1 - t, y1: z1, x2: x1 + t, y2: z1, stroke: color, 'stroke-width': 0.025 }, target);
+        el('line', { x1: x2 - t, y1: z2, x2: x2 + t, y2: z2, stroke: color, 'stroke-width': 0.025 }, target);
+      }
+
+      const mx = (x1 + x2) / 2 + offsetLabel[0];
+      const mz = (z1 + z2) / 2 + offsetLabel[1];
+      const boxW = Math.max(0.85, text.length * fontSize * 0.62 + 0.22);
+      const boxH = fontSize + 0.12;
+
+      el('rect', {
+        x: mx - boxW / 2, y: mz - boxH / 2, width: boxW, height: boxH, rx: 0.05,
+        fill: '#ffffff', 'fill-opacity': 0.94, stroke: color, 'stroke-width': 0.018
+      }, target);
+
+      const lbl = el('text', {
+        x: mx, y: mz + fontSize * 0.34,
+        'font-size': fontSize, 'font-weight': 700,
+        fill: color, 'text-anchor': 'middle'
+      }, target);
+      lbl.textContent = text;
+    }
+
+    // Garis Ukur Lantai (Merah — Persis data design2.html)
+    const C_FLOOR = '#dc2626';
+    drawDim2D(0.0, -0.65, BATH_X0, -0.65, 'Panjang 8.5m', dimFloorGroup, C_FLOOR, [0, -0.24]);
+    drawDim2D(BATH_X0, -0.65, RW_X1, -0.65, 'Lebar 2.5m', dimFloorGroup, C_FLOOR, [0, -0.24]);
+    drawDim2D(0.0, -1.35, RW_X1, -1.35, 'Total Lebar Belakang 11.0m', dimFloorGroup, C_FLOOR, [0, -0.24]);
+
+    drawDim2D(-0.65, 0.0, -0.65, 3.0, 'Lebar 3m', dimFloorGroup, C_FLOOR, [-0.55, 0]);
+    drawDim2D(RW_X1 + 0.65, 0.0, RW_X1 + 0.65, BATH_Z1, 'Panjang 2m', dimFloorGroup, C_FLOOR, [0.62, 0]);
+    drawDim2D(RW_X1 + 0.65, BATH_Z1, RW_X1 + 0.65, RW_Z1, 'Panjang 2m', dimFloorGroup, C_FLOOR, [0.62, 0]);
+    drawDim2D(0.0, 3.55, 3.0, 3.55, 'Lebar 3m', dimFloorGroup, C_FLOOR, [0, 0.24]);
+    drawDim2D(9.5, RW_Z1 + 0.55, RW_X1, RW_Z1 + 0.55, 'Lebar 1.5m', dimFloorGroup, C_FLOOR, [0.25, 0.24]);
+    drawDim2D(3.0, 2.55, 9.5, 2.55, 'Panjang 6.5m', dimFloorGroup, C_FLOOR, [0, -0.22]);
+
+    drawDim2D(2.35, 3.0, 2.35, 10.2, 'Panjang 7.2m', dimFloorGroup, C_FLOOR, [-0.66, 0]);
+    drawDim2D(2.35, 10.2, 2.35, 12.2, 'Panjang 2m', dimFloorGroup, C_FLOOR, [-0.60, 0]);
+    drawDim2D(10.15, RW_Z1, 10.15, 9.7, 'Panjang 5.7m', dimFloorGroup, C_FLOOR, [0.66, 0]);
+    drawDim2D(10.15, 9.7, 10.15, 12.2, 'Panjang 2.5m', dimFloorGroup, C_FLOOR, [0.66, 0]);
+    drawDim2D(3.0, 12.85, 9.5, 12.85, 'Lebar 6.5m', dimFloorGroup, C_FLOOR, [0, 0.26]);
+
+    // Dimensi Interior Ruangan
+    drawDim2D(5.85, 3.0, 5.85, 7.2, '4.2m', dimFloorGroup, C_FLOOR, [-0.36, 0], 0.14);
+    drawDim2D(6.65, 6.0, 6.65, 7.2, '1.2m', dimFloorGroup, C_FLOOR, [0.36, 0], 0.14);
+    drawDim2D(9.10, 3.0, 9.10, 6.0, '3.0m', dimFloorGroup, C_FLOOR, [-0.36, 0], 0.14);
+    drawDim2D(9.10, 6.0, 9.10, 9.7, '3.7m', dimFloorGroup, C_FLOOR, [-0.36, 0], 0.14);
+    drawDim2D(3.40, 7.2, 3.40, 10.2, '3.0m', dimFloorGroup, C_FLOOR, [0.36, 0], 0.14);
+    drawDim2D(3.0, 10.60, 6.25, 10.60, 'Lebar 3.25m', dimFloorGroup, C_FLOOR, [0, 0.22], 0.14);
+    drawDim2D(6.25, 10.15, 9.5, 10.15, 'Lebar 3.25m', dimFloorGroup, C_FLOOR, [0, 0.22], 0.14);
+    drawDim2D(6.55, 9.7, 6.55, 10.2, '50cm', dimFloorGroup, C_FLOOR, [0.36, 0], 0.13);
+
+    // Garis Ukur Kusen (Hijau — Persis data design2.html)
+    const C_KUSEN = '#059669';
+    drawDim2D(FRONT_DOOR_X0 + JAMB_T, 9.45, FRONT_DOOR_X1 - JAMB_T, 9.45, 'P90', dimKusenGroup, C_KUSEN, [0, -0.18], 0.13);
+    drawDim2D(7.735, 9.45, 8.935, 9.45, 'J 50+20+50', dimKusenGroup, C_KUSEN, [0, -0.18], 0.13);
+    drawDim2D(4.025, 9.95, 5.225, 9.95, 'J 50+20+50', dimKusenGroup, C_KUSEN, [0, -0.18], 0.13);
+    drawDim2D(3.25, RELAX_DOOR_Z0 + JAMB_T, 3.25, RELAX_DOOR_Z1 - JAMB_T, 'P85', dimKusenGroup, C_KUSEN, [0.28, 0], 0.13);
+    drawDim2D(3.25, 4.95, 3.25, 6.15, 'J 50+20+50', dimKusenGroup, C_KUSEN, [0.48, 0], 0.13);
+    drawDim2D(9.25, 4.55, 9.25, 5.75, 'J 50+20+50', dimKusenGroup, C_KUSEN, [-0.48, 0], 0.13);
+    drawDim2D(WING_DOOR_X0 + JAMB_T, 2.75, WING_DOOR_X1 - JAMB_T, 2.75, 'P85', dimKusenGroup, C_KUSEN, [0, -0.18], 0.13);
+    drawDim2D(RW_DOOR_X0 + JAMB_T, 3.75, RW_DOOR_X1 - JAMB_T, 3.75, 'P85', dimKusenGroup, C_KUSEN, [0, -0.18], 0.13);
+    drawDim2D(6.00, MAIN_BED_DOOR_Z0 + JAMB_T, 6.00, MAIN_BED_DOOR_Z1 - JAMB_T, 'P80', dimKusenGroup, C_KUSEN, [-0.26, 0], 0.13);
+    drawDim2D(GUEST_BED_DOOR_X0 + JAMB_T, 6.95, GUEST_BED_DOOR_X1 - JAMB_T, 6.95, 'P80', dimKusenGroup, C_KUSEN, [0, -0.18], 0.13);
+    drawDim2D(BATH_X0 - 0.25, BATH_DOOR_Z0 + BATH_JAMB_T, BATH_X0 - 0.25, BATH_DOOR_Z1 - BATH_JAMB_T, 'P80 Alu', dimKusenGroup, C_KUSEN, [-0.36, 0], 0.13);
+
+    // Pre-render SVG ke PNG di background setiap kali halaman dimuat atau layer diubah
+    function refreshPrintSnapshot() {
+      const svgEl = document.getElementById('denahSvg');
+      const imgEl = document.getElementById('printDenahImg');
+      if (!svgEl || !imgEl) return;
+
+      const vb = svgEl.viewBox.baseVal;
+      const scale = 3;
+      const w = Math.round((vb && vb.width ? vb.width : 16.4) * 70 * scale);
+      const h = Math.round((vb && vb.height ? vb.height : 17.6) * 70 * scale);
+
+      const clone = svgEl.cloneNode(true);
+      clone.setAttribute('width', w);
+      clone.setAttribute('height', h);
+      clone.style.display = 'block';
+
+      const svgStr = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const loader = new Image();
+      loader.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(loader, 0, 0, w, h);
+        imgEl.src = canvas.toDataURL('image/png');
+        URL.revokeObjectURL(url);
+      };
+      loader.onerror = () => URL.revokeObjectURL(url);
+      loader.src = url;
+    }
+
+    document.querySelectorAll('[data-layer]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const layerId = btn.getAttribute('data-layer');
+        const layerEl = document.getElementById(layerId);
+        const badge = btn.querySelector('.badge');
+        const isNowOn = !btn.classList.contains('is-on');
+
+        btn.classList.toggle('is-on', isNowOn);
+        badge.textContent = isNowOn ? 'ON' : 'OFF';
+        if (layerEl) {
+          layerEl.setAttribute('visibility', isNowOn ? 'visible' : 'hidden');
+        }
+        refreshPrintSnapshot();
+      });
+    });
+
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      window.print();
+    });
+
+    // Render snapshot pertama kali begitu denah selesai digambar
+    refreshPrintSnapshot();
+  </script>
+</body>
+
+</html>
