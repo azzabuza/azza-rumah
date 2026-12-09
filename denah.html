@@ -608,9 +608,9 @@
             <!-- Lantai Kamar Mandi (Turun -0.08m) -->
             <rect x="8.5" y="0" width="2.5" height="2.0" fill="#e2e8f0" />
 
-            <!-- Lantai Teras Depan (Turun -0.10m) -->
-            <rect x="3.0" y="10.2" width="3.25" height="2.0" fill="#f1f5f9" />
-            <rect x="6.25" y="9.7" width="3.25" height="2.5" fill="#f1f5f9" />
+            <!-- Lantai Teras Depan (Turun -0.10m, batas luar sejajar as+tebal dinding 2.925..9.575) -->
+            <rect x="2.925" y="10.2" width="3.325" height="2.0" fill="#f1f5f9" />
+            <rect x="6.25" y="9.7" width="3.325" height="2.5" fill="#f1f5f9" />
           </g>
 
           <!-- Layer 1B: Grid Keramik (Toggleable) -->
@@ -620,8 +620,8 @@
             <rect x="3.0" y="3.0" width="3.25" height="7.2" fill="url(#tile60)" />
             <rect x="6.25" y="3.0" width="3.25" height="6.7" fill="url(#tile60)" />
             <rect x="8.5" y="0" width="2.5" height="2.0" fill="url(#tile25)" />
-            <rect x="3.0" y="10.2" width="3.25" height="2.0" fill="url(#tile60)" />
-            <rect x="6.25" y="9.7" width="3.25" height="2.5" fill="url(#tile60)" />
+            <rect x="2.925" y="10.2" width="3.325" height="2.0" fill="url(#tile60)" />
+            <rect x="6.25" y="9.7" width="3.325" height="2.5" fill="url(#tile60)" />
           </g>
 
           <!-- Layer 2: Jalur Pondasi Batu Kali & Sloof (Toggleable) -->
@@ -646,11 +646,11 @@
               <rect x="9.20" y="-0.30" width="0.60" height="12.80" />
               <rect x="10.70" y="-0.30" width="0.60" height="4.60" />
             </g>
-            <!-- Tapak Footplate Tiang Teras -->
+            <!-- Tapak Footplate Tiang Teras (60x60cm tepat di pusat tiap tiang teras) -->
             <g fill="#cbd5e1" fill-opacity="0.6" stroke="#334155" stroke-width="0.025">
-              <rect x="2.73" y="11.755" width="0.64" height="0.64" />
-              <rect x="5.93" y="11.755" width="0.64" height="0.64" />
-              <rect x="9.13" y="11.755" width="0.64" height="0.64" />
+              <rect x="2.75" y="11.775" width="0.60" height="0.60" />
+              <rect x="5.95" y="11.775" width="0.60" height="0.60" />
+              <rect x="9.15" y="11.775" width="0.60" height="0.60" />
             </g>
           </g>
 
@@ -1084,12 +1084,12 @@
       }, wallGroup);
     });
 
-    // --- 2. GAMBAR TIANG KOLOM TERAS (25x25cm) & GARIS TEPI TERAS ---
-    el('rect', {
-      x: 3.0 - hT, y: 10.2, width: 6.5 + TH, height: 2.0,
-      fill: 'none', stroke: '#475569', 'stroke-width': 0.025
+    // --- 2. GAMBAR TIANG KOLOM TERAS (25x25cm) & GARIS TEPI TERAS L-SHAPE ---
+    el('polygon', {
+      points: `${3.0 - hT},10.2 6.25,10.2 6.25,9.7 ${9.5 + hT},9.7 ${9.5 + hT},12.2 ${3.0 - hT},12.2`,
+      fill: 'none', stroke: '#334155', 'stroke-width': 0.028
     }, wallGroup);
-    el('line', { x1: 6.25, y1: 9.7, x2: 6.25, y2: 12.2, stroke: '#94a3b8', 'stroke-width': 0.018, 'stroke-dasharray': '0.08 0.06' }, wallGroup);
+    el('line', { x1: 6.25, y1: 10.2, x2: 6.25, y2: 12.2, stroke: '#94a3b8', 'stroke-width': 0.018, 'stroke-dasharray': '0.08 0.06' }, wallGroup);
 
     [3.0 - hT, 6.125, 9.5 + hT - 0.25].forEach(cx => {
       el('rect', {
@@ -1215,9 +1215,9 @@
     drawDim2D(9.10, 3.0, 9.10, 6.0, '3.0m', dimFloorGroup, C_FLOOR, [-0.36, 0], 0.14);
     drawDim2D(9.10, 6.0, 9.10, 9.7, '3.7m', dimFloorGroup, C_FLOOR, [-0.36, 0], 0.14);
     drawDim2D(3.40, 7.2, 3.40, 10.2, '3.0m', dimFloorGroup, C_FLOOR, [0.36, 0], 0.14);
-    drawDim2D(3.0, 10.60, 6.25, 10.60, 'Lebar 3.25m', dimFloorGroup, C_FLOOR, [0, 0.22], 0.14);
-    drawDim2D(6.25, 10.15, 9.5, 10.15, 'Lebar 3.25m', dimFloorGroup, C_FLOOR, [0, 0.22], 0.14);
-    drawDim2D(6.55, 9.7, 6.55, 10.2, '50cm', dimFloorGroup, C_FLOOR, [0.36, 0], 0.13);
+    drawDim2D(3.0, 10.52, 6.25, 10.52, 'Lebar 3.25m', dimFloorGroup, C_FLOOR, [0, 0.20], 0.135);
+    drawDim2D(6.25, 10.12, 9.5, 10.12, 'Lebar 3.25m', dimFloorGroup, C_FLOOR, [0.38, 0.20], 0.135);
+    drawDim2D(6.25, 9.7, 6.25, 10.2, '50cm', dimFloorGroup, C_FLOOR, [-0.34, 0], 0.13);
 
     // Garis Ukur Kusen (Hijau — Persis data design2.html)
     const C_KUSEN = '#059669';
