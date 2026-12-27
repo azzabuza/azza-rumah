@@ -1233,8 +1233,9 @@
     const MAIN_Z_MID = (MAIN_Z0 + MAIN_Z1_LEFT) / 2;
     const MAIN_HALF_SPAN = MAIN_Z1_LEFT - MAIN_Z_MID;
     const MAIN_HALF_ROOF_Z = MAIN_HALF_SPAN + MAIN_OV;
-    const MAIN_RH = 1.9;
-    const MAIN_SLOPE = MAIN_RH / MAIN_HALF_ROOF_Z;
+    const MAIN_SLOPE_DEG = 30;
+    const MAIN_SLOPE = Math.tan(MAIN_SLOPE_DEG * Math.PI / 180);
+    const MAIN_RH = MAIN_HALF_ROOF_Z * MAIN_SLOPE;
     const COS_MAIN = 1 / Math.hypot(1, MAIN_SLOPE);
 
     const STEEL_C_W = 0.036;
