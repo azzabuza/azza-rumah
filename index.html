@@ -1272,8 +1272,8 @@
     const DN_TERAS_Z97_Y = TERAS_SHEET_Z122_Y + (12.2 - MAIN_Z1_RIGHT) * RIGHT_TERAS_SLOPE;
     const CANOPY_Y_END = TERAS_SHEET_Z122_Y - (CANOPY_Z_END - 12.2) * RIGHT_TERAS_SLOPE;
 
-    // Perbaikan geometri atap sayap kiri: diselaraskan ke bidang kemiringan WING_SLOPE
-    const WING_SLOPE = 1.32 / 3.8;
+    // Atap sayap kiri: kemiringan disamakan persis dengan atap utama (MAIN_SLOPE)
+    const WING_SLOPE = MAIN_SLOPE;
     const COS_WING = 1 / Math.hypot(1, WING_SLOPE);
     const WING_SHEET_CLEAR = 0.024 / COS_WING;
     const WING_RENG_H = STEEL_RENG_H;
@@ -1282,7 +1282,7 @@
     const WING_RAFTER_DROP = WING_SHEET_CLEAR + (WING_RENG_H + WING_RAFTER_H * 0.5) / COS_WING;
     const WING_RAFTER_HALF_V = (WING_RAFTER_H * 0.5) / COS_WING;
 
-    // Bidang atas galvalum sayap kiri dikunci tepat pada H_WING_BACK (3.0m) di z = 0.0
+    // Dikunci di H_WING_BACK (3.0m) pada z = 0.0, naik sejajar MAIN_SLOPE ke depan
     const WING_SHEET_Z0 = H_WING_BACK + WING_RAFTER_DROP + WING_RAFTER_HALF_V;
     const WING_SHEET_AT_Z = z => WING_SHEET_Z0 + z * WING_SLOPE;
     const WING_SHEET_BACK_EAVE = WING_SHEET_AT_Z(-0.4);
@@ -1787,7 +1787,6 @@
         steelBeam([x1 + hT, py, RW_Z_MID + dzOff], [rwEaveXFrame, py, RW_Z_MID + dzOff], STEEL_RENG_W, STEEL_RENG_H, steelRengM);
       }
 
-      // Rangka baja ringan sayap kiri selaras dengan WING_SHEET_AT_Z(z)
       const wingXFrameStart = -0.4 + FRAME_END_INSET;
       const wingStartX = wingXFrameStart + edgeInset;
       const wingEndX = 3.0 - hT - edgeInset;
@@ -1955,7 +1954,6 @@
       addSlopedSideLisplang(mainXMin, CANOPY_Z_START, CANOPY_Y_START - 0.006, zTerasFrontInner, terasInnerTopY, 0.20, boardT, -1);
       addSlopedSideLisplang(mainXMax, MAIN_Z1_RIGHT, DN_TERAS_Z97_Y - 0.006, zTerasFrontInner, terasInnerTopY, 0.20, boardT, 1);
 
-      // Lisplang sayap kiri selaras dengan WING_SHEET_AT_Z(z)
       const wingZFront = 3.40 - LISPLANG_INSET;
       const wingZBack = -0.40 + LISPLANG_INSET;
       const zWingFrontInner = wingZFront - boardT;
