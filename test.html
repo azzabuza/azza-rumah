@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <title>Denah Rumah 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f4f4;
+      --fg: #0f172a;
+      --fg-muted: #475569;
+      --surface: rgba(255, 255, 255, 0.88);
+      --btn-bg: #ffffff;
+      --btn-hover: #f8fafc;
+      --border: #e2e8f0;
+      --border-hover: #cbd5e1;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --accent-border: #7dd3fc;
+      --on-color: #16a34a;
+      --on-bg: #dcfce7;
+      --off-color: #64748b;
+      --off-bg: #f1f5f9;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 4px 10px -6px rgba(15, 23, 42, 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html { font-size: 10px; }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #ui {
+      flex-shrink: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 0.8rem;
+      padding: calc(1rem + env(safe-area-inset-top, 0px)) 1.6rem 1rem;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      z-index: 10;
+    }
+
+    #ui::-webkit-scrollbar { display: none; }
+
+    .ui-divider {
+      flex: 0 0 1px;
+      height: 2.2rem;
+      background: var(--border);
+      margin: 0 0.2rem;
+    }
+
+    button {
+      font-family: inherit;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--fg);
+      cursor: pointer;
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #ui button, #ui a#p {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      height: 3.6rem;
+      padding: 0 1.3rem;
+      border-radius: 1rem;
+      font-size: 1.3rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      text-decoration: none;
+      box-shadow: var(--shadow-sm);
+    }
+
+    #ui button:hover, #ui a#p:hover {
+      background: var(--btn-hover);
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+    }
+
+    #ui button svg, #ui a#p svg {
+      width: 1.6rem;
+      height: 1.6rem;
+      color: var(--fg-muted);
+      flex-shrink: 0;
+    }
+
+    #ui a#p {
+      background: var(--fg);
+      color: #ffffff;
+      border: 1px solid var(--fg);
+    }
+
+    #ui a#p svg { color: #38bdf8; }
+
+    #ui button.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: #0369a1;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .badge.on { color: var(--on-color); background: var(--on-bg); }
+    .badge.off { color: var(--off-color); background: var(--off-bg); }
+
+    #viewer {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #povNav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px));
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      gap: 0.8rem;
+      width: max-content;
+      max-width: calc(100vw - 2.4rem);
+      padding: 1rem 1.2rem;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 1.6rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .pov-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.2rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .pov-list {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .pov-list::-webkit-scrollbar { display: none; }
+
+    #povNav button.pov-room-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      height: 3.2rem;
+      padding: 0 1.2rem;
+      border-radius: 0.9rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--fg);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    #povNav button.pov-room-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    canvas { display: block; touch-action: none; }
+  </style>
+</head>
+
+<body>
+  <div id="ui">
+    <a id="p" href="/denah.html"><span>Denah</span></a>
+    <button id="resetCam"><span>Reset Kamera</span></button>
+    <div class="ui-divider"></div>
+    <button id="f"><span>Pondasi &amp; Sloof</span><span class="badge on">ON</span></button>
+    <button id="r"><span>Atap Galvalum</span><span class="badge on">ON</span></button>
+    <button id="l"><span>Lisplang</span><span class="badge on">ON</span></button>
+    <button id="k"><span>Rangka Atap</span><span class="badge on">ON</span></button>
+    <div class="ui-divider"></div>
+    <button id="ml"><span>Garis Ukur Lantai</span><span class="badge off">OFF</span></button>
+    <button id="mb"><span>Garis Ukur Bangunan</span><span class="badge off">OFF</span></button>
+    <button id="ma"><span>Garis Ukur Atap</span><span class="badge off">OFF</span></button>
+    <button id="mk"><span>Garis Ukur Kusen</span><span class="badge off">OFF</span></button>
+    <div class="ui-divider"></div>
+    <button id="v"><span>Mode POV</span><span class="badge off">OFF</span></button>
+  </div>
+
+  <div id="viewer"></div>
+  <div id="povNav"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const T = THREE, H = 3.5, H_MUSOLA = 3.2, H_RS2 = 3.0, H_TERAS = 3.0;
+    const Y_DROP = -0.10, Y_RS2 = -0.10, Y_BATH = -0.08, TH = 0.15, hT = TH / 2;
+
+    // Koordinat denah baru sesuai R. TAMU (1).png:
+    // Lebar total atas: 3m (Musola) + 8m (Dapur/Perkakas) + 3m (KM) = 14m -> X: 0..14
+    const MUSOLA_X1 = 3.0, MUSOLA_Z0 = -1.0, MUSOLA_Z1 = 3.0; // 3m x 4m
+    const MAIN_X0 = 3.0, MAIN_X1 = 11.0, MAIN_Z0 = -1.0, MAIN_Z1 = 9.2;
+    const BATH_X0 = 11.0, BATH_X1 = 14.0, BATH_Z0 = -1.0, BATH_Z1 = 1.0; // 3m x 2m
+    const RIGHT_STRIP_X1 = 14.0, RIGHT_STRIP_Z1 = 3.0;
+    const CENTER_WALL_X = 8.5; // pembatas Ruang Santai / Kamar Tidur
+
+    // Jemuran tanpa atap (3m x 7.2m): X 3.0..6.0, Z 2.0..9.2
+    const JEMURAN_X0 = 3.0, JEMURAN_X1 = 6.0, JEMURAN_Z0 = 2.0, JEMURAN_Z1 = 9.2;
+
+    // Ruang Santai 2 (3m x 6.2m): X 0.0..3.0, Z 3.0..9.2 (lantai turun 10cm, sisi tengah X=3 hanya sloof + tiang)
+    const RS2_X0 = 0.0, RS2_X1 = 3.0, RS2_Z0 = 3.0, RS2_Z1 = 9.2;
+
+    const SLOOF_H = 0.15, ABOVE_GROUND_H = 0.35, BELOW_GROUND_H = 0.70;
+    const Y_SLOOF_TOP = 0.0, Y_SLOOF_BOT = -SLOOF_H;
+    const Y_GROUND = -ABOVE_GROUND_H, Y_FOUND_BOT = Y_GROUND - BELOW_GROUND_H, Y_AANSTAMP_BOT = Y_FOUND_BOT - 0.10;
+
+    const viewer = document.getElementById('viewer');
+    const uiBar = document.getElementById('ui');
+    uiBar.addEventListener('wheel', e => {
+      if (e.deltaY !== 0) { e.preventDefault(); uiBar.scrollLeft += e.deltaY; }
+    }, { passive: false });
+
+    const scene = new T.Scene();
+    scene.background = new T.Color(0xf4f4f4);
+
+    const cam = new T.PerspectiveCamera(50, viewer.clientWidth / viewer.clientHeight, 0.1, 200);
+    const ren = new T.WebGLRenderer({ antialias: true });
+    ren.setSize(viewer.clientWidth, viewer.clientHeight);
+    ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+    viewer.appendChild(ren.domElement);
+
+    scene.add(new T.HemisphereLight(0xffffff, 0x787878, 0.76));
+    const sun = new T.DirectionalLight(0xffffff, 0.58);
+    sun.position.set(-12, 22, 18);
+    scene.add(sun);
+    const fillLight = new T.DirectionalLight(0xeef6ff, 0.26);
+    fillLight.position.set(14, 15, -16);
+    scene.add(fillLight);
+
+    function createGalvalumPasirMaterials() {
+      const w = 512, h = 512;
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const g = cv.getContext('2d');
+      g.fillStyle = '#474d56'; g.fillRect(0, 0, w, h);
+      let seed = 77;
+      const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+      for (let i = 0; i < 12000; i++) {
+        g.fillStyle = rand() > 0.5 ? 'rgba(130,138,150,0.22)' : 'rgba(30,34,40,0.26)';
+        g.fillRect(rand() * w, rand() * h, 1.5, 1.5);
+      }
+      const map = new T.CanvasTexture(cv);
+      map.wrapS = map.wrapT = T.RepeatWrapping;
+      return {
+        sheetMat: new T.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0.08, side: T.DoubleSide }),
+        ridgeMat: new T.MeshStandardMaterial({ color: 0x424852, roughness: 0.86, metalness: 0.08, side: T.DoubleSide })
+      };
+    }
+
+    const { sheetMat: galvalumM, ridgeMat: galvalumRidgeM } = createGalvalumPasirMaterials();
+    const wallM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
+    const slabM = new T.MeshLambertMaterial({ color: 0xe8e6e1 });
+    const jemuranSlabM = new T.MeshLambertMaterial({ color: 0xd6d3cd });
+    const bathSlabM = new T.MeshLambertMaterial({ color: 0x4b5563 });
+    const slabSideM = new T.MeshLambertMaterial({ color: 0xf5f5f3 });
+    const sloofM = new T.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78 });
+    const foundationM = new T.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.92 });
+    const aanstampM = new T.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.96 });
+    const steelMainM = new T.MeshStandardMaterial({ color: 0xd8e0e8, metalness: 0.42, roughness: 0.36 });
+    const steelRengM = new T.MeshStandardMaterial({ color: 0xbec8d4, metalness: 0.46, roughness: 0.34 });
+    const steelEdgeM = new T.LineBasicMaterial({ color: 0x475569 });
+    const lisplangM = new T.MeshLambertMaterial({ color: 0xfafaf8 });
+    const lisplangEdgeM = new T.LineBasicMaterial({ color: 0x6b7280 });
+    const doorM = new T.MeshLambertMaterial({ color: 0x1d4ed8 });
+    const frameM = new T.MeshLambertMaterial({ color: 0x5c3012 });
+    const winM = new T.MeshLambertMaterial({ color: 0x10b981, transparent: true, opacity: 0.55, side: T.DoubleSide });
+    const edgeM = new T.LineBasicMaterial({ color: 0x1e293b });
+    const foundEdgeM = new T.LineBasicMaterial({ color: 0x334155 });
+    const groutM = new T.LineBasicMaterial({ color: 0xbcb9b2 });
+
+    function box(x0, y0, z0, x1, y1, z1, m, edge = 0, target = scene, eMat = edgeM) {
+      const b = new T.Mesh(new T.BoxGeometry(Math.max(0.004, x1 - x0), Math.max(0.004, y1 - y0), Math.max(0.004, z1 - z0)), m);
+      b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      target.add(b);
+      if (edge) {
+        const l = new T.LineSegments(new T.EdgesGeometry(b.geometry), eMat);
+        l.position.copy(b.position);
+        target.add(l);
+      }
+      return b;
+    }
+
+    function floorSlab(x0, y0, z0, x1, y1, z1, topMat = slabM, tileSize = 0.6) {
+      box(x0, y0, z0, x1, y1, z1, [slabSideM, slabSideM, topMat, slabSideM, slabSideM, slabSideM], 0);
+      const pts = [], ly = y1 + 0.002;
+      for (let gx = Math.ceil((x0 + 0.01) / tileSize) * tileSize; gx < x1 - 0.01; gx += tileSize) pts.push(gx, ly, z0, gx, ly, z1);
+      for (let gz = Math.ceil((z0 + 0.01) / tileSize) * tileSize; gz < z1 - 0.01; gz += tileSize) pts.push(x0, ly, gz, x1, ly, gz);
+      if (pts.length) {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+        scene.add(new T.LineSegments(g, groutM));
+      }
+    }
+
+    const foundationGroup = new T.Group();
+    scene.add(foundationGroup);
+
+    function addSloofOnly(x0, z0, x1, z1, topY = Y_SLOOF_TOP) {
+      const hz = Math.abs(z1 - z0) < 1e-6;
+      const a0 = (hz ? Math.min(x0, x1) : Math.min(z0, z1)) - hT;
+      const a1 = (hz ? Math.max(x0, x1) : Math.max(z0, z1)) + hT;
+      const c = hz ? z0 : x0;
+      if (hz) box(a0, topY - SLOOF_H, c - hT, a1, topY, c + hT, sloofM, 1, foundationGroup, foundEdgeM);
+      else box(c - hT, topY - SLOOF_H, a0, c + hT, topY, a1, sloofM, 1, foundationGroup, foundEdgeM);
+    }
+
+    function addFoundationRun(x0, z0, x1, z1, topY = Y_SLOOF_TOP) {
+      addSloofOnly(x0, z0, x1, z1, topY);
+      const hz = Math.abs(z1 - z0) < 1e-6;
+      const a0 = (hz ? Math.min(x0, x1) : Math.min(z0, z1)) - hT;
+      const a1 = (hz ? Math.max(x0, x1) : Math.max(z0, z1)) + hT;
+      const c = hz ? z0 : x0;
+      const bot = topY - SLOOF_H;
+      if (hz) {
+        box(a0, Y_GROUND, c - 0.16, a1, bot, c + 0.16, foundationM, 1, foundationGroup, foundEdgeM);
+        box(a0, Y_FOUND_BOT, c - 0.30, a1, Y_GROUND, c + 0.30, foundationM, 1, foundationGroup, foundEdgeM);
+        box(a0 - 0.05, Y_AANSTAMP_BOT, c - 0.35, a1 + 0.05, Y_FOUND_BOT, c + 0.35, aanstampM, 1, foundationGroup, foundEdgeM);
+      } else {
+        box(c - 0.16, Y_GROUND, a0, c + 0.16, bot, a1, foundationM, 1, foundationGroup, foundEdgeM);
+        box(c - 0.30, Y_FOUND_BOT, a0, c + 0.30, Y_GROUND, a1, foundationM, 1, foundationGroup, foundEdgeM);
+        box(c - 0.35, Y_AANSTAMP_BOT, a0 - 0.05, c + 0.35, Y_FOUND_BOT, a1 + 0.05, aanstampM, 1, foundationGroup, foundEdgeM);
+      }
+    }
+
+    function addPillar(cx, cz, topY = H_RS2) {
+      box(cx - 0.125, Y_RS2, cz - 0.125, cx + 0.125, topY, cz + 0.125, wallM, 1, scene, edgeM);
+    }
+
+    (function buildFoundations() {
+      // Tanah/grid
+      const gMesh = new T.Mesh(new T.PlaneGeometry(18, 16), new T.MeshBasicMaterial({ color: 0x16a34a, transparent: true, opacity: 0.1, side: T.DoubleSide }));
+      gMesh.rotation.x = -Math.PI / 2;
+      gMesh.position.set(7.0, Y_GROUND, 5.2);
+      foundationGroup.add(gMesh);
+
+      // Pondasi keliling utama + musola + KM
+      addFoundationRun(0, MUSOLA_Z0, RIGHT_STRIP_X1, MUSOLA_Z0);
+      addFoundationRun(0, MUSOLA_Z0, 0, RS2_Z1);
+      addFoundationRun(0, RS2_Z1, 6.0, RS2_Z1);
+      addFoundationRun(6.0, 9.2, 12.5, 9.2);
+      addFoundationRun(12.5, 3.0, RIGHT_STRIP_X1, 3.0);
+      addFoundationRun(RIGHT_STRIP_X1, MUSOLA_Z0, RIGHT_STRIP_X1, 3.0);
+      addFoundationRun(BATH_X0, BATH_Z1, RIGHT_STRIP_X1, BATH_Z1);
+      addFoundationRun(BATH_X0, MUSOLA_Z0, BATH_X0, BATH_Z1);
+      addFoundationRun(MAIN_X0, MUSOLA_Z0, MAIN_X0, 2.0);
+      addFoundationRun(MAIN_X0, 2.0, MAIN_X1, 2.0);
+      addFoundationRun(MAIN_X1, MUSOLA_Z0, MAIN_X1, 9.2);
+      addFoundationRun(CENTER_WALL_X, 2.0, CENTER_WALL_X, 9.2);
+      addFoundationRun(6.0, 5.0, 8.5, 5.0);
+      addFoundationRun(8.5, 6.2, 12.5, 6.2);
+
+      // Pondasi tengah Ruang Santai 2 (X = 3.0, Z = 3.0..9.2) -> HANYA SLOOF (tanpa dinding)
+      addSloofOnly(RS2_X1, RS2_Z0, RS2_X1, RS2_Z1, Y_RS2);
+
+      // Teras depan (Z = 9.2..11.2)
+      addFoundationRun(6.0, 11.2, 12.5, 11.2, Y_DROP);
+      addFoundationRun(6.0, 9.2, 6.0, 11.2, Y_DROP);
+      addFoundationRun(12.5, 9.2, 12.5, 11.2, Y_DROP);
+    })();
+
+    // Lantai
+    floorSlab(0, Y_SLOOF_BOT, MUSOLA_Z0, MUSOLA_X1, 0, MUSOLA_Z1); // Musola
+    floorSlab(RS2_X0, Y_SLOOF_BOT, RS2_Z0, RS2_X1, Y_RS2, RS2_Z1); // Ruang Santai 2 (turun 10cm)
+    floorSlab(JEMURAN_X0, Y_SLOOF_BOT, JEMURAN_Z0, JEMURAN_X1, -0.02, JEMURAN_Z1, jemuranSlabM, 0.5); // Jemuran tanpa atap
+    floorSlab(MAIN_X0, Y_SLOOF_BOT, MAIN_Z0, MAIN_X1, 0, MAIN_Z1); // Dapur/Perkakas/Kamar/R.Tamu
+    floorSlab(MAIN_X1, Y_SLOOF_BOT, BATH_Z1, RIGHT_STRIP_X1, 0, RIGHT_STRIP_Z1);
+    floorSlab(BATH_X0, Y_SLOOF_BOT, BATH_Z0, BATH_X1, Y_BATH, BATH_Z1, bathSlabM, 0.25); // Kamar Mandi
+    floorSlab(6.0, Y_SLOOF_BOT, 9.2, 12.5, Y_DROP, 11.2); // Teras
+
+    function W(x1, z1, x2, z2, y0 = 0, y1 = H, ops = []) {
+      const hz = Math.abs(z1 - z2) < 1e-6;
+      const a0 = hz ? Math.min(x1, x2) : Math.min(z1, z2);
+      const a1 = hz ? Math.max(x1, x2) : Math.max(z1, z2);
+      const c = hz ? z1 : x1;
+      const seg = (s, e, b, t, m = wallM) => {
+        if (e - s < 0.02) return;
+        if (hz) box(s - hT, b, c - hT, e + hT, t, c + hT, m, 1);
+        else box(c - hT, b, s - hT, c + hT, t, e + hT, m, 1);
+      };
+      let p = a0;
+      for (const [s, e, kind, wy0 = 0.72, wy1 = 2.08] of ops.sort((a, b) => a[0] - b[0])) {
+        seg(p, s - hT, y0, y1);
+        if (kind === 'door') {
+          seg(s + hT, e - hT, 2.05, y1);
+          if (hz) box(s + hT, y0, c - 0.025, e - hT, 2.00, c + 0.025, doorM, 1);
+          else box(c - 0.025, y0, s + hT, c + 0.025, 2.00, e - hT, doorM, 1);
+        } else {
+          seg(s + hT, e - hT, y0, wy0);
+          seg(s + hT, e - hT, wy1, y1);
+          if (hz) box(s + hT, wy0, c - 0.02, e - hT, wy1, c + 0.02, winM, 1);
+          else box(c - 0.02, wy0, s + hT, c + 0.02, wy1, e - hT, winM, 1);
+        }
+        p = e + hT;
+      }
+      seg(p, a1, y0, y1);
+    }
+
+    function addDoorLeaf(x, z, w, deg, baseY = 0) {
+      const rad = deg * Math.PI / 180;
+      const g = new T.Group();
+      g.position.set(x + Math.cos(rad) * w / 2, baseY + 1.0, z + Math.sin(rad) * w / 2);
+      g.rotation.y = -rad;
+      box(-w / 2, -1.0, -0.022, w / 2, 1.0, 0.022, doorM, 1, g);
+      scene.add(g);
+    }
+
+    // Dinding Musola (3m x 4m)
+    W(0, MUSOLA_Z0, MUSOLA_X1, MUSOLA_Z0, 0, H_MUSOLA);
+    W(0, MUSOLA_Z0, 0, MUSOLA_Z1, 0, H_MUSOLA);
+    W(MUSOLA_X1, MUSOLA_Z0, MUSOLA_X1, MUSOLA_Z1, 0, H_MUSOLA);
+    W(0, MUSOLA_Z1, MUSOLA_X1, MUSOLA_Z1, 0, H_MUSOLA, [[1.6, 2.45, 'door']]);
+    addDoorLeaf(1.65, MUSOLA_Z1, 0.8, -55, 0);
+
+    // Dinding Ruang Santai 2: HANYA sisi luar (kiri X=0, depan Z=9.2, belakang Z=3.0)
+    // Sisi tengah (X=3.0) TIDAK pakai dinding -> hanya sloof + tiang
+    W(RS2_X0, RS2_Z0, RS2_X0, RS2_Z1, Y_RS2, H_RS2);
+    W(RS2_X0, RS2_Z1, RS2_X1, RS2_Z1, Y_RS2, H_RS2, [[1.9, 2.75, 'door']]);
+    addDoorLeaf(1.95, RS2_Z1, 0.8, -45, Y_RS2);
+    addPillar(RS2_X1, RS2_Z0, H_RS2);
+    addPillar(RS2_X1, 6.1, H_RS2);
+    addPillar(RS2_X1, RS2_Z1, H_RS2);
+
+    // Dinding utama Dapur / Perkakas / Kamar Mandi / R. Santai / Kamar / R. Tamu
+    W(MAIN_X0, MUSOLA_Z0, BATH_X0, MUSOLA_Z0, 0, H);
+    W(BATH_X0, MUSOLA_Z0, BATH_X1, MUSOLA_Z0, Y_BATH, H);
+    W(BATH_X1, MUSOLA_Z0, BATH_X1, BATH_Z1, Y_BATH, H);
+    W(BATH_X0, BATH_Z1, BATH_X1, BATH_Z1, Y_BATH, H, [[11.7, 12.5, 'door']]);
+    W(BATH_X0, MUSOLA_Z0, BATH_X0, BATH_Z1, Y_BATH, H);
+    W(BATH_X1, BATH_Z1, RIGHT_STRIP_X1, RIGHT_STRIP_Z1, 0, H);
+    W(MAIN_X1, RIGHT_STRIP_Z1, RIGHT_STRIP_X1, RIGHT_STRIP_Z1, 0, H, [[12.6, 13.4, 'door']]);
+    W(MAIN_X1, BATH_Z1, MAIN_X1, MAIN_Z1, 0, H, [[4.5, 5.1, 'win', 0.88, 2.08], [5.3, 5.9, 'win', 0.88, 2.08]]);
+
+    // Pembatas Jemuran (tanpa atap)
+    W(MAIN_X0, 2.0, MAIN_X1, 2.0, 0, H, [[4.2, 5.05, 'door']]);
+    W(MAIN_X0, 2.0, MAIN_X0, MAIN_Z1, 0, H, [[4.9, 5.5, 'win', 0.88, 2.08], [5.7, 6.3, 'win', 0.88, 2.08]]);
+
+    // Ruang Santai & Kamar Tidur & Ruang Tamu
+    W(CENTER_WALL_X, 2.0, CENTER_WALL_X, MAIN_Z1, 0, H, [[3.8, 4.6, 'door'], [7.2, 8.0, 'door']]);
+    W(MAIN_X0, 5.0, CENTER_WALL_X, 5.0, 0, H, [[4.3, 5.1, 'door']]);
+    W(CENTER_WALL_X, 6.2, MAIN_X1, 6.2, 0, H, [[9.3, 10.1, 'door']]);
+
+    // Fasad depan (Z = 9.2)
+    W(MAIN_X0, MAIN_Z1, 9.25, MAIN_Z1, 0, H, [[6.8, 7.3, 'win', 0.48, 2.08], [7.5, 8.0, 'win', 0.48, 2.08]]);
+    W(9.25, MAIN_Z1, MAIN_X1, MAIN_Z1, 0, H, [[9.35, 10.25, 'door'], [10.4, 10.9, 'win', 0.48, 2.08]]);
+
+    // Tiang teras
+    [6.125, 9.25, 12.375].forEach(x => box(x - 0.125, Y_DROP, 10.95, x + 0.125, H_TERAS, 11.2, wallM, 1));
+    box(6.0, H_TERAS - 0.22, 10.95, 12.5, H_TERAS, 11.2, wallM, 1);
+
+    // Atap Galvalum (TIDAK menutupi Jemuran)
+    const roofs = new T.Group();
+    const steelFrame = new T.Group();
+    const lisplangs = new T.Group();
+    scene.add(roofs, steelFrame, lisplangs);
+
+    function addSlopeSheet(x0, x1, z0, y0, z1, y1) {
+      const s = new T.Shape();
+      s.moveTo(z0, y0); s.lineTo(z1, y1); s.lineTo(z1, y1 + 0.03); s.lineTo(z0, y0 + 0.03); s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false });
+      const m = new T.Mesh(g, galvalumM);
+      m.rotation.y = -Math.PI / 2;
+      m.position.set(x1, 0, 0);
+      roofs.add(m);
+      const e = new T.LineSegments(new T.EdgesGeometry(g, 20), edgeM);
+      e.rotation.copy(m.rotation); e.position.copy(m.position);
+      roofs.add(e);
+    }
+
+    // Atap Musola (3m x 4m)
+    addSlopeSheet(-0.3, MUSOLA_X1, MUSOLA_Z0 - 0.3, H_MUSOLA + 0.15, MUSOLA_Z1, H_MUSOLA + 0.55);
+
+    // Atap Ruang Santai 2 (miring sejajar atap utama ke depan)
+    addSlopeSheet(-0.3, RS2_X1, RS2_Z0, H_RS2 + 0.15, RS2_Z1 + 0.3, H_RS2 + 1.15);
+
+    // Atap utama (Perkakas, Dapur, Kamar Mandi, R. Santai, Kamar, R. Tamu)
+    const zMid = (MAIN_Z0 + MAIN_Z1) / 2;
+    const peakY = H + 2.4;
+    addSlopeSheet(MAIN_X0 - 0.3, RIGHT_STRIP_X1 + 0.3, zMid, peakY, MAIN_Z0 - 0.3, H + 0.15);
+    addSlopeSheet(MAIN_X0 - 0.3, RIGHT_STRIP_X1 + 0.3, zMid, peakY, MAIN_Z1, H + 0.15);
+
+    // Atap teras depan
+    addSlopeSheet(6.0, 12.5, MAIN_Z1, H + 0.08, 11.4, H_TERAS + 0.15);
+
+    // Rangka baja ringan (di luar area Jemuran)
+    const addBeam = (x0, y0, z0, x1, y1, z1, mat = steelMainM) => {
+      const v0 = new T.Vector3(x0, y0, z0), v1 = new T.Vector3(x1, y1, z1);
+      const d = new T.Vector3().subVectors(v1, v0);
+      const g = new T.BoxGeometry(0.05, 0.075, d.length());
+      const m = new T.Mesh(g, mat);
+      m.position.addVectors(v0, v1).multiplyScalar(0.5);
+      m.lookAt(v1);
+      steelFrame.add(m);
+      const e = new T.LineSegments(new T.EdgesGeometry(g), steelEdgeM);
+      e.position.copy(m.position); e.quaternion.copy(m.quaternion);
+      steelFrame.add(e);
+    };
+    for (let x = 3.5; x <= 13.5; x += 1.1) {
+      addBeam(x, peakY - 0.1, zMid, x, H + 0.05, MAIN_Z0 - 0.2);
+      addBeam(x, peakY - 0.1, zMid, x, H + 0.05, MAIN_Z1 - 0.1);
+    }
+    for (let x = 0.4; x <= 2.8; x += 1.0) {
+      addBeam(x, H_RS2 + 0.05, RS2_Z0 + 0.1, x, H_RS2 + 1.0, RS2_Z1 + 0.2);
+    }
+
+    // Lisplang
+    box(MAIN_X0 - 0.3, H - 0.08, MAIN_Z1 - 0.03, RIGHT_STRIP_X1 + 0.3, H + 0.15, MAIN_Z1, lisplangM, 1, lisplangs, lisplangEdgeM);
+    box(6.0, H_TERAS - 0.08, 11.37, 12.5, H_TERAS + 0.15, 11.4, lisplangM, 1, lisplangs, lisplangEdgeM);
+    box(-0.3, H_RS2 + 0.92, RS2_Z1 + 0.27, RS2_X1, H_RS2 + 1.15, RS2_Z1 + 0.3, lisplangM, 1, lisplangs, lisplangEdgeM);
+
+    // Garis ukur (opsional)
+    const dimsFloor = new T.Group(); dimsFloor.visible = false; scene.add(dimsFloor);
+    const dimsBuilding = new T.Group(); dimsBuilding.visible = false; scene.add(dimsBuilding);
+    const dimsRoof = new T.Group(); dimsRoof.visible = false; scene.add(dimsRoof);
+    const dimsKusen = new T.Group(); dimsKusen.visible = false; scene.add(dimsKusen);
+
+    function makeLabel(txt, x, y, z, color = '#b91c1c', target = dimsFloor) {
+      const cv = document.createElement('canvas'); cv.width = 280; cv.height = 80;
+      const g = cv.getContext('2d');
+      g.fillStyle = 'rgba(255,255,255,0.95)'; g.strokeStyle = color; g.lineWidth = 4;
+      g.beginPath(); g.roundRect(8, 10, 264, 60, 12); g.fill(); g.stroke();
+      g.fillStyle = color; g.font = 'bold 26px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(txt, 140, 42);
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), depthTest: false }));
+      sp.position.set(x, y, z); sp.scale.set(2.1, 0.6, 1);
+      target.add(sp);
+    }
+    makeLabel('Musola 3x4m', 1.5, 0.5, 1.0, '#0284c7', dimsFloor);
+    makeLabel('Jemuran (Tanpa Atap)', 4.5, 0.5, 5.6, '#d97706', dimsFloor);
+    makeLabel('R. Santai 2 (-10cm)', 1.5, 0.5, 6.2, '#dc2626', dimsFloor);
+    makeLabel('R. Santai 2 Turun 10cm', 0.0, 1.8, 6.2, '#0284c7', dimsBuilding);
+    makeLabel('Bubungan Utama', 8.5, peakY + 0.8, zMid, '#d97706', dimsRoof);
+    makeLabel('Pintu/Jendela Kusen', 9.5, 2.5, MAIN_Z1 + 0.4, '#059669', dimsKusen);
+
+    // Mode POV
+    const povGroup = new T.Group(); povGroup.visible = false; scene.add(povGroup);
+    const povNav = document.getElementById('povNav');
+    const ROOMS = [
+      { name: 'Musola', x: 1.5, z: 1.0, floorY: 0, yaw: Math.PI },
+      { name: 'Ruang Santai 2', x: 1.5, z: 6.2, floorY: Y_RS2, yaw: Math.PI },
+      { name: 'Jemuran', x: 4.5, z: 5.6, floorY: 0, yaw: 0 },
+      { name: 'Dapur', x: 7.0, z: 0.5, floorY: 0, yaw: Math.PI },
+      { name: 'Ruang Santai', x: 7.2, z: 4.0, floorY: 0, yaw: Math.PI },
+      { name: 'Ruang Tamu', x: 9.8, z: 7.8, floorY: 0, yaw: Math.PI },
+      { name: 'Teras', x: 9.25, z: 10.2, floorY: Y_DROP, yaw: Math.PI }
+    ];
+    let povMode = false, activeRoom = -1, povYaw = 0, povPitch = 0, povFov = 75;
+    const povButtons = [];
+    const povList = document.createElement('div'); povList.className = 'pov-list';
+    povNav.innerHTML = '<div class="pov-header"><span>Navigasi 360°</span><span id="povStatus">Pilih ruangan</span></div>';
+    povNav.appendChild(povList);
+
+    ROOMS.forEach((rm, i) => {
+      const ring = new T.Mesh(new T.RingGeometry(0.18, 0.34, 24), new T.MeshBasicMaterial({ color: 0x0284c7, side: T.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(rm.x, rm.floorY + 0.04, rm.z);
+      povGroup.add(ring);
+      const b = document.createElement('button'); b.className = 'pov-room-btn'; b.textContent = rm.name;
+      b.onclick = () => {
+        activeRoom = i; povYaw = rm.yaw; povPitch = 0; cam.fov = povFov; cam.updateProjectionMatrix();
+        povButtons.forEach((btn, idx) => btn.classList.toggle('active', idx === i));
+        document.getElementById('povStatus').textContent = rm.name; upd();
+      };
+      povList.appendChild(b); povButtons.push(b);
+    });
+
+    // Kontrol kamera
+    let th = 0.62, ph = 0.36, d = 28;
+    const tg = new T.Vector3(6.8, 1.8, 5.2);
+    function upd() {
+      if (povMode && activeRoom >= 0) {
+        const rm = ROOMS[activeRoom], ey = rm.floorY + 1.65;
+        cam.position.set(rm.x, ey, rm.z);
+        cam.lookAt(rm.x + Math.sin(povYaw) * Math.cos(povPitch), ey + Math.sin(povPitch), rm.z + Math.cos(povYaw) * Math.cos(povPitch));
+        return;
+      }
+      cam.position.set(tg.x + d * Math.sin(th) * Math.cos(ph), tg.y + d * Math.sin(ph), tg.z + d * Math.cos(th) * Math.cos(ph));
+      cam.lookAt(tg);
+    }
+    upd();
+
+    const el = ren.domElement, pts = new Map();
+    let pd = 0;
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); });
+    el.addEventListener('pointerup', e => { pts.delete(e.pointerId); pd = 0; });
+    el.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return;
+      const o = pts.get(e.pointerId), dx = e.clientX - o[0], dy = e.clientY - o[1];
+      if (pts.size === 1) {
+        if (povMode && activeRoom >= 0) { povYaw += dx * 0.0055; povPitch = Math.max(-1.4, Math.min(1.4, povPitch + dy * 0.0055)); }
+        else { th -= dx * 0.007; ph = Math.max(-0.3, Math.min(1.5, ph + dy * 0.007)); }
+      }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pd) d = Math.max(5, Math.min(55, d * pd / n));
+        pd = n;
+      }
+      upd();
+    });
+    el.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (povMode && activeRoom >= 0) { povFov = Math.max(40, Math.min(100, povFov + e.deltaY * 0.03)); cam.fov = povFov; cam.updateProjectionMatrix(); }
+      else d = Math.max(5, Math.min(55, d * (1 + e.deltaY * 0.001)));
+      upd();
+    }, { passive: false });
+
+    const setBadge = (btn, on, active = false) => {
+      const b = btn.querySelector('.badge');
+      b.className = `badge ${on ? 'on' : 'off'}`; b.textContent = on ? 'ON' : 'OFF';
+      if (active) btn.classList.toggle('is-active', on);
+    };
+
+    resetCam.onclick = () => { povMode = false; activeRoom = -1; povGroup.visible = false; povNav.style.display = 'none'; cam.fov = 50; cam.updateProjectionMatrix(); th = 0.62; ph = 0.36; d = 28; tg.set(6.8, 1.8, 5.2); setBadge(v, false, true); upd(); };
+    f.onclick = () => { foundationGroup.visible = !foundationGroup.visible; setBadge(f, foundationGroup.visible); };
+    r.onclick = () => { roofs.visible = !roofs.visible; setBadge(r, roofs.visible); };
+    l.onclick = () => { lisplangs.visible = !lisplangs.visible; setBadge(l, lisplangs.visible); };
+    k.onclick = () => { steelFrame.visible = !steelFrame.visible; setBadge(k, steelFrame.visible); };
+    ml.onclick = () => { dimsFloor.visible = !dimsFloor.visible; setBadge(ml, dimsFloor.visible, true); };
+    mb.onclick = () => { dimsBuilding.visible = !dimsBuilding.visible; setBadge(mb, dimsBuilding.visible, true); };
+    ma.onclick = () => { dimsRoof.visible = !dimsRoof.visible; setBadge(ma, dimsRoof.visible, true); };
+    mk.onclick = () => { dimsKusen.visible = !dimsKusen.visible; setBadge(mk, dimsKusen.visible, true); };
+    v.onclick = () => { povMode = !povMode; povGroup.visible = povMode; povNav.style.display = povMode ? 'flex' : 'none'; setBadge(v, povMode, true); upd(); };
+
+    addEventListener('resize', () => {
+      cam.aspect = (viewer.clientWidth || innerWidth) / (viewer.clientHeight || innerHeight);
+      cam.updateProjectionMatrix();
+      ren.setSize(viewer.clientWidth || innerWidth, viewer.clientHeight || innerHeight);
+    });
+
+    (function loop() { requestAnimationFrame(loop); ren.render(scene, cam); })();
+  </script>
+</body>
+
+</html>
